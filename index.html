@@ -619,7 +619,7 @@ const BG={
  'Update your browser to open this link, or ask for the file.':'Обнови браузъра си, за да отвориш този линк, или поискай файла.',
  'Lyrics':'Текст','Diagrams':'Хватки','Show':'Покажи','No lyrics yet. Tap ✎ Edit to add them.':'Още няма текст. Натисни ✎ Редактирай, за да го добавиш.','Paste or type the lyrics here':'Постави или напиши текста тук',
  'Leave an empty line between verses. Write Chorus on its own line above the chorus to mark it.':'Остави празен ред между куплетите. Напиши Припев на отделен ред над припева, за да го отбележиш.',
- 'Find a song or a line of lyrics':'Търси песен или ред от текста','Speed':'Скорост','Scroll speed':'Скорост на скрола','1 is slow, 15 is fast':'1 е бавно, 15 е бързо',
+ 'Find a song or a line of lyrics':'Търси песен или ред от текста','Speed':'Скорост','Scroll speed':'Скорост на скрола','1 is slowest, {0} is fastest':'1 е най-бавно, {0} е най-бързо',
  'Sync':'Синхронизация','Same gigs on all your devices':'Едни и същи участия на всичките ти устройства','Account':'Профил','Sign in':'Вход','Sign out':'Изход',
  'Signed in as {0}':'Влязъл си като {0}','Your gigs, lyrics, keys and notes are the same on every device where you sign in. Changes made offline go up when you are back online.':'Участията, текстовете, тоновете и бележките са еднакви на всяко устройство, където си влязъл. Промените без интернет се качват, когато има връзка.',
  'Signed out. Your gigs stay on this device.':'Излезе. Участията остават на това устройство.','Sign in on each phone, tablet and computer. Your gigs stay the same everywhere, and your band can join a gig with a link.':'Влез на всеки телефон, таблет и компютър. Участията са еднакви навсякъде, а групата може да се присъедини към участие с линк.',
@@ -680,7 +680,7 @@ function openHelp(){
 const seenWelcome=()=>store.get('seenWelcome',false);
 
 /* ---------- prefs ---------- */
-const prefs=Object.assign({scale:1,theme:null,acc:'auto',simple:false,speed:4,showExample:false,lang:'en',view:'chords'},store.get('prefs',{}));
+const prefs=Object.assign({scale:1,theme:null,acc:'auto',simple:false,speed:10,showExample:false,lang:'en',view:'chords'},store.get('prefs',{}));
 const savePrefs=()=>store.set('prefs',prefs);
 if(/[?&]view=lyrics\b/.test(location.search)&&!store.get('prefs',{}).view){ prefs.view='lyrics'; savePrefs(); }
 rebuild(); applyStatic();
@@ -1004,7 +1004,10 @@ function glideTo(el){
 }
 function markLine(i,glide){ const ls=playLines(); ls.forEach((l,k)=>l.classList.toggle('now',k===i)); if(glide) glideTo(ls[i]); }
 let glideRaf=0, glideT=0, glideAcc=0;
-const pxPerSec=()=>5+(prefs.speed||4)*5;
+// speed 1–30, 2.5 px a second per step (was 1–15 = 10–80 px/s: old values move to the same speed on the new scale)
+const MAXSPD=30;
+if(!prefs.spd2){ const old=store.get('prefs',{}).speed; if(old>=1&&old<=15) prefs.speed=Math.min(MAXSPD,2+2*old); prefs.spd2=1; savePrefs(); }
+const pxPerSec=()=>(prefs.speed||10)*2.5;
 function glideTick(t){ if(!scrolling) return;
   if(glideT){ glideAcc+=pxPerSec()*Math.min(t-glideT,100)/1000; const s=Math.floor(glideAcc); if(s){ window.scrollBy(0,s); glideAcc-=s; } }
   glideT=t;
@@ -1031,15 +1034,15 @@ function playFrom(i){
 }
 function stopScroll(){ const was=scrolling; scrolling=false; clearTimeout(playTimer); cancelAnimationFrame(glideRaf); if(was&&metro.on&&metro.byScroll) metroStop(); syncScrollUI(); }
 function syncScrollUI(){ const b=songBpm(), ly=cur>=0&&curMode==='lyrics'; $('scroller').classList.toggle('on',scrolling); $('scrollIcon').textContent=scrolling?'❚❚':'▶';
-  $('tempoLbl').textContent=ly?tr('Speed'):'BPM'; $('scrollSpd').textContent=ly?String(prefs.speed||4):'♩ '+(b||'–'); }
+  $('tempoLbl').textContent=ly?tr('Speed'):'BPM'; $('scrollSpd').textContent=ly?String(prefs.speed||10):'♩ '+(b||'–'); }
 $('scrollBtn').onclick=()=>scrolling?stopScroll():startScroll();
 $('tempoBtn').onclick=()=>{ if(cur>=0) curMode==='lyrics'?openSpeed():openTempo(); };
 function openSpeed(){
-  openSheet(tr('Scroll speed'),`<input class="bigbpm" id="spd" type="number" inputmode="numeric" min="1" max="15" value="${prefs.speed||4}" aria-label="${tr('Speed')}">
-    <p class="sub" style="justify-content:center">${tr('1 is slow, 15 is fast')}</p>
+  openSheet(tr('Scroll speed'),`<input class="bigbpm" id="spd" type="number" inputmode="numeric" min="1" max="${MAXSPD}" value="${prefs.speed||10}" aria-label="${tr('Speed')}">
+    <p class="sub" style="justify-content:center">${tr('1 is slowest, {0} is fastest',MAXSPD)}</p>
     <div class="bpmrow"><button class="tbtn" data-s="-1">−1</button><button class="tbtn" data-s="1">+1</button></div>`,()=>{
-    const setS=(v,typing)=>{ prefs.speed=Math.min(15,Math.max(1,Math.round(v))); if(!typing) $('spd').value=prefs.speed; savePrefs(); syncScrollUI(); };
-    $('spd').oninput=e=>{ const v=parseInt(e.target.value,10); if(v>=1&&v<=15) setS(v,true); };
+    const setS=(v,typing)=>{ prefs.speed=Math.min(MAXSPD,Math.max(1,Math.round(v))); if(!typing) $('spd').value=prefs.speed; savePrefs(); syncScrollUI(); };
+    $('spd').oninput=e=>{ const v=parseInt(e.target.value,10); if(v>=1&&v<=MAXSPD) setS(v,true); };
     $('spd').onchange=e=>{ const v=parseInt(e.target.value,10); setS(v>=1?v:prefs.speed); };
     $('sheetHost').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>setS(prefs.speed+(+b.dataset.s)));
   });
