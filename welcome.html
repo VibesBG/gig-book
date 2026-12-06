@@ -83,7 +83,10 @@ section>h2{font-size:clamp(34px,5vw,52px);text-transform:uppercase;margin-bottom
 .end .btns{justify-content:center}
 @media (max-width:820px){
   .demo{grid-template-columns:minmax(0,1fr)}
-  .phone{width:100%;max-width:380px;height:min(680px,calc(100svh - 90px));margin:0 auto;order:-1}
+  .demo{gap:14px}
+  .demo>div:first-child{display:contents}
+  .tabs{order:0} .phone{order:1} .hint{order:2;margin-top:0} .safe{order:3;margin-top:0}
+  .phone{width:100%;max-width:380px;height:min(640px,calc(100svh - 140px));margin:0 auto}
   .tabs{flex-direction:row;overflow-x:auto;scrollbar-width:none;margin:0 -2px}
   .dtab{flex:none;width:auto;padding:10px 13px;font-size:15px}
   .dtab span{width:auto;font-size:18px}
