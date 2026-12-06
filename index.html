@@ -83,8 +83,6 @@ button,input,textarea{font:inherit;color:inherit}
 .row .t{flex:1;min-width:0;font-weight:600;font-size:17px}
 .row .t small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
 .row.current{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
-.row.played{opacity:.55}
-.row.played .n{color:var(--ok)}
 .brk{grid-column:1/-1;text-align:center;font-family:var(--f-display);font-weight:700;letter-spacing:.12em;text-transform:uppercase;
   color:var(--accent);padding:6px;border:1px dashed var(--line);border-radius:12px}
 .empty{color:var(--muted);text-align:center;padding:30px 0}
@@ -875,7 +873,7 @@ const HELP={en:[
  ['Add to Home Screen','iPhone/iPad: open in Safari, tap Share, then “Add to Home Screen”. Android: Chrome menu ⋮, then “Add to Home screen”. After the first visit it works without internet.'],
  ['Send to a bandmate','Open a gig and tap ↗ Send. Pick the songs, tap Send file, then choose Viber, WhatsApp or Messenger and the person. They save the file and open it with Load a file; the app asks whether to add the gig. Your key, capo and tempo go with it; your notes stay yours. Send it again after a change and their copy is updated.'],
  ['Back up and share','In a gig, tap “Save gig to file” to back it up or send it to a bandmate. “Load a file” puts it on another phone. Aa › My gigs › Save all makes one backup of everything.'],
- ['Sync and your band','Aa › Sync › Sign in (Google or email) on every phone, tablet and computer you use. Your gigs, lyrics, keys, notes and ✓ marks are then the same everywhere, by themselves. No internet? Keep playing; changes go up when you are back online.\nTo share a gig with the band, open it, tap ↗ Send, then “Send invite link”. They sign in once and always have your latest version. They can only look, unless you mark them “Can edit”.'],
+ ['Sync and your band','Aa › Sync › Sign in (Google or email) on every phone, tablet and computer you use. Your gigs, lyrics, keys and notes are then the same everywhere, by themselves. No internet? Keep playing; changes go up when you are back online.\nTo share a gig with the band, open it, tap ↗ Send, then “Send invite link”. They sign in once and always have your latest version. They can only look, unless you mark them “Can edit”.'],
  ['Your data','Not signed in: your gigs, notes and changes are only on this device, so keep a backup file. Signed in: they are also kept in your account, and only you (and the band members of a gig you share) can see them.']
 ],bg:[
  ['Води групата','В участие, което делиш с групата, натисни 📡 Водя. Всеки, който натисне Следвай, вижда веднага песента, която отвориш. Натисни Спри, когато участието свърши.'],
@@ -892,7 +890,7 @@ const HELP={en:[
  ['Добави на началния екран','iPhone/iPad: отвори в Safari, натисни Сподели, после „Добави към началния екран“. Android: менюто ⋮ в Chrome, после „Добави към началния екран“. След първото отваряне работи и без интернет.'],
  ['Изпрати на колега','Отвори участие и натисни ↗ Изпрати. Избери песните, натисни „Изпрати файла“ и избери Viber, WhatsApp или Messenger и човека. Той запазва файла и го отваря със „Зареди файл“; приложението пита дали да добави участието. Тонът, капото и темпото отиват с него, бележките остават твои. Прати го пак след промяна и копието му се обновява.'],
  ['Резервно копие и споделяне','В участие натисни „Запази във файл“, за да го пазиш или пратиш на колега. „Зареди файл“ го слага на друг телефон. Aa › Моите участия › Запази всички прави едно копие на всичко.'],
- ['Синхронизация и групата','Aa › Синхронизация › Вход (Google или имейл) на всеки телефон, таблет и компютър. Участията, текстовете, тоновете, бележките и ✓ отметките са еднакви навсякъде, сами. Няма интернет? Продължавай да свириш; промените се качват, когато има връзка.\nЗа да споделиш участие с групата, отвори го, натисни ↗ Изпрати, после „Изпрати линк за покана“. Те влизат веднъж и винаги имат последната ти версия. Само гледат, освен ако не ги отбележиш „Може да редактира“.'],
+ ['Синхронизация и групата','Aa › Синхронизация › Вход (Google или имейл) на всеки телефон, таблет и компютър. Участията, текстовете, тоновете и бележките са еднакви навсякъде, сами. Няма интернет? Продължавай да свириш; промените се качват, когато има връзка.\nЗа да споделиш участие с групата, отвори го, натисни ↗ Изпрати, после „Изпрати линк за покана“. Те влизат веднъж и винаги имат последната ти версия. Само гледат, освен ако не ги отбележиш „Може да редактира“.'],
  ['Твоите данни','Участията, бележките и промените се пазят само на това устройство. Нищо не се изпраща никъде. Ако изчистиш данните на браузъра, те се трият, затова пази резервен файл.']
 ]};
 function openHelp(){
@@ -1008,17 +1006,16 @@ function songRow(x,showGig,snip,at){
   const st=sstate(x), last=store.get('last-'+x.list.id,-1);
   const shift=st.t-(st.c-(+C(x).capo||0));
   const k=keyName(C(x).key,shift), moved=shift!==0||st.c!==(+C(x).capo||0);
-  return `<button class="row${x.list===LIST&&x.idx===last?' current':''}${st.played?' played':''}" data-l="${x.list.id}" data-i="${x.idx}">
-    <span class="n">${st.played?'✓':x.no}</span><span class="t">${esc(x.title)}${snip?`<small>${snip}</small>`:showGig?`<small>${esc(x.list.name)} · ${esc(x.set)}</small>`:x.artist?`<small>${esc(x.artist)}</small>`:''}</span>
+  return `<button class="row${x.list===LIST&&x.idx===last?' current':''}" data-l="${x.list.id}" data-i="${x.idx}">
+    <span class="n">${x.no}</span><span class="t">${esc(x.title)}${snip?`<small>${snip}</small>`:showGig?`<small>${esc(x.list.name)} · ${esc(x.set)}</small>`:x.artist?`<small>${esc(x.artist)}</small>`:''}</span>
     ${at?`<span class="at">${at}</span>`:''}<span class="pills">${k?`<span class="pill${moved?' moved':''}">${esc(k)}</span>`:''}${st.c?`<span class="pill capo">${tr('Capo {0}',st.c)}</span>`:''}</span></button>`;
 }
 function showList(){
   cur=-1; stopScroll(); $('homeBtn').hidden=true; $('dock').hidden=true; $('title').textContent=LIST.name;
   const sw='<div class="switch" role="tablist" aria-label="'+tr('Choose gig')+'">'+LISTS.map(l=>
     `<button role="tab" class="sw" data-gig="${l.id}" aria-selected="${l.id===LIST.id}"><b>${esc(l.name)}</b><small>${songsN(l.songs.filter(x=>x.set!=='Bonus').length)}</small></button>`).join('')+'</div>';
-  const played=SONGS.filter(s=>sstate(s).played).length;
   const find=`<div class="findrow"><input class="find" id="find" type="search" placeholder="${tr('Find a song or a line of lyrics')}" value="${esc(query)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">`+
-    (played?`<button class="tbtn" id="clearPlayed">${tr('Clear ✓')} <small>${played}</small></button>`:'')+'</div>';
+    '</div>';
   const empty=!seenWelcome()&&!GIGS.length?`<div class="card" id="welcome"><h2>${tr('Welcome')}</h2><p>${tr('This is an example gig. Open a song and try it: change the key, tap a chord, start the metronome, swipe to the next song. Then make your own gig.')}</p>
     <div class="acts"><button class="tbtn primary" data-act="newgig">${tr('Make my gig')}</button><button class="tbtn" data-act="loadfile">${tr('Load a file')}</button><button class="tbtn" id="wHelp">${tr('Help')}</button><a class="tbtn" href="welcome.html">${tr('What is Gig Book?')}</a><button class="tbtn" id="wGot">${tr('Got it')}</button></div></div>`
     :GIGS.length?'':`<div class="card" id="emptyCard"><h2>${tr('Make it yours')}</h2><p>${tr('This is an example gig. Make your own gig and type your songs in, or load a gig file someone sent you.')}</p>
@@ -1031,7 +1028,6 @@ function showList(){
   renderListBody();
   view.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{ if(b.dataset.gig!==LIST.id){ query=''; location.hash=b.dataset.gig; } });
   $('find').oninput=e=>{query=e.target.value;renderListBody()};
-  if($('clearPlayed')) $('clearPlayed').onclick=()=>{ SONGS.forEach(s=>saveS(s,{played:false})); toast(tr('Cleared played marks')); showList(); };
   if($('wGot')) $('wGot').onclick=()=>{ store.set('seenWelcome',true); showList(); };
   if($('wHelp')) $('wHelp').onclick=openHelp;
   const c=view.querySelector('.row.current'); if(c&&!query) c.scrollIntoView({block:'center'});
@@ -1082,13 +1078,11 @@ function showSong(i){
   $('title').innerHTML=`<span class="num">${s.no}</span>${esc(s.title)}`;
   let h=`<article class="song">
    <div class="tb">${vsw}${mode==='lyrics'?`
-     <button class="tbtn" data-act="played" aria-pressed="${st.played}">${st.played?tr('✓ Played'):tr('Mark played')}</button>
      ${LIST.ex||!canEdit(LIST.id)?'':`<button class="tbtn" data-act="edit">${tr('✎ Edit')}</button>`}${liveCan(LIST.id)?`<button class="tbtn lead" data-act="lead" aria-pressed="${live.lead===LIST.id}">${tr('📡 Lead')}</button>`:''}`:`
      <div class="step${st.t?' moved':''}"><button data-act="key-" aria-label="${tr('Key down a semitone')}">−</button><span class="v"><small>${tr('Key')}</small><b>${esc(shapeKey)}</b></span><button data-act="key+" aria-label="${tr('Key up a semitone')}">+</button></div>
      <div class="step${st.c!==c0?' moved':''}"><button data-act="capo-" aria-label="${tr('Capo down')}">−</button><span class="v"><small>${tr('Capo')}</small><b>${st.c||'–'}</b></span><button data-act="capo+" aria-label="${tr('Capo up')}">+</button></div>
      <button class="tbtn" data-act="tempo">♩ ${bpm?bpm:'–'} <small>BPM</small></button>
      <button class="tbtn" data-act="chords">${tr('Diagrams')}</button>
-     <button class="tbtn" data-act="played" aria-pressed="${st.played}">${st.played?tr('✓ Played'):tr('Mark played')}</button>
      ${LIST.ex||!canEdit(LIST.id)?'':`<button class="tbtn" data-act="edit">${tr('✎ Edit')}</button>`}${liveCan(LIST.id)?`<button class="tbtn lead" data-act="lead" aria-pressed="${live.lead===LIST.id}">${tr('📡 Lead')}</button>`:''}`}
    </div>
    <p class="sub">${s.artist?`<span><b>${esc(s.artist)}</b></span>`:''}${mode==='chords'&&st.c?`<span>${tr('Sounds in')} <b>${esc(soundKey)}</b></span>`:''}${mode==='chords'&&(st.t||st.c!==c0)?`<span>${tr('Original:')} <b>${esc(k.key)}${c0?' '+tr('capo')+' '+c0:''}</b> <button class="tbtn" style="height:30px;padding:0 10px" data-act="reset">${tr('Reset')}</button></span>`:''}<span>${esc(LIST.name)} · ${esc(s.set)} · ${tr('{0} of {1}',s.idx+1,SONGS.length)}</span>${setLeft(s)}${mode==='chords'&&k!==s?`<span>${tr('Chords from {0}',esc(k.list.name))}</span>`:''}</p>${s.tip?`<p class="tip">${esc(s.tip[prefs.lang]||s.tip.en||'')}</p>`:''}`;
@@ -1140,7 +1134,6 @@ view.addEventListener('click',e=>{
     case 'capo-': if(st.c>0){saveS(s,{c:st.c-1}); rerender();} break;
     case 'capo+': if(st.c<9){saveS(s,{c:st.c+1}); rerender();} break;
     case 'reset': saveS(s,{t:0,c:c0}); rerender(); toast(tr('Back to original key')); break;
-    case 'played': saveS(s,{played:!st.played}); rerender(); break;
     case 'chords': openSongChords(); break;
     case 'edit': openSongEditor(LIST.id,s); break;
     case 'lead': liveToggle(LIST.id); break;

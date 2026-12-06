@@ -35,6 +35,7 @@ run([
  ['W4 questions and the way in', async()=>{ for(const l of ['en','bg']){ const d=await open(l);
    ok(l+' questions', d.querySelectorAll('.faq details').length>=8, d.querySelectorAll('.faq details').length);
    const opens=[...d.querySelectorAll('a.open')]; ok(l+' open buttons', opens.length>=2&&opens.every(a=>a.getAttribute('href')==='./'));
+   ok(l+' no played marks', !/✓|Played|Изсвирена/.test(d.body.textContent));
    ok(l+' nothing about price', !/€|price|subscri|(^|[^а-яё])(цена|цени|абонамент|плащ)/i.test(d.body.textContent)); } }],
  ['W5 the visitor\'s own data untouched', async()=>{ const now=JSON.stringify(Object.keys(localStorage).filter(k=>k.startsWith('ag-')).sort().map(k=>[k,localStorage.getItem(k)]));
    ok('ag-* keys same as before', now===before); }],

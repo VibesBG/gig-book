@@ -404,6 +404,10 @@ run([
    ok('under the song list', !!d.querySelector('.list .about a[href="welcome.html"]'));
    W.openOptions(); await sleep(100); const first=d.querySelector('.opts .opt'); ok('first row of the settings', first&&!!first.querySelector('a[href="welcome.html"]'), first&&first.textContent);
    W.location.hash='mybar-1'; await sleep(150); ok('not inside a song', !d.querySelector('.about')); }],
+ ['P1 no played marks anywhere', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true,'ag-song:mybar:Tune A':{t:0,played:true}}); const W=frame.contentWindow;
+   ok('no ✓ on the row', !d.querySelector('.row.played')&&d.querySelector('.row .n').textContent==='1', d.querySelector('.row .n').textContent);
+   ok('no clear button', !d.getElementById('clearPlayed'));
+   W.location.hash='mybar-1'; await sleep(150); ok('no played button in the song', !d.querySelector('[data-act="played"]')); }],
  ['D10 not in the demo', async()=>{ const d=await open('&demo#example',{}); const W=frame.contentWindow;
    ok('no list link', !d.querySelector('.about')); W.openOptions(); await sleep(100); ok('no settings row', !d.querySelector('.opts a[href="welcome.html"]')); }],
 ]);
