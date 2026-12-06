@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gig Book — chords, lyrics and setlists for your gigs</title>
+<meta name="description" content="Your gig's chords, lyrics and setlist on your phone, in sync with your band. Works without internet.">
+<meta property="og:title" content="Gig Book">
+<meta property="og:description" content="Your gig's chords, lyrics and setlist on your phone, in sync with your band.">
+<meta property="og:image" content="https://vibesbg.github.io/gig-book/screenshot.png">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600;700&display=swap">
+<style>
+/* Same colours and type as the app: dark "stage" first, light when the device is light. */
+:root{
+  --bg:#0f1217; --panel:#171b22; --chip:#1f2530; --line:#2b3240;
+  --fg:#eef1f5; --muted:#8d97a7; --accent:#ffb547; --accent-ink:#1a1206; --accent-soft:rgba(255,181,71,.14);
+  --f-display:'Big Shoulders Display','Arial Narrow',Impact,sans-serif;
+  --f-body:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-chord:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root{
+  --bg:#f4f5f7; --panel:#ffffff; --chip:#ffffff; --line:#d3d8e0;
+  --fg:#0f141b; --muted:#5b6575; --accent:#b4650a; --accent-ink:#ffffff; --accent-soft:rgba(180,101,10,.12);
+  color-scheme:light;}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+html,body{background:var(--bg);color:var(--fg);margin:0}
+body{font-family:var(--f-body);font-size:17px;line-height:1.5;-webkit-text-size-adjust:100%;overflow-x:hidden}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-left,0px))}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;letter-spacing:.01em;line-height:1.02;margin:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:800;font-size:26px;text-decoration:none;color:var(--fg)}
+.brand img{width:34px;height:34px;border-radius:9px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{font:600 14px var(--f-body);color:var(--muted);background:none;border:0;padding:7px 13px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.hero{padding:40px 0 34px}
+.hero h1{font-size:clamp(46px,9vw,92px);text-transform:uppercase}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{font-size:clamp(18px,2.4vw,22px);color:var(--muted);max-width:640px;margin:18px 0 26px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;font:600 17px var(--f-body);text-decoration:none;border:1px solid var(--line);color:var(--fg);background:var(--panel)}
+.btn.open{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chips span{font:600 13px var(--f-chord);color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:4px 9px}
+section{padding:46px 0;border-top:1px solid var(--line)}
+section>h2{font-size:clamp(34px,5vw,52px);text-transform:uppercase;margin-bottom:8px}
+.lead{color:var(--muted);margin:0 0 26px;max-width:640px}
+/* live demo: tabs and hint beside a phone */
+.demo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:34px;align-items:start}
+.tabs{display:flex;flex-direction:column;gap:8px}
+.dtab{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:13px 15px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:600 17px var(--f-body);cursor:pointer}
+.dtab span{font-size:22px;width:28px;text-align:center}
+.dtab[aria-selected="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.hint{margin-top:16px;padding:14px 16px;border-left:3px solid var(--accent);background:var(--panel);border-radius:0 12px 12px 0}
+.hint b{display:block;font-family:var(--f-display);font-size:22px;text-transform:uppercase;letter-spacing:.02em;margin-bottom:2px}
+.safe{color:var(--muted);font-size:14px;margin-top:12px}
+.phone{width:360px;height:700px;border-radius:34px;padding:10px;background:#05070a;box-shadow:0 0 0 1px var(--line),0 30px 60px rgba(0,0,0,.35)}
+.phone iframe{width:100%;height:100%;border:0;border-radius:25px;background:var(--bg);display:block}
+/* what it does */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 20px 18px}
+.card h3{font-size:28px;text-transform:uppercase;margin-bottom:8px}
+.card ul{margin:0;padding-left:18px;color:var(--muted)}
+.card li{margin:5px 0}
+.card li b{color:var(--fg);font-weight:600}
+.card .try{margin-top:12px;font:600 14px var(--f-body);color:var(--accent);background:none;border:0;padding:0;cursor:pointer}
+/* questions */
+.faq details{border-bottom:1px solid var(--line);padding:4px 0}
+.faq summary{cursor:pointer;font-weight:600;font-size:18px;padding:12px 0;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--accent);font:700 22px var(--f-chord);line-height:1}
+.faq details[open] summary::after{content:"−"}
+.faq p{margin:0 0 14px;color:var(--muted);max-width:720px}
+.end{text-align:center;padding:60px 0 70px}
+.end h2{font-size:clamp(38px,6vw,64px);text-transform:uppercase;margin-bottom:12px}
+.end p{color:var(--muted);margin:0 0 24px}
+.end .btns{justify-content:center}
+@media (max-width:820px){
+  .demo{grid-template-columns:minmax(0,1fr)}
+  .phone{width:100%;max-width:380px;height:min(680px,calc(100svh - 90px));margin:0 auto;order:-1}
+  .tabs{flex-direction:row;overflow-x:auto;scrollbar-width:none;margin:0 -2px}
+  .dtab{flex:none;width:auto;padding:10px 13px;font-size:15px}
+  .dtab span{width:auto;font-size:18px}
+  .grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./"><img src="icon-192.png" alt="">Gig Book</a>
+    <div class="seg" id="langSw" role="group" aria-label="Language"><button data-l="bg">БГ</button><button data-l="en">EN</button></div>
+  </header>
+  <main id="page"></main>
+</div>
+<script>
+// Everything on the page in both languages. The demo is the real app (index.html?demo): only the example gig, nothing is saved.
+const T={
+en:{
+  title:'Gig Book — chords, lyrics and setlists for your gigs',
+  h1:'Your gig.<br><em>On one screen.</em>',
+  sub:'Chords, lyrics and the setlist for every gig on your phone or tablet. Change the key in one tap, let the song scroll by itself, and keep the whole band on the same song.',
+  open:'Open the app', tryIt:'Try it here ↓',
+  chips:['Phone · tablet · computer','Works without internet','English · Български'],
+  demoH:'Try it', demoLead:'This is the real app with an example gig. Tap around — nothing you do here is saved.',
+  safe:'The example resets every time. Your own gigs on this device are not touched.',
+  tabs:{chords:['🎸','Chords and key'],stage:['▶','On stage'],lyrics:['🎤','For the singer'],gig:['🗂','The whole gig']},
+  hints:{
+    chords:['Chords and key','Tap Key + or − to move the whole song up or down. Tap any chord to see how to hold it. Capo changes the shapes but keeps the sound.'],
+    stage:['On stage','Press ▶ at the bottom. It counts you in and follows the song at its tempo, line by line. Swipe left for the next song.'],
+    lyrics:['For the singer','Big lyrics with the parts marked. ▶ scrolls the words at the speed shown at the bottom; − and + make it slower or faster.'],
+    gig:['The whole gig','Sets, a break and a start time. Every song shows when it starts and how long the gig runs. Tap a song to open it.']},
+  featH:'What it does',
+  feats:[
+    ['Your songs in, fast',[['From a PDF','pick a songbook or a setlist and it finds the titles, chords and lyrics.'],['From a chords site','copy a whole song from Ultimate Guitar or any site and paste it.'],['By hand','type the chords and the words; it lines them up.'],['From a bandmate','they send the gig as a file, you open it.']],'chords'],
+    ['Made for the stage',[['Auto-scroll','follows the song at its tempo, or the lyrics at your speed.'],['Metronome','with a count-in and tap tempo.'],['Page-turner pedal','any Bluetooth pedal that works like a keyboard.'],['No internet needed','once opened, it works at any venue.']],'stage'],
+    ['Your band, in sync',[['Same gig everywhere','sign in and your gigs are on all your devices.'],['Share a gig','your band sees every change you make.'],['Lead','tap 📡 Lead and everyone who follows sees the song you open.'],['Your own key and notes','each player keeps their own.']],'lyrics'],
+    ['Plan the night',[['Sets and breaks','drag songs to change the order.'],['How long it runs','each set and the whole gig, with the breaks.'],['Start time','every song shows when it starts.'],['✓ Played','mark songs as you go and find any song by a line of its lyrics.']],'gig']],
+  tryThis:'Try it above →',
+  faqH:'Questions',
+  faq:[
+    ['Do I need an account?','No. Open the app and start. Sign in (Google or email) only if you want your gigs on more than one device or want to share a gig with your band.'],
+    ['Who sees my songs?','Only you. If you share a gig, the band members you invite see that gig — nobody else.'],
+    ['Does it work without internet?','Yes. After you open it once, it works with no signal at all. Changes you make offline go to your other devices when you are back online.'],
+    ['Does it work on iPhone, Android, a tablet or a computer?','Yes, in the browser on all of them. On a phone or tablet you can add it to the home screen and it opens like an app.'],
+    ['How do I get my songs in?','Load a PDF songbook or setlist, paste a song copied from a chords site, type it in, or open a gig file a bandmate sent you. A PDF must have real text: a scanned photo of a page can’t be read.'],
+    ['Can my bandmates use it?','Yes. Send them the gig with ↗ Send and they open the file — no account needed. To stay in sync and follow the leader, they sign in too.'],
+    ['Which pedals work?','Bluetooth page-turner pedals that act like a keyboard (Page Down/Up, arrows or space). Settings has a test box, so you can check yours before the gig.'],
+    ['How do I put it on my home screen?','iPhone/iPad: open it in Safari, tap Share, then “Add to Home Screen”. Android: Chrome menu ⋮, then “Add to Home screen” or “Install app”.'],
+    ['Can I change the key or use a capo?','Yes. Key − / + moves the whole song; Capo keeps the sound and changes the chord shapes. Your key is saved for you only.']],
+  endH:'Ready for the next gig?', endP:'Open it, make a gig and add your first song.'
+},
+bg:{
+  title:'Gig Book — акорди, текстове и сетлисти за участията ти',
+  h1:'Цялото участие.<br><em>На един екран.</em>',
+  sub:'Акорди, текстове и сетлист за всяко участие на телефона или таблета. Смени тона с едно натискане, остави песента сама да се скролва и дръж цялата група на една и съща песен.',
+  open:'Отвори приложението', tryIt:'Пробвай тук ↓',
+  chips:['Телефон · таблет · компютър','Работи без интернет','Български · English'],
+  demoH:'Пробвай', demoLead:'Това е истинското приложение с примерно участие. Натискай свободно — нищо от тук не се записва.',
+  safe:'Примерът се връща в началото всеки път. Твоите участия на това устройство не се пипат.',
+  tabs:{chords:['🎸','Акорди и тон'],stage:['▶','На сцената'],lyrics:['🎤','За певеца'],gig:['🗂','Цялото участие']},
+  hints:{
+    chords:['Акорди и тон','Натисни Тон + или −, за да преместиш цялата песен нагоре или надолу. Натисни акорд, за да видиш как се хваща. Капото сменя позициите, но звученето остава.'],
+    stage:['На сцената','Натисни ▶ долу. Отброява ти и следва песента в нейното темпо, ред по ред. Плъзни наляво за следващата песен.'],
+    lyrics:['За певеца','Голям текст с отбелязани части. ▶ скролва думите със скоростта, показана долу; с − и + е по-бавно или по-бързо.'],
+    gig:['Цялото участие','Сетове, почивка и начален час. До всяка песен пише кога започва и колко трае цялото участие. Натисни песен, за да я отвориш.']},
+  featH:'Какво може',
+  feats:[
+    ['Песните ти — бързо вътре',[['От PDF','избери песнарка или сетлист и то намира заглавията, акордите и текстовете.'],['От сайт с акорди','копирай цяла песен от Ultimate Guitar или друг сайт и я постави.'],['На ръка','напиши акордите и думите; подрежда ги само.'],['От колега','праща ти участието като файл и ти го отваряш.']],'chords'],
+    ['Направено за сцената',[['Автоматично скролване','следва песента в темпото ѝ или текста с твоята скорост.'],['Метроном','с отброяване и почукване на темпото.'],['Педал за прелистване','всеки Bluetooth педал, който работи като клавиатура.'],['Без интернет','веднъж отворено, работи във всяко заведение.']],'stage'],
+    ['Групата — заедно',[['Едно и също навсякъде','влез в профила и участията са на всичките ти устройства.'],['Сподели участие','групата вижда всяка твоя промяна.'],['Води','натисни 📡 Водя и всеки, който следва, вижда песента, която отваряш.'],['Твой тон и бележки','всеки музикант пази своите.']],'lyrics'],
+    ['Планирай вечерта',[['Сетове и почивки','плъзгай песните, за да смениш реда.'],['Колко трае','всеки сет и цялото участие, с почивките.'],['Начален час','до всяка песен пише кога започва.'],['✓ Изсвирена','отбелязвай песните и намирай песен по ред от текста.']],'gig']],
+  tryThis:'Пробвай горе →',
+  faqH:'Въпроси',
+  faq:[
+    ['Трябва ли ми профил?','Не. Отваряш приложението и започваш. Влизаш (с Google или имейл) само ако искаш участията на повече от едно устройство или да споделиш участие с групата.'],
+    ['Кой вижда песните ми?','Само ти. Ако споделиш участие, го виждат поканените от групата — никой друг.'],
+    ['Работи ли без интернет?','Да. След като го отвориш веднъж, работи и без никакъв сигнал. Промените без интернет отиват на другите ти устройства, щом се върне връзката.'],
+    ['Работи ли на iPhone, Android, таблет и компютър?','Да, в браузъра на всички тях. На телефон или таблет можеш да го добавиш на началния екран и се отваря като приложение.'],
+    ['Как да вкарам песните си?','Зареди PDF песнарка или сетлист, постави песен, копирана от сайт с акорди, напиши я или отвори файл с участие от колега. PDF-ът трябва да има истински текст: снимка на страница не може да се прочете.'],
+    ['Колегите от групата могат ли да го ползват?','Да. Изпрати им участието с ↗ Изпрати и те отварят файла — без профил. За да са синхронизирани и да следват водещия, влизат и те.'],
+    ['Кои педали работят?','Bluetooth педали за прелистване, които работят като клавиатура (Page Down/Up, стрелки или интервал). В настройките има поле за проба — провери своя преди участието.'],
+    ['Как да го сложа на началния екран?','iPhone/iPad: отвори в Safari, натисни Сподели, после „Добави към началния екран“. Android: менюто ⋮ в Chrome, после „Добави към началния екран“ или „Инсталирай приложението“.'],
+    ['Мога ли да сменям тона или да ползвам капо?','Да. Тон − / + мести цялата песен; Капо пази звученето и сменя позициите на акордите. Твоят тон се пази само за теб.']],
+  endH:'Готов за следващото участие?', endP:'Отвори го, направи участие и добави първата си песен.'
+}};
+const TABS={chords:'#example-1',stage:'#example-1',lyrics:'#example-3',gig:'#example'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pick=()=>{ try{ const s=localStorage.getItem('gb-welcome-lang'); if(s==='bg'||s==='en') return s;
+  const p=JSON.parse(localStorage.getItem('ag-prefs')||'{}'); if(p.lang==='bg'||p.lang==='en') return p.lang; }catch(e){}
+  return /^bg\b/i.test(navigator.language||'')?'bg':'en'; };
+let L=pick(), tab='chords';
+const demoSrc=()=>'index.html?demo&lang='+L+(tab==='lyrics'?'&view=lyrics':'')+TABS[tab];
+function render(){
+  const t=T[L]; document.documentElement.lang=L; document.title=t.title;
+  document.querySelectorAll('#langSw button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===L)));
+  document.getElementById('page').innerHTML=`
+  <div class="hero"><h1>${t.h1}</h1><p>${esc(t.sub)}</p>
+    <div class="btns"><a class="btn open" href="./">${esc(t.open)}</a><a class="btn" href="#try">${esc(t.tryIt)}</a></div>
+    <div class="chips">${t.chips.map(c=>`<span>${esc(c)}</span>`).join('')}</div></div>
+  <section id="try"><h2>${esc(t.demoH)}</h2><p class="lead">${esc(t.demoLead)}</p>
+    <div class="demo"><div><div class="tabs" role="tablist">${Object.keys(TABS).map(k=>`<button class="dtab" role="tab" data-tab="${k}" aria-selected="${k===tab}"><span aria-hidden="true">${t.tabs[k][0]}</span>${esc(t.tabs[k][1])}</button>`).join('')}</div>
+      <div class="hint" id="dhint" aria-live="polite"></div><p class="safe">${esc(t.safe)}</p></div>
+      <div class="phone"><iframe id="demo" title="Gig Book demo" loading="lazy" src="${demoSrc()}"></iframe></div></div></section>
+  <section><h2>${esc(t.featH)}</h2><div class="grid">${t.feats.map(([h,items,k])=>`<div class="card"><h3>${esc(h)}</h3><ul>${items.map(([b,x])=>`<li><b>${esc(b)}</b> — ${esc(x)}</li>`).join('')}</ul><button class="try" data-go="${k}">${esc(t.tryThis)}</button></div>`).join('')}</div></section>
+  <section class="faq"><h2>${esc(t.faqH)}</h2>${t.faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>
+  <div class="end"><h2>${esc(t.endH)}</h2><p>${esc(t.endP)}</p><div class="btns"><a class="btn open" href="./">${esc(t.open)}</a></div></div>`;
+  showHint();
+  document.querySelectorAll('.dtab').forEach(b=>b.onclick=()=>go(b.dataset.tab,false));
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go,true));
+}
+function showHint(){ const [h,x]=T[L].hints[tab]; document.getElementById('dhint').innerHTML=`<b>${esc(h)}</b>${esc(x)}`; }
+function go(k,scroll){
+  tab=k; document.querySelectorAll('.dtab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===k)));
+  showHint(); document.getElementById('demo').src=demoSrc();
+  if(scroll) document.getElementById('try').scrollIntoView({block:'start'});
+}
+document.querySelectorAll('#langSw button').forEach(b=>b.onclick=()=>{ if(b.dataset.l===L) return; L=b.dataset.l; try{ localStorage.setItem('gb-welcome-lang',L); }catch(e){} render(); });
+render();
+</script>
+</body>
+</html>

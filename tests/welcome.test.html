@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><body>
+<script>
+// Tests for welcome.html: the demo tabs, the language switch, the phone fit, the questions. Posts the result to /result.
+let n=0; const fails=[]; const frame=document.createElement('iframe'); frame.style.cssText='width:390px;height:900px'; document.body.appendChild(frame);
+const ok=(name,cond,info)=>{ if(cond) n++; else fails.push('FAIL: '+name+(info!==undefined?' got '+JSON.stringify(info):'')); };
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const open=lang=>new Promise(res=>{ if(lang) localStorage.setItem('gb-welcome-lang',lang); else localStorage.removeItem('gb-welcome-lang');
+  frame.onload=()=>setTimeout(()=>res(frame.contentDocument),400); frame.src='../welcome.html?'+Math.random(); });
+const demoLoaded=d=>new Promise(res=>{ const f=d.getElementById('demo'); let t=0; const check=()=>{ try{ if(f.contentDocument&&f.contentDocument.readyState==='complete'&&f.contentDocument.getElementById('view')&&f.contentDocument.getElementById('view').children.length) return setTimeout(()=>res(f),250); }catch(e){} if(++t<60) setTimeout(check,100); else res(f); }; check(); });
+async function run(tests){ for(const [name,fn] of tests){ try{ await fn(); }catch(e){ fails.push('ERROR: '+name+' '+e.message); } }
+  const out=document.createElement('pre'); out.textContent=fails.length?fails.join('\n'):'PASS '+n; document.body.appendChild(out); fetch('/result',{method:'POST',body:out.textContent}).catch(()=>{}); }
+const before=JSON.stringify(Object.keys(localStorage).filter(k=>k.startsWith('ag-')).sort().map(k=>[k,localStorage.getItem(k)]));
+
+run([
+ ['W1 tabs move the demo', async()=>{ const d=await open('en'); const want={chords:'#example-1',stage:'#example-1',lyrics:'#example-3',gig:'#example'}; const hints=new Set();
+   ok('four tabs', d.querySelectorAll('.dtab[data-tab]').length===4);
+   for(const tab of ['gig','lyrics','stage','chords']){ d.querySelector(`.dtab[data-tab="${tab}"]`).click(); const f=await demoLoaded(d);
+     ok(tab+' hash', f.contentWindow.location.hash===want[tab], f.contentWindow.location.hash);
+     ok(tab+' pressed', d.querySelector(`.dtab[data-tab="${tab}"]`).getAttribute('aria-selected')==='true');
+     ok(tab+' is a demo', /[?&]demo\b/.test(f.contentWindow.location.search));
+     hints.add(d.getElementById('dhint').textContent);
+     if(tab==='lyrics') ok('lyrics shown', !!f.contentDocument.querySelector('.lyrics'));
+     if(tab==='gig') ok('gig shows times', /21:00/.test((f.contentDocument.querySelector('.gigtime')||{}).textContent||'')); }
+   ok('a hint per tab', hints.size===4, [...hints]); }],
+ ['W2 language', async()=>{ const d=await open('en'); const h1en=d.querySelector('h1').textContent;
+   ok('english', d.documentElement.lang==='en');
+   d.querySelector('#langSw [data-l="bg"]').click(); await sleep(300);
+   ok('bulgarian', d.documentElement.lang==='bg'); ok('heading changed', d.querySelector('h1').textContent!==h1en&&/[а-я]/i.test(d.body.innerText.slice(0,400)));
+   ok('demo in bulgarian', /lang=bg/.test(d.getElementById('demo').src), d.getElementById('demo').src);
+   ok('remembered', localStorage.getItem('gb-welcome-lang')==='bg');
+   d.querySelector('#langSw [data-l="en"]').click(); await sleep(300); ok('back to english', d.documentElement.lang==='en'&&d.querySelector('h1').textContent===h1en); }],
+ ['W3 fits a phone', async()=>{ frame.style.width='360px'; const d=await open('en'); await sleep(300); const W=frame.contentWindow;
+   ok('no sideways scroll', d.documentElement.scrollWidth<=W.innerWidth, [d.documentElement.scrollWidth,W.innerWidth]); frame.style.width='390px'; }],
+ ['W4 questions and the way in', async()=>{ for(const l of ['en','bg']){ const d=await open(l);
+   ok(l+' questions', d.querySelectorAll('.faq details').length>=8, d.querySelectorAll('.faq details').length);
+   const opens=[...d.querySelectorAll('a.open')]; ok(l+' open buttons', opens.length>=2&&opens.every(a=>a.getAttribute('href')==='./'));
+   ok(l+' nothing about price', !/€|price|subscri|(^|[^а-яё])(цена|цени|абонамент|плащ)/i.test(d.body.textContent)); } }],
+ ['W5 the visitor\'s own data untouched', async()=>{ const now=JSON.stringify(Object.keys(localStorage).filter(k=>k.startsWith('ag-')).sort().map(k=>[k,localStorage.getItem(k)]));
+   ok('ag-* keys same as before', now===before); }],
+]);
+</script>
