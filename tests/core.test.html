@@ -89,6 +89,37 @@ eq('fillGaps brings back chords, lyrics and songs, never overwrites', ()=>{
   return [v.key,v.capo,v.sections[0].c[0],v.lyrics,v.bpm,k.key,o[0].sets[0].songs.map(x=>x.title),o.map(g=>g.id),cur[0].sets[0].songs[0].sections.length];
 }, ['Eb','1','Eb','cloud words',120,'G',['Valerie','Kept','Only here'],['a','b'],0]);
 }
+function S(){
+// ---- reading chord sheets
+eq('sheet chord line', ()=>sheetChordLine('Dm7 Am7 Gm7 /x3/ Riff ( A C D )'), '│ Dm7 │ Am7 │ Gm7 │  /x3/ │ Riff ( A C D ) │');
+eq('sheet repeats (x4) |x2|', ()=>[sheetChordLine('Bm A Em (x4)'),sheetChordLine('Dmaj7 Em7 |x2|')], ['│ Bm │ A │ Em │  /x4/ │','│ Dmaj7 │ Em7 │  /x2/ │']);
+eq('sheet slash chords stay chords', ()=>tokens(sheetChordLine('Am/F Am/C G')).map(x=>x.k), ['ch','ch','ch']);
+eq('sheet bars kept', ()=>sheetChordLine('G D | Am  x2'), 'G D │ Am │  /x2/');
+eq('sheet labels', ()=>['[Verse 1]Am G','Chorus:','Припев','Bridge: C G','[Am]','Hello there'].map(t=>{ const l=sheetLabel(t); return l&&l.l; }), ['Verse 1','Chorus','Припев','Bridge',null,null]);
+eq('sheet body', ()=>sheetBody(['[Verse 1]Dm7 Am7 /x8/','Diamond life','lover boy','[Chorus] F C (x2)','No need to ask','[Verse 1]Dm7 Am7 /x8/']),
+  {sections:[{l:'Verse 1',c:['│ Dm7 │ Am7 │  /x8/ │']},{l:'Chorus',c:['│ F │ C │  /x2/ │']},{l:'Verse 1',c:['│ Dm7 │ Am7 │  /x8/ │']}],lyrics:'[Verse 1]\nDiamond life\nlover boy\n\n[Chorus]\nNo need to ask',key:'Dm'});
+eq('sheet body chords over words', ()=>{ const b=sheetBody(['[Verse]','G        D','Here I go','Em    C','again today','','[Chorus]','C  G','Oh oh']); return [b.sections.map(s=>[s.l,s.c.length]),b.lyrics,b.key]; },
+  [[['Verse',2],['Chorus',1]],'[Verse]\nHere I go\nagain today\n\n[Chorus]\nOh oh','G']);
+eq('sheet body words only', ()=>sheetBody(['[Verse 1]','la la','[Chorus]','oh']).sections, []);
+const L=(t,size)=>({t,size});
+const cols=[{lines:[L('Songs List',80),L('The Duo',24),L('Club 01.01.27',20)]},
+  {lines:[L('First Tune',30),L('Some Band',20),L('[Verse 1]Am G /x2/',16),L('words one',16),L('[Chorus]F C',16),L('words two',16)]},
+  {lines:[L('Втора песен',42),L('Capo 2nd fret',20),L('Изпълнител',27),L('[Verse 1] Em B7 (x4)',16),L('думи',20)]},
+  {lines:[L('Break',80),L('15 minutes',24),L('Club 01.01.27',20)]},
+  {lines:[L('Third Tune',36),L('Big Artist',30),L('[Verse 1]C',16),L('third words',16)]},
+  {lines:[L('Bang Bang',30),L('(My baby shot me down)',30),L('Nancy',20),L('[Verse 1]Em',16)]},
+  {lines:[L('No Artist',30),L('[Intro] D A',16),L('first words',16)]}];
+eq('sheet items', ()=>sheetItems(cols).map(x=>x.break!==undefined?'BREAK '+x.break:[x.title,x.artist,x.capo,x.lines.length].join('|')),
+  ['First Tune|Some Band||4','Втора песен|Изпълнител|2|2','BREAK Break 15 minutes','Third Tune|Big Artist||2','Bang Bang (My baby shot me down)|Nancy||1','No Artist|||2']);
+eq('sheet sets', ()=>{ const s=sheetSets(sheetItems(cols)); return s.map(x=>[x.name,x.songs.map(y=>y.title||('~'+y.break))]); },
+  [['Set 1',['First Tune','Втора песен','~Break 15 minutes']],['Set 2',['Third Tune','Bang Bang (My baby shot me down)','No Artist']]]);
+eq('sheet song valid', ()=>{ const g=sanitizeGig({id:'x',name:'X',sets:sheetSets(sheetItems(cols))}); const y=g.sets[0].songs[1]; return [y.key,y.capo,y.artist,y.lyrics]; }, ['Em','2','Изпълнител','[Verse 1]\nдуми']);
+eq('paste ultimate guitar', ()=>{ const p=pasteSheet('[Intro]\nG  D  Em  C\n\n[Verse 1]\nG              D\nI walked along the road\nEm          C\nand sang a song\n\n[Chorus]\nC     G\nLa la la\nCapo: 3'); return [p.capo,p.key,p.sections.map(s=>s.l+':'+s.c.length),p.lyrics]; },
+  ['3','G',['Intro:1','Verse 1:2','Chorus:1'],'[Verse 1]\nI walked along the road\nand sang a song\n\n[Chorus]\nLa la la']);
+eq('paste chordpro', ()=>{ const p=pasteSheet('{title: My Song}\n{artist: Me}\n{soc}\n[G]Hello [D]world\n{eoc}'); return [p.title,p.artist,p.sections,p.lyrics]; },
+  ['My Song','Me',[{l:'Chorus',c:['│ G │ D │']}],'[Chorus]\nHello world']);
+}
+try{S()}catch(e){fails.push('ERROR S: '+e.message)}
 try{T()}catch(e){fails.push('ERROR: '+e.message)}
 A().catch(e=>fails.push('ERROR: '+e.message)).then(()=>{ document.body.textContent=fails.length?fails.join('\n'):'PASS '+n; });
 </script>

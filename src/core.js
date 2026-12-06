@@ -258,3 +258,97 @@ function fillGaps(cur,old){
       if(!x.artist&&y.artist) x.artist=y.artist; })); });
   return out;
 }
+
+/* ---------- reading chord sheets: PDF pages or pasted text ---------- */
+// Repeat marks as people write them: (x4), |x2|, /x8/
+const SHEET_REP=/\(\s*[xх×]\s*(\d+)\s*\)|\|\s*[xх×]\s*(\d+)\s*\||\/\s*[xх×]\s*(\d+)\s*\//gi;
+const isChordOnly=t=>{ const w=String(t).replace(SHEET_REP,' ').replace(/[|│]/g,' ').split(/\s+/).filter(Boolean); return w.length>0&&w.every(isChordWord); };
+// "Dm7 Am7 Gm7 /x3/ Riff (A C D)" -> "│ Dm7 │ Am7 │ Gm7 │  /x3/ │ Riff (A C D) │". Lines with bars keep their bars.
+function sheetChordLine(text){
+  text=String(text).trim(); if(!text) return '';
+  if(/[|│]/.test(text.replace(/\|\s*[xх×]\s*\d+\s*\|/gi,''))){ const p=parseChart(text); return p.length&&p[0].c.length?p[0].c[0]:''; }
+  text=text.replace(SHEET_REP,(m,a,b,c)=>' /x'+(a||b||c)+'/ ');
+  const segs=[]; let note=[];
+  text.split(/\s+/).filter(Boolean).forEach(w=>{ const rep=/^\/x\d+\/$/.test(w);
+    const inParens=note.length&&(note.join(' ').match(/\(/g)||[]).length>(note.join(' ').match(/\)/g)||[]).length;
+    if(!inParens&&(rep||isChordWord(w))){ if(note.length){ segs.push(note.join(' ')); note=[]; } segs.push(rep?' '+w:w); } else note.push(w); });
+  if(note.length) segs.push(note.join(' '));
+  return segs.length?'│ '+segs.join(' │ ')+' │':'';
+}
+// "[Verse 1] Am G" / "Chorus:" / "Припев" -> {l, ch}
+function sheetLabel(t){
+  let m=t.match(/^\[([^\]]{1,40})\]\s*(.*)$/); if(m&&isChordWord(m[1].trim())) return null; if(m) return {l:m[1].trim(),ch:m[2]};
+  const l=labelOf(t); if(l) return {l:l.replace(/\s*:$/,''),ch:''};
+  m=t.match(new RegExp('^(('+LABEL_WORDS+')\\s*\\d*)\\s*[:\\-–]\\s*(.+)$','i')); if(m&&isChordOnly(m[3])) return {l:m[1],ch:m[3]};
+  return null;
+}
+// Lines of one song (no title) -> {sections, lyrics, key}. A label starts a part; chord-only lines are its chords; the rest are the words.
+function sheetBody(lines){
+  const sections=[], stanzas=[]; let sec=null, st=null, blank=false;
+  const verse=l=>{ st={l,lines:[]}; stanzas.push(st); };
+  lines.forEach(raw=>{ const t=String(raw).replace(/\s+/g,' ').trim();
+    if(!t){ blank=true; if(st&&st.lines.length) st=null; return; }
+    const lab=sheetLabel(t);
+    if(lab){ sec={l:lab.l,c:[]}; sections.push(sec); const c=sheetChordLine(lab.ch); if(c) sec.c.push(c); verse(lab.l); }
+    else if(isChordOnly(t)){ if(!sec||(blank&&sec.c.length)){ sec={l:'',c:[]}; sections.push(sec); } sec.c.push(sheetChordLine(t)); }
+    else { if(!st) verse(''); st.lines.push(t); }
+    blank=false;
+  });
+  const secs=sections.filter(s=>s.c.length);
+  const first=(secs.flatMap(x=>x.c.flatMap(l=>tokens(l))).find(x=>x.k==='ch')||{v:''}).v.split(/[\s\-→]+/)[0];
+  const km=first.match(/^([A-G][#b]?)(m(?!aj))?/);
+  return {sections:secs,lyrics:stanzas.filter(s=>s.lines.length).map(s=>(s.l?'['+s.l+']\n':'')+s.lines.join('\n')).join('\n\n'),key:km?km[1]+(km[2]?'m':''):''};
+}
+const capoIn=t=>/[cс][aа][pр][oо]/i.test(t)&&t.length<30&&(t.match(/\d/)||[''])[0];
+// PDF text, column by column in reading order: [{lines:[{t,size}]}] -> [{break}|{title,artist,capo,lines}]
+// Titles are the big lines; the line under a title that's bigger than the words is the artist; a huge "Break" page is a break.
+function sheetItems(cols){
+  const sizes=[]; cols.forEach(c=>c.lines.forEach(l=>sizes.push(l.size))); sizes.sort((a,b)=>a-b);
+  const body=sizes[Math.floor(sizes.length/2)]||12, big=body*1.4, huge=body*3.2;
+  const out=[]; let cur=null;
+  cols.forEach(col=>{
+    const L=col.lines.filter(l=>String(l.t).trim()), h=L.findIndex(l=>l.size>=huge);
+    if(h>=0){ if(/break|почивка|пауза/i.test(L[h].t)){ const sub=L[h+1]&&L[h+1].size<huge?' '+L[h+1].t.trim():''; out.push({break:(L[h].t.trim()+sub).slice(0,60)}); } cur=null; return; }
+    L.forEach((l,i)=>{ const t=String(l.t).trim(), capo=capoIn(t);
+      if(capo){ if(cur) cur.capo=capo; return; }
+      if(l.size>=big&&/^(extra|the end|bonus|\d+\s*min\.?\s*break|break)$/i.test(t)){ cur=null; return; }
+      if(cur&&!cur.lines.length&&!cur.artist&&l.size>=big&&/^\(/.test(t)){ cur.title+=' '+t; return; }
+      if(l.size>=big&&!(cur&&!cur.lines.length&&!cur.artist&&l.size<cur.size)){ cur={title:t,artist:'',capo:'',size:l.size,lines:[]}; out.push(cur); return; }
+      if(!cur) return;
+      if(!cur.lines.length&&!cur.artist&&!t.startsWith('[')&&!isChordOnly(t)){
+        const next=L.slice(i+1).find(x=>!capoIn(String(x.t).trim()));
+        if(!next||l.size>next.size+0.5){ cur.artist=t; return; } }
+      cur.lines.push(t);
+    });
+  });
+  return out;
+}
+function sheetSong(it){
+  const b=sheetBody(it.lines), y={title:it.title.slice(0,80),key:b.key,capo:/^[1-9]$/.test(it.capo||'')?it.capo:'',sections:b.sections};
+  if(it.artist) y.artist=it.artist.slice(0,80); if(b.lyrics) y.lyrics=b.lyrics; return y;
+}
+// Songs and breaks -> sets: a break closes a set (it stays at its end, like in the app)
+function sheetSets(items){
+  const sets=[{name:'',songs:[]}];
+  items.forEach(it=>{ if(it.break!==undefined){ if(!sets[sets.length-1].songs.length) return; sets[sets.length-1].songs.push({break:it.break}); sets.push({name:'',songs:[]}); } else sets[sets.length-1].songs.push(it.song||sheetSong(it)); });
+  if(!sets[sets.length-1].songs.length) sets.pop();
+  if(sets.length>1) sets.forEach((s,i)=>s.name='Set '+(i+1));
+  return sets;
+}
+// One pasted song (Ultimate Guitar style, chords over words, [Verse] labels, or ChordPro) -> {title, artist, capo, sections, lyrics, key}
+function pasteSheet(text){
+  const out={title:'',artist:'',capo:''}, lines=[];
+  String(text||'').replace(/\r/g,'').split('\n').forEach(raw=>{
+    const d=raw.trim().match(/^\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}$/i);
+    if(d){ const k=d[1].toLowerCase(), v=(d[2]||'').trim();
+      if(k==='title'||k==='t') out.title=v; else if(k==='artist'||k==='subtitle'||k==='st') out.artist=out.artist||v; else if(k==='capo') out.capo=(v.match(/\d/)||[''])[0];
+      else if(k==='soc'||k==='start_of_chorus') lines.push('[Chorus]'); else if(k==='sov'||k==='start_of_verse') lines.push('[Verse]'); else if(k==='c'||k==='comment') lines.push(sheetLabel(v)?v:'');
+      else if(/^eo/.test(k)) lines.push(''); return; }
+    const cp=capoIn(raw.trim()); if(cp&&!isChordOnly(raw)){ out.capo=cp; return; }
+    // ChordPro words with [C]hords inside: chords go on their own line above the words
+    const inl=[...raw.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1].trim());
+    if(inl.length&&inl.every(isChordWord)&&raw.replace(/\[[^\]]+\]/g,'').trim()){ lines.push(inl.join(' ')); lines.push(raw.replace(/\[[^\]]+\]/g,'')); return; }
+    lines.push(raw);
+  });
+  return Object.assign(out,sheetBody(lines));
+}

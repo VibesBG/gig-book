@@ -46,6 +46,7 @@ button,input,textarea{font:inherit;color:inherit}
 .live{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:8px 12px;border-radius:12px;background:var(--accent-soft);border:1px solid var(--accent)}
 .live span{flex:1;min-width:150px;font-weight:600}
 .live .tbtn{height:38px}
+.live[hidden]{display:none}
 .tbtn.lead[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 /* top bar */
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);
@@ -272,7 +273,7 @@ input.bigbpm{display:block;width:100%;max-width:220px;margin:6px auto 2px;backgr
     <button class="nav next" id="nextBtn"><small>Next ›</small><b id="nextT"></b></button>
   </div>
 </nav>
-<input type="file" id="gigFile" accept=".json,application/json,text/plain" hidden>
+<input type="file" id="gigFile" accept=".json,application/json,text/plain,.txt,.pdf,application/pdf" hidden>
 <div id="sheetHost"></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -539,6 +540,100 @@ function fillGaps(cur,old){
   return out;
 }
 
+/* ---------- reading chord sheets: PDF pages or pasted text ---------- */
+// Repeat marks as people write them: (x4), |x2|, /x8/
+const SHEET_REP=/\(\s*[xх×]\s*(\d+)\s*\)|\|\s*[xх×]\s*(\d+)\s*\||\/\s*[xх×]\s*(\d+)\s*\//gi;
+const isChordOnly=t=>{ const w=String(t).replace(SHEET_REP,' ').replace(/[|│]/g,' ').split(/\s+/).filter(Boolean); return w.length>0&&w.every(isChordWord); };
+// "Dm7 Am7 Gm7 /x3/ Riff (A C D)" -> "│ Dm7 │ Am7 │ Gm7 │  /x3/ │ Riff (A C D) │". Lines with bars keep their bars.
+function sheetChordLine(text){
+  text=String(text).trim(); if(!text) return '';
+  if(/[|│]/.test(text.replace(/\|\s*[xх×]\s*\d+\s*\|/gi,''))){ const p=parseChart(text); return p.length&&p[0].c.length?p[0].c[0]:''; }
+  text=text.replace(SHEET_REP,(m,a,b,c)=>' /x'+(a||b||c)+'/ ');
+  const segs=[]; let note=[];
+  text.split(/\s+/).filter(Boolean).forEach(w=>{ const rep=/^\/x\d+\/$/.test(w);
+    const inParens=note.length&&(note.join(' ').match(/\(/g)||[]).length>(note.join(' ').match(/\)/g)||[]).length;
+    if(!inParens&&(rep||isChordWord(w))){ if(note.length){ segs.push(note.join(' ')); note=[]; } segs.push(rep?' '+w:w); } else note.push(w); });
+  if(note.length) segs.push(note.join(' '));
+  return segs.length?'│ '+segs.join(' │ ')+' │':'';
+}
+// "[Verse 1] Am G" / "Chorus:" / "Припев" -> {l, ch}
+function sheetLabel(t){
+  let m=t.match(/^\[([^\]]{1,40})\]\s*(.*)$/); if(m&&isChordWord(m[1].trim())) return null; if(m) return {l:m[1].trim(),ch:m[2]};
+  const l=labelOf(t); if(l) return {l:l.replace(/\s*:$/,''),ch:''};
+  m=t.match(new RegExp('^(('+LABEL_WORDS+')\\s*\\d*)\\s*[:\\-–]\\s*(.+)$','i')); if(m&&isChordOnly(m[3])) return {l:m[1],ch:m[3]};
+  return null;
+}
+// Lines of one song (no title) -> {sections, lyrics, key}. A label starts a part; chord-only lines are its chords; the rest are the words.
+function sheetBody(lines){
+  const sections=[], stanzas=[]; let sec=null, st=null, blank=false;
+  const verse=l=>{ st={l,lines:[]}; stanzas.push(st); };
+  lines.forEach(raw=>{ const t=String(raw).replace(/\s+/g,' ').trim();
+    if(!t){ blank=true; if(st&&st.lines.length) st=null; return; }
+    const lab=sheetLabel(t);
+    if(lab){ sec={l:lab.l,c:[]}; sections.push(sec); const c=sheetChordLine(lab.ch); if(c) sec.c.push(c); verse(lab.l); }
+    else if(isChordOnly(t)){ if(!sec||(blank&&sec.c.length)){ sec={l:'',c:[]}; sections.push(sec); } sec.c.push(sheetChordLine(t)); }
+    else { if(!st) verse(''); st.lines.push(t); }
+    blank=false;
+  });
+  const secs=sections.filter(s=>s.c.length);
+  const first=(secs.flatMap(x=>x.c.flatMap(l=>tokens(l))).find(x=>x.k==='ch')||{v:''}).v.split(/[\s\-→]+/)[0];
+  const km=first.match(/^([A-G][#b]?)(m(?!aj))?/);
+  return {sections:secs,lyrics:stanzas.filter(s=>s.lines.length).map(s=>(s.l?'['+s.l+']\n':'')+s.lines.join('\n')).join('\n\n'),key:km?km[1]+(km[2]?'m':''):''};
+}
+const capoIn=t=>/[cс][aа][pр][oо]/i.test(t)&&t.length<30&&(t.match(/\d/)||[''])[0];
+// PDF text, column by column in reading order: [{lines:[{t,size}]}] -> [{break}|{title,artist,capo,lines}]
+// Titles are the big lines; the line under a title that's bigger than the words is the artist; a huge "Break" page is a break.
+function sheetItems(cols){
+  const sizes=[]; cols.forEach(c=>c.lines.forEach(l=>sizes.push(l.size))); sizes.sort((a,b)=>a-b);
+  const body=sizes[Math.floor(sizes.length/2)]||12, big=body*1.4, huge=body*3.2;
+  const out=[]; let cur=null;
+  cols.forEach(col=>{
+    const L=col.lines.filter(l=>String(l.t).trim()), h=L.findIndex(l=>l.size>=huge);
+    if(h>=0){ if(/break|почивка|пауза/i.test(L[h].t)){ const sub=L[h+1]&&L[h+1].size<huge?' '+L[h+1].t.trim():''; out.push({break:(L[h].t.trim()+sub).slice(0,60)}); } cur=null; return; }
+    L.forEach((l,i)=>{ const t=String(l.t).trim(), capo=capoIn(t);
+      if(capo){ if(cur) cur.capo=capo; return; }
+      if(l.size>=big&&/^(extra|the end|bonus|\d+\s*min\.?\s*break|break)$/i.test(t)){ cur=null; return; }
+      if(cur&&!cur.lines.length&&!cur.artist&&l.size>=big&&/^\(/.test(t)){ cur.title+=' '+t; return; }
+      if(l.size>=big&&!(cur&&!cur.lines.length&&!cur.artist&&l.size<cur.size)){ cur={title:t,artist:'',capo:'',size:l.size,lines:[]}; out.push(cur); return; }
+      if(!cur) return;
+      if(!cur.lines.length&&!cur.artist&&!t.startsWith('[')&&!isChordOnly(t)){
+        const next=L.slice(i+1).find(x=>!capoIn(String(x.t).trim()));
+        if(!next||l.size>next.size+0.5){ cur.artist=t; return; } }
+      cur.lines.push(t);
+    });
+  });
+  return out;
+}
+function sheetSong(it){
+  const b=sheetBody(it.lines), y={title:it.title.slice(0,80),key:b.key,capo:/^[1-9]$/.test(it.capo||'')?it.capo:'',sections:b.sections};
+  if(it.artist) y.artist=it.artist.slice(0,80); if(b.lyrics) y.lyrics=b.lyrics; return y;
+}
+// Songs and breaks -> sets: a break closes a set (it stays at its end, like in the app)
+function sheetSets(items){
+  const sets=[{name:'',songs:[]}];
+  items.forEach(it=>{ if(it.break!==undefined){ if(!sets[sets.length-1].songs.length) return; sets[sets.length-1].songs.push({break:it.break}); sets.push({name:'',songs:[]}); } else sets[sets.length-1].songs.push(it.song||sheetSong(it)); });
+  if(!sets[sets.length-1].songs.length) sets.pop();
+  if(sets.length>1) sets.forEach((s,i)=>s.name='Set '+(i+1));
+  return sets;
+}
+// One pasted song (Ultimate Guitar style, chords over words, [Verse] labels, or ChordPro) -> {title, artist, capo, sections, lyrics, key}
+function pasteSheet(text){
+  const out={title:'',artist:'',capo:''}, lines=[];
+  String(text||'').replace(/\r/g,'').split('\n').forEach(raw=>{
+    const d=raw.trim().match(/^\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}$/i);
+    if(d){ const k=d[1].toLowerCase(), v=(d[2]||'').trim();
+      if(k==='title'||k==='t') out.title=v; else if(k==='artist'||k==='subtitle'||k==='st') out.artist=out.artist||v; else if(k==='capo') out.capo=(v.match(/\d/)||[''])[0];
+      else if(k==='soc'||k==='start_of_chorus') lines.push('[Chorus]'); else if(k==='sov'||k==='start_of_verse') lines.push('[Verse]'); else if(k==='c'||k==='comment') lines.push(sheetLabel(v)?v:'');
+      else if(/^eo/.test(k)) lines.push(''); return; }
+    const cp=capoIn(raw.trim()); if(cp&&!isChordOnly(raw)){ out.capo=cp; return; }
+    // ChordPro words with [C]hords inside: chords go on their own line above the words
+    const inl=[...raw.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1].trim());
+    if(inl.length&&inl.every(isChordWord)&&raw.replace(/\[[^\]]+\]/g,'').trim()){ lines.push(inl.join(' ')); lines.push(raw.replace(/\[[^\]]+\]/g,'')); return; }
+    lines.push(raw);
+  });
+  return Object.assign(out,sheetBody(lines));
+}
+
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('ag-'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
              set(k,v){try{localStorage.setItem('ag-'+k,JSON.stringify(v));if(k.startsWith('song:'))stateTouched(k);return true}catch(e){return false}},
@@ -645,7 +740,14 @@ const BG={
  'Remove {0} from this gig?':'Да махна ли {0} от участието?','Removed. The old link no longer works.':'Махнат. Старият линк вече не работи.',
  'Leave gig':'Напусни участието','Delete “{0}” everywhere? It goes from all your devices and from your band’s.':'Да изтрия ли „{0}“ навсякъде? Изчезва от всичките ти устройства и от тези на групата.',
  'Leave “{0}”? It goes from all your devices.':'Да напусна ли „{0}“? Изчезва от всичките ти устройства.',
- 'Chords from {0}':'Акорди от {0}','📡 Lead':'📡 Водя','{0} is leading now':'Сега води {0}','The leader stopped':'Водещият спря','Someone':'Някой',
+ 'Chords from {0}':'Акорди от {0}','Reading the PDF…':'Чета PDF файла…','Couldn’t read that PDF':'Не успях да прочета този PDF',
+ 'Open a PDF once with internet, then it works offline too':'Отвори PDF веднъж с интернет, после работи и без него','No songs found in that PDF':'Не намерих песни в този PDF',
+ 'Found {0} songs':'Намерих {0} песни','Found 1 song':'Намерих 1 песен','{0} with chords, {1} with lyrics. Check them after adding: titles and keys are read from the file.':'{0} с акорди, {1} с текст. Прегледай ги след добавянето: заглавията и тоналностите са прочетени от файла.',
+ 'Put them in':'Сложи ги в','A new gig':'Ново участие','Songs':'Песни','lyrics only':'само текст','no lyrics':'без текст','Add songs':'Добави песните','Tick at least one song':'Отметни поне една песен',
+ 'Added {0} songs':'Добавени песни: {0}','Added {0} songs ({1} were already there)':'Добавени песни: {0} ({1} вече ги имаше)','Added':'Добавени','New song':'Нова песен',
+ 'Paste a chord sheet':'Постави готови акорди','Paste the whole song: chords over the words, [Verse] labels or ChordPro':'Постави цялата песен: акорди над текста, [Verse] надписи или ChordPro',
+ 'Split into chords and lyrics':'Раздели на акорди и текст','No chords or words found':'Не намерих акорди или текст','Replace the chords and lyrics that are here?':'Да заменя ли акордите и текста, които са тук?',
+ 'Done. Check it, then Save.':'Готово. Провери и натисни Запази.','📡 Lead':'📡 Водя','{0} is leading now':'Сега води {0}','The leader stopped':'Водещият спря','Someone':'Някой',
  'You stopped leading':'Спря да водиш','Leading: the band sees the song you open':'Водиш: групата вижда песента, която отвориш',
  'You’re leading. Everyone who follows sees the song you open.':'Ти водиш. Всеки, който те следва, вижда песента, която отвориш.','Stop':'Спри',
  'Following {0}':'Следваш {0}','Stop following':'Не следвай','{0} is leading':'{0} води','Follow':'Следвай','Brought back chords and songs that were only on this device':'Върнах акорди и песни, които бяха само на това устройство','Open songs in':'Отваряй песните в','Singers: pick Lyrics':'Певци: изберете Текст','Lyrics loaded':'Текстовете са заредени','Your lyrics are here now too':'Текстовете ти вече са и тук'
@@ -660,6 +762,7 @@ function applyStatic(){
 }
 const HELP={en:[
  ['Lead the band','In a gig you share with your band, tap 📡 Lead. Everyone who taps Follow sees the song you open, right away. Tap Stop when the gig is over.'],
+ ['Songs from a PDF','Load a file › pick a PDF songbook or setlist. The app finds the titles, artists, chords and lyrics; tick the songs you want and make a new gig or add them to one of yours. In ✎ Edit, Paste a chord sheet splits a song copied from a chords website into chords and lyrics.'],
  ['Make a gig','Tap “Make your own gig” (or ＋ New gig). Give it a name, then add songs. Use ＋ Set and ＋ Break to split it into sets, and drag a song by ⠿ to change the order.'],
  ['Type a song','Write the section name on its own line, then the chords, separated by |. Add x2 at the end of a line to repeat it.<pre>Verse\nG | D | Am | C  x2\nChorus\nC | G | D | D</pre>Leave an empty line to continue a section without a new name.'],
  ['Key, capo and chords','Key − / + transposes the whole song. Capo − / + keeps the sound and changes the shapes. Tap any chord to see how to play it.'],
@@ -673,6 +776,7 @@ const HELP={en:[
  ['Your data','Not signed in: your gigs, notes and changes are only on this device, so keep a backup file. Signed in: they are also kept in your account, and only you (and the band members of a gig you share) can see them.']
 ],bg:[
  ['Води групата','В участие, което делиш с групата, натисни 📡 Водя. Всеки, който натисне Следвай, вижда веднага песента, която отвориш. Натисни Спри, когато участието свърши.'],
+ ['Песни от PDF','Load a file › избери PDF с песни или сетлист. Приложението намира заглавия, изпълнители, акорди и текстове; отметни песните и направи ново участие или ги добави към свое. В ✎ Редакция „Постави готови акорди“ разделя песен, копирана от сайт с акорди, на акорди и текст.'],
  ['Направи участие','Натисни „Направи свое участие“ (или ＋ Ново участие). Дай му име и добави песни. С ＋ Сет и ＋ Почивка го делиш на сетове, а за да смениш реда, плъзни песента за ⠿.'],
  ['Въведи песен','Напиши името на частта на отделен ред, после акордите, разделени с |. Добави x2 в края на реда, за да се повтори.<pre>Куплет\nG | D | Am | C  x2\nПрипев\nC | G | D | D</pre>Празен ред продължава частта без ново име.'],
  ['Тон, капо и акорди','Тон − / + транспонира цялата песен. Капо − / + пази звученето и сменя позициите. Натисни акорд, за да видиш как се хваща.'],
@@ -1184,11 +1288,21 @@ function openSongEditor(gigId,song){
       <label>BPM<input id="fBpm" type="number" inputmode="numeric" min="30" max="240" value="${s.bpm||''}" placeholder="–"></label>
       <label>${tr('Beats')}<input id="fBeats" type="number" inputmode="numeric" min="2" max="12" value="${s.beats||4}"></label></div>
     <label>${tr('Chords')}<textarea id="fChart" class="chart" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Verse&#10;G | D | Am | C  x2">${esc(serializeChart(s.sections))}</textarea></label>
-    <p class="hint">${tr('Section name on its own line. Chords separated by {0}. Add {1} at the end of a line to repeat it.','<b>|</b>','<b>x2</b>')} <button class="linkbtn" id="fSample">${tr('Show example')}</button></p>
+    <p class="hint">${tr('Section name on its own line. Chords separated by {0}. Add {1} at the end of a line to repeat it.','<b>|</b>','<b>x2</b>')} <button class="linkbtn" id="fSample">${tr('Show example')}</button> <button class="linkbtn" id="fPasteBtn">${tr('Paste a chord sheet')}</button></p>
+    <div id="fPasteBox" hidden><label>${tr('Paste the whole song: chords over the words, [Verse] labels or ChordPro')}<textarea id="fPaste" class="chart" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label>
+      <div class="acts" style="margin-top:8px"><button class="tbtn primary" id="fSplit">${tr('Split into chords and lyrics')}</button></div></div>
     <label>${tr('Lyrics')}<textarea id="fLyrics" class="lyr" placeholder="${tr('Paste or type the lyrics here')}">${esc(s.lyrics||'')}</textarea></label>
     <p class="hint">${tr('Leave an empty line between verses. Write Chorus on its own line above the chorus to mark it.')}</p>
     <div class="acts"><button class="tbtn primary" id="fSave">${tr('Save')}</button><button class="tbtn" id="fCancel">${tr('Cancel')}</button>${song?`<button class="tbtn" id="fDelete">${tr('Delete song')}</button>`:''}</div></div>`,()=>{
     $('fCancel').onclick=closeSheetQuiet;
+    $('fPasteBtn').onclick=()=>{ $('fPasteBox').hidden=false; $('fPaste').focus(); };
+    $('fSplit').onclick=()=>{ const p=pasteSheet($('fPaste').value);
+      if(!p.sections.length&&!p.lyrics){ toast(tr('No chords or words found')); return; }
+      if((($('fChart').value.trim()&&p.sections.length)||($('fLyrics').value.trim()&&p.lyrics))&&!confirm(tr('Replace the chords and lyrics that are here?'))) return;
+      if(p.sections.length) $('fChart').value=serializeChart(p.sections); if(p.lyrics) $('fLyrics').value=p.lyrics;
+      if(p.title&&!$('fTitle').value.trim()) $('fTitle').value=p.title; if(p.artist&&!$('fArtist').value.trim()) $('fArtist').value=p.artist;
+      if(p.key&&!$('fKey').value.trim()) $('fKey').value=p.key; if(p.capo&&!$('fCapo').value) $('fCapo').value=p.capo;
+      $('fPaste').value=''; $('fPasteBox').hidden=true; toast(tr('Done. Check it, then Save.')); };
     $('fSample').onclick=()=>{ if(!$('fChart').value.trim()) $('fChart').value='Verse\nG | D | Am | C  x2\nChorus\nC | G | D | D'; };
     const edit=fn=>GIGS.map(g=>{ if(g.id!==gigId) return g; const sets=g.sets.map(st=>Object.assign({},st,{songs:st.songs.slice()})); fn(sets); return Object.assign({},g,{sets}); });
     $('fSave').onclick=()=>{
@@ -1254,8 +1368,10 @@ function finishImport(incoming,mode,songs){
   const first=mode==='keep'&&before.has(incoming[0].id)?GIGS.find(g=>!before.has(g.id)):gigById(incoming[0].id);
   if(location.hash==='#'+first.id) route(); else location.hash=first.id;
 }
-function importText(text){
+function importText(text,name){
   let o=null; try{ o=JSON.parse(text); }catch(e){}
+  if(!o&&typeof text==='string'&&text.trim()){ const p=pasteSheet(text); if(p.sections.length||p.lyrics){ const title=(p.title||name||tr('New song')).slice(0,80), song={title,key:p.key,capo:p.capo,sections:p.sections}; if(p.artist) song.artist=p.artist; if(p.lyrics) song.lyrics=p.lyrics;
+      offerSheet([{title,song}],name); return; } }
   if(o&&o.kind==='lyrics-pack'){ const pack=sanitizeLyricsPack(o); if(!pack||!pack.gigs.length){ toast(tr('That isn’t a setlist file')); return; }
     const before=new Set(GIGS.map(g=>g.id));
     if(!commit(mergeLyricsPack(GIGS.map(plainGig),pack,null,true))) return;
@@ -1274,7 +1390,77 @@ function importText(text){
   });
 }
 $('gigFile').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
-  const rd=new FileReader(); rd.onload=()=>importText(rd.result); rd.onerror=()=>toast(tr('Couldn’t read that file')); rd.readAsText(f); };
+  const name=f.name.replace(/\.(pdf|txt|json)$/i,'').replace(/[_]+/g,' ').trim(), pdf=/\.pdf$/i.test(f.name)||f.type==='application/pdf';
+  const rd=new FileReader(); rd.onerror=()=>toast(tr('Couldn’t read that file'));
+  rd.onload=()=>pdf?importPdf(rd.result,name):importText(rd.result,name);
+  if(pdf) rd.readAsArrayBuffer(f); else rd.readAsText(f); };
+
+/* ---------- songs from a PDF or a chord-sheet text file ---------- */
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/';
+let pdfLib=null;
+function loadPdfLib(){   // loaded only when someone opens a PDF; the service worker keeps it for offline
+  if(!pdfLib) pdfLib=Promise.all([import(PDFJS+'pdf.min.mjs'),fetch(PDFJS+'pdf.worker.min.mjs').then(r=>{ if(!r.ok) throw new Error('worker'); return r.text(); })]).then(([m,src])=>{
+    m.GlobalWorkerOptions.workerPort=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})),{type:'module'}); return m; });
+  pdfLib.catch(()=>{ pdfLib=null; }); return pdfLib;
+}
+// PDF -> columns of lines with their font size. A page has two columns when many lines start at the same place right of the middle.
+async function pdfColumns(buf){
+  const lib=await loadPdfLib(), doc=await lib.getDocument({data:new Uint8Array(buf)}).promise, cols=[];
+  for(let p=1;p<=doc.numPages;p++){
+    const page=await doc.getPage(p), W=page.getViewport({scale:1}).width, tc=await page.getTextContent();
+    const items=tc.items.filter(it=>it.str&&it.str.trim()).map(it=>({x:it.transform[4],y:it.transform[5],size:Math.hypot(it.transform[2],it.transform[3])||it.height||10,w:it.width||0,s:it.str}));
+    const starts={}; items.forEach(it=>{ if(it.x>=W*.45&&it.x<=W*.75){ const k=Math.round(it.x/3); starts[k]=(starts[k]||0)+1; } });
+    const best=Object.entries(starts).sort((a,b)=>b[1]-a[1])[0], cut=best&&best[1]>=5?best[0]*3-6:Infinity;
+    [items.filter(it=>it.x<cut),items.filter(it=>it.x>=cut)].forEach(part=>{
+      part.sort((a,b)=>b.y-a.y); const lines=[];
+      part.forEach(it=>{ const L=lines[lines.length-1]; if(L&&Math.abs(L.y-it.y)<it.size*.45) L.items.push(it); else lines.push({y:it.y,items:[it]}); });
+      // words on one line join up; a far-away piece on the same line (a "Capo 2" in the corner) is a line of its own
+      const out=[]; lines.forEach(L=>{ L.items.sort((a,b)=>a.x-b.x); let cur=null;
+        L.items.forEach(it=>{ const gap=cur?it.x-cur.end:0;
+          if(!cur||(gap>Math.max(it.size,cur.size)*3&&!(isChordOnly(cur.t)&&isChordOnly(it.s)))){ cur={t:it.s,end:it.x+it.w,size:it.size}; out.push(cur); return; }
+          if(gap>it.size*.2&&!/\s$/.test(cur.t)&&!/^\s/.test(it.s)) cur.t+=' '; cur.t+=it.s; cur.end=it.x+it.w; cur.size=Math.max(cur.size,it.size); }); });
+      out.forEach(l=>{ l.t=l.t.replace(/\s+/g,' ').trim(); l.size=Math.round(l.size*10)/10; delete l.end; });
+      const keep=out.filter(l=>l.t);
+      if(keep.length) cols.push({page:p,lines:keep}); });
+  }
+  return cols;
+}
+async function importPdf(buf,name){
+  toast(tr('Reading the PDF…'));
+  let cols; try{ cols=await pdfColumns(buf); }catch(e){ console.warn(e); toast(navigator.onLine?tr('Couldn’t read that PDF'):tr('Open a PDF once with internet, then it works offline too')); return; }
+  const items=sheetItems(cols);
+  if(!items.some(x=>x.title)){ toast(tr('No songs found in that PDF')); return; }
+  offerSheet(items,name);
+}
+// Pick the songs, then make a new gig of them or add them to one of yours
+function offerSheet(items,name){
+  const seen=new Set(); items=items.filter(x=>{ if(!x.title) return true; const k=norm(x.title.slice(0,80)); if(seen.has(k)) return false; seen.add(k); return true; });   // a songbook can have a song twice
+  const songs=items.filter(x=>x.title).map(x=>x.song||sheetSong(x)), mine=GIGS.filter(g=>canEdit(g.id)), withChords=songs.filter(x=>x.sections.length).length;
+  openSheet(songs.length===1?tr('Found 1 song'):tr('Found {0} songs',songs.length),`<div class="form">
+    <p class="hint">${tr('{0} with chords, {1} with lyrics. Check them after adding: titles and keys are read from the file.',withChords,songs.filter(x=>x.lyrics).length)}</p>
+    <label>${tr('Put them in')}<select id="shTo" class="find"><option value="">${tr('A new gig')}</option>${mine.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select></label>
+    <label id="shNameL">${tr('Gig name')}<input id="shName" class="find" value="${esc(name||tr('My gig'))}" maxlength="40" autocomplete="off"></label>
+    <div class="pickhead">${tr('Songs')}<span><button class="linkbtn" id="shAll">${tr('All')}</button><button class="linkbtn" id="shNone">${tr('None')}</button></span></div>
+    <div class="pick">${songs.map((x,i)=>`<label class="pk"><input type="checkbox" data-i="${i}" checked><span><b>${esc(x.title)}</b><small>${esc([x.artist,x.key,x.capo?tr('capo')+' '+x.capo:'',x.sections.length?'':tr('lyrics only'),x.lyrics?'':tr('no lyrics')].filter(Boolean).join(' · '))}</small></span></label>`).join('')}</div>
+    <div class="acts"><button class="tbtn primary" id="shAdd">${tr('Add songs')}</button><button class="tbtn" id="shCancel">${tr('Cancel')}</button></div></div>`,()=>{
+    const boxes=[...$('sheetHost').querySelectorAll('.pick input')];
+    $('shAll').onclick=()=>boxes.forEach(b=>b.checked=true); $('shNone').onclick=()=>boxes.forEach(b=>b.checked=false);
+    $('shTo').onchange=()=>{ $('shNameL').hidden=!!$('shTo').value; };
+    $('shCancel').onclick=closeSheetQuiet;
+    $('shAdd').onclick=()=>{
+      const keep=new Set(boxes.filter(b=>b.checked).map(b=>songs[+b.dataset.i].title)); if(!keep.size){ toast(tr('Tick at least one song')); return; }
+      const picked=items.filter(x=>x.break!==undefined||keep.has(x.title.slice(0,80)));
+      const to=$('shTo').value;
+      if(!to){ const g=sanitizeGig({id:newId(Date.now()),name:$('shName').value.trim()||tr('My gig'),sets:sheetSets(picked).map(st=>Object.assign(st,{name:st.name?tr(st.name.replace(/\d+$/,'{0}'),st.name.match(/\d+$/)[0]):''}))});
+        if(!g||!commit(GIGS.map(plainGig).concat([g]))) return; closeSheetQuiet(); toast(tr('Added {0} songs',keep.size)); location.hash=g.id; return; }
+      const g=gigById(to), have=new Set(songTitles(g).map(x=>norm(x.title)));
+      const add=picked.filter(x=>x.title&&!have.has(norm(x.title.slice(0,80)))).map(x=>x.song||sheetSong(x));
+      const gigs=GIGS.map(plainGig).map(x=>x.id!==to?x:Object.assign({},x,{sets:x.sets.concat([{name:name||tr('Added'),songs:add}])}));
+      if(add.length&&!commit(gigs)) return;
+      closeSheetQuiet(); toast(add.length<keep.size?tr('Added {0} songs ({1} were already there)',add.length,keep.size-add.length):tr('Added {0} songs',add.length)); location.hash=to;
+    };
+  });
+}
 
 /* ---------- send to a bandmate (file) ---------- */
 const songTitles=g=>{ const a=[]; g.sets.forEach(s=>s.songs.forEach(x=>{ if(x.title!==undefined) a.push(x); })); return a; };

@@ -5,4 +5,4 @@ function open(hash,ls){ return new Promise(res=>{ localStorage.clear(); Object.e
   frame.onload=()=>setTimeout(()=>res(frame.contentDocument),300); frame.src='../index.html?'+Math.random()+(hash||''); }); }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function run(tests){ for(const [name,fn] of tests){ try{ await fn(); }catch(e){ fails.push('ERROR: '+name+' '+e.message); } }
-  const out=document.createElement('pre'); out.id='out'; out.textContent=fails.length?fails.join('\n'):'PASS '+n; document.body.appendChild(out); }
+  const out=document.createElement('pre'); out.id='out'; out.textContent=fails.length?fails.join('\n'):'PASS '+n; document.body.appendChild(out); fetch('/result',{method:'POST',body:out.textContent}).catch(()=>{}); }

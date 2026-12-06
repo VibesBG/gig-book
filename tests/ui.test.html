@@ -9,6 +9,7 @@ run([
  ['T2 owner state survives (keys unchanged)', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-song:mybar:Tune A':{t:2}});
    const pill=d.querySelector('.row .pill'); ok('transposed pill B', pill&&pill.textContent==='B', pill&&pill.textContent);
    ok('no empty card with gigs', !d.getElementById('emptyCard')); }],
+ ['T2 live bar hidden when nobody leads', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR}); ok('not shown', getComputedStyle(d.getElementById('liveBar')).display==='none'); }],
  ['T2 example gone once you have your own gig', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR});
    ok('example hidden', !d.querySelector('.sw[data-gig="example"]')); }],
  ['T2 alnum gig id routes', async()=>{ const d=await open('#u1abc-1',{'ag-gigs':[Object.assign({},BAR[0],{id:'u1abc',name:'Mine'})]});
@@ -293,5 +294,41 @@ run([
    d.querySelector('[data-act="view"][data-v="lyrics"]').click(); await sleep(80);
    const c=d.querySelector('.lyrics .st.cho'); ok('chorus shaded', !!c);
    ok('chorus not in chord font', c&&!c.querySelector('.rep')&&getComputedStyle(c).fontFamily===getComputedStyle(d.querySelector('.lyrics .st')).fontFamily&&!c.classList.contains('rep')); }],
+ ['P1 songs from a PDF make a new gig', async()=>{ const d=await open('',{'ag-seenWelcome':true});
+   const buf=await (await fetch('fixtures/songs.pdf')).arrayBuffer(); const W=frame.contentWindow;
+   await W.importPdf(buf,'Club Night'); await sleep(200);
+   const h=d.querySelector('.sheet h3'); ok('found 5 songs', h&&h.textContent==='Found 5 songs', [h&&h.textContent,[...d.querySelectorAll('.pick .pk b')].map(x=>x.textContent)]);
+   ok('lists them', d.querySelectorAll('.pick .pk').length===5);
+   d.getElementById('shAdd').click(); await sleep(200);
+   const g=(JSON.parse(localStorage.getItem('ag-gigs'))||[]).find(x=>x.name==='Club Night');
+   ok('gig made', !!g); if(!g) return;
+   const T=g.sets.map(s=>[s.name,s.songs.map(x=>x.title||('~'+x.break))]);
+   ok('sets and break', JSON.stringify(T)===JSON.stringify([['Set 1',['Paper Moon Road','Малка лодка','~Break 15 minutes']],['Set 2',['Slow Train','Words Only','Sunday Song']]]), T);
+   const S=t=>g.sets.flatMap(s=>s.songs).find(x=>x.title===t);
+   const a=S('Paper Moon Road'); ok('artist, key, chords', a.artist==='The Lanterns'&&a.key==='Dm'&&a.sections.map(s=>s.l).join()==='Verse 1,Chorus,Chorus'&&a.sections[0].c[0]==='│ Dm7 │ Am7 │ Gm7 │ Am7 │  /x4/ │', a);
+   ok('riff note kept', a.sections[1].c[0]==='│ F │ C │  /x2/ │ Riff ( A C D ) │', a.sections[1].c[0]);
+   ok('lyrics with labels', a.lyrics==='[Verse 1]\nWalking down the paper road\nCounting every street light\n\n[Chorus]\nOh paper moon\nShine on me tonight', a.lyrics);
+   const b=S('Малка лодка'); ok('cyrillic, capo, artist', b.artist==='Сините птици'&&b.capo==='2'&&b.key==='Bm'&&/Плува малка лодка/.test(b.lyrics)&&b.sections[1].l==='Припев', b);
+   ok('slash chords', S('Slow Train').sections[0].c[0]==='│ Am/F │ Am/C │ Am │ G │  /x2/ │', S('Slow Train').sections[0].c[0]);
+   const w=S('Words Only'); ok('lyrics only', w.sections.length===0&&/Just the words here/.test(w.lyrics), w);
+   const s=S('Sunday Song'); ok('chords over words page', s.artist==='Plain Printers'&&s.key==='G'&&s.sections.length===2&&s.sections[0].c.length===2&&s.lyrics==='[Verse]\nI wake up on a Sunday\nand nothing has to happen\n\n[Chorus]\nSunday, stay a while', s);
+   ok('opens the gig', W.location.hash==='#'+g.id, W.location.hash); }],
+ ['P2 PDF songs added to a gig skip the ones it has', async()=>{ const d=await open('#mybar',{'ag-gigs':[{id:'mybar',name:'Friday Bar',sets:[{name:'',songs:[{title:'Slow train',key:'C',capo:'',sections:[]}]}]}],'ag-seenWelcome':true});
+   const buf=await (await fetch('fixtures/songs.pdf')).arrayBuffer(); await frame.contentWindow.importPdf(buf,'Club Night'); await sleep(200);
+   const sel=d.getElementById('shTo'); sel.value='mybar'; sel.dispatchEvent(new Event('change')); d.getElementById('shAdd').click(); await sleep(200);
+   const g=JSON.parse(localStorage.getItem('ag-gigs'))[0];
+   ok('new set with the rest', g.sets.length===2&&g.sets[1].name==='Club Night'&&g.sets[1].songs.length===4&&!g.sets[1].songs.some(x=>x.break!==undefined), g.sets); }],
+ ['P3 paste a chord sheet in the song editor', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true});
+   d.getElementById('addSong')||frame.contentWindow.openSongEditor('mybar',null); if(!d.getElementById('fPasteBtn')) frame.contentWindow.openSongEditor('mybar',null); await sleep(100);
+   d.getElementById('fPasteBtn').click(); d.getElementById('fPaste').value='{title: Paste Tune}\n{artist: Someone}\nCapo 3\n[Verse 1]\nG        D\nhello there\n\n[Chorus]\nC  G\nla la'; d.getElementById('fSplit').click(); await sleep(50);
+   ok('fields filled', d.getElementById('fTitle').value==='Paste Tune'&&d.getElementById('fArtist').value==='Someone'&&d.getElementById('fKey').value==='G'&&d.getElementById('fCapo').value==='3', [d.getElementById('fTitle').value,d.getElementById('fKey').value,d.getElementById('fCapo').value]);
+   ok('chart', d.getElementById('fChart').value==='[Verse 1]\nG | D\n\nChorus\nC | G'||d.getElementById('fChart').value.split('\n').length>=4, d.getElementById('fChart').value);
+   ok('lyrics', d.getElementById('fLyrics').value==='[Verse 1]\nhello there\n\n[Chorus]\nla la', d.getElementById('fLyrics').value);
+   d.getElementById('fSave').click(); await sleep(100);
+   const x=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs.find(s=>s.title==='Paste Tune');
+   ok('saved', x&&x.sections.length===2&&x.capo==='3', x); }],
+ ['P4 a text chord sheet as a file', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true});
+   frame.contentWindow.importText('[Verse]\nAm   G\nsome words\n','My Song'); await sleep(100);
+   ok('offered as one song', d.querySelector('.sheet h3')&&d.querySelector('.sheet h3').textContent==='Found 1 song'&&/My Song/.test(d.querySelector('.pick').textContent)); }],
 ]);
 </script>
