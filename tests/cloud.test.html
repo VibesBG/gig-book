@@ -92,6 +92,38 @@ try{
   ok('editor cannot change members',await denied(fs.updateDoc(bref,{memberIds:fs.arrayUnion(stranger.uid)})));
   W().closeSheetQuiet();
 
+  // ---- live: the leader's song opens on the band's phones
+  const three={sets:[{name:'',songs:['Band Tune','Tune X','Tune Y'].map(x=>({title:x,key:'E',capo:'',sections:[]}))}]};
+  await fs.updateDoc(ref,{data:JSON.stringify(three),rev:'l1',updated:Date.now(),by:me.uid});
+  await until(()=>E('SONGS').length===3||E('GIGS')[0].sets[0].songs.length===3);
+  const lref=u=>fs.doc(u.db,'gigs',me.uid+'_mybar','live','now');
+  W().location.hash='mybar-1'; await sleep(400);
+  ok('owner sees 📡 Lead',!!D().querySelector('[data-act="lead"]'));
+  D().querySelector('[data-act="lead"]').click();
+  const l1=await until(async()=>{ const x=(await fs.getDoc(lref(bm))).data(); return x&&x.on&&x.idx===0&&x.title==='Band Tune'&&x; });
+  ok('leading writes the open song (member can read it)',!!l1,l1);
+  ok('leader bar shown',/leading/i.test(D().getElementById('liveBar').textContent)&&!D().getElementById('liveBar').hidden);
+  W().location.hash='mybar-2'; await sleep(200);
+  ok('next song goes out',!!await until(async()=>{ const x=(await fs.getDoc(lref(bm))).data(); return x.idx===1&&x.title==='Tune X'; }));
+  ok('stranger cannot read live',await denied(fs.getDoc(lref(stranger))));
+  ok('stranger cannot lead',await denied(fs.setDoc(lref(stranger),{on:true,idx:0,title:'x',by:stranger.uid,name:'x',at:Date.now()})));
+  ok('cannot lead in someone else’s name',await denied(fs.setDoc(lref(bm),{on:true,idx:0,title:'x',by:me.uid,name:'x',at:Date.now()})));
+  ok('no extra fields',await denied(fs.setDoc(lref(bm),{on:true,idx:0,title:'x',by:bm.uid,name:'x',at:Date.now(),evil:1})));
+  // the bandmate (an editor) takes over; this device follows
+  await fs.setDoc(lref(bm),{on:true,idx:2,title:'Tune Y',by:bm.uid,name:'Bassist',at:Date.now()});
+  ok('take-over stops my leading',!!await until(()=>E('live').lead===null));
+  ok('bar offers Follow',!!await until(()=>D().getElementById('liveFollow')&&/Bassist/.test(D().getElementById('liveBar').textContent)));
+  D().getElementById('liveFollow').click();
+  ok('follow opens the leader’s song',!!await until(()=>W().location.hash==='#mybar-3'),W().location.hash);
+  await fs.setDoc(lref(bm),{on:true,idx:0,title:'Band Tune',by:bm.uid,name:'Bassist',at:Date.now()});
+  ok('follows the next song',!!await until(()=>W().location.hash==='#mybar-1'),W().location.hash);
+  await fs.setDoc(lref(bm),{on:true,idx:0,title:'Tune X',by:bm.uid,name:'Bassist',at:Date.now()});
+  ok('finds the song by title if the order differs',!!await until(()=>W().location.hash==='#mybar-2'),W().location.hash);
+  await fs.setDoc(lref(bm),{on:false,idx:-1,title:'',by:bm.uid,name:'Bassist',at:Date.now()});
+  ok('leader stops: following ends, bar hides',!!await until(()=>E('live').follow===null&&D().getElementById('liveBar').hidden));
+  await fs.setDoc(lref(bm),{on:true,idx:1,title:'Tune X',by:bm.uid,name:'Bassist',at:Date.now()-5*3600e3});
+  await sleep(800); ok('an old forgotten lead is ignored',D().getElementById('liveBar').hidden);
+
   // ---- the app's own join flow (as the bandmate on a device)
   const doc2=(await fs.getDoc(ref)).data();
   await fs.updateDoc(bref,{memberIds:fs.arrayRemove(bm.uid),editors:fs.arrayRemove(bm.uid)});
@@ -119,7 +151,7 @@ try{
 }catch(e){ fails++; log('CRASH '+(e&&e.stack||e)); }
 // ---- clean up: delete test data and the throwaway accounts
 for(const u of [me,bm,stranger]){ try{ const q=await fs.getDocs(fs.collection(u.db,'users',u.uid,'state')); for(const d of q.docs) await fs.deleteDoc(d.ref);
-  const g=await fs.getDocs(fs.query(fs.collection(u.db,'gigs'),fs.where('memberIds','array-contains',u.uid))); for(const d of g.docs) if(d.data().owner===u.uid) await fs.deleteDoc(d.ref); }catch(e){ log('cleanup '+e.code); }
+  const g=await fs.getDocs(fs.query(fs.collection(u.db,'gigs'),fs.where('memberIds','array-contains',u.uid))); for(const d of g.docs) if(d.data().owner===u.uid){ await fs.deleteDoc(fs.doc(d.ref,'live','now')).catch(()=>{}); await fs.deleteDoc(d.ref); } }catch(e){ log('cleanup '+e.code); }
   try{ await authM.deleteUser(u.au.currentUser); }catch(e){ log('delete user '+e.code); } }
 localStorage.clear();
 log('cleaned up'); await report();

@@ -42,6 +42,11 @@ button,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .wrap{max-width:980px;margin:0 auto}
 
+/* live: who leads the band */
+.live{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:8px 12px;border-radius:12px;background:var(--accent-soft);border:1px solid var(--accent)}
+.live span{flex:1;min-width:150px;font-weight:600}
+.live .tbtn{height:38px}
+.tbtn.lead[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 /* top bar */
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);
   display:flex;align-items:center;gap:8px;padding-block:10px;border-bottom:1px solid var(--line)}
@@ -254,6 +259,7 @@ input.bigbpm{display:block;width:100%;max-width:220px;margin:6px auto 2px;backgr
     <span class="beat" id="beat" hidden></span>
     <button class="tool" id="optBtn" aria-label="Display settings">Aa</button>
   </header>
+  <div class="live" id="liveBar" hidden></div>
   <main id="view"></main>
 </div>
 <nav class="dock" id="dock" hidden>
@@ -639,7 +645,10 @@ const BG={
  'Remove {0} from this gig?':'Да махна ли {0} от участието?','Removed. The old link no longer works.':'Махнат. Старият линк вече не работи.',
  'Leave gig':'Напусни участието','Delete “{0}” everywhere? It goes from all your devices and from your band’s.':'Да изтрия ли „{0}“ навсякъде? Изчезва от всичките ти устройства и от тези на групата.',
  'Leave “{0}”? It goes from all your devices.':'Да напусна ли „{0}“? Изчезва от всичките ти устройства.',
- 'Chords from {0}':'Акорди от {0}','Brought back chords and songs that were only on this device':'Върнах акорди и песни, които бяха само на това устройство','Open songs in':'Отваряй песните в','Singers: pick Lyrics':'Певци: изберете Текст','Lyrics loaded':'Текстовете са заредени','Your lyrics are here now too':'Текстовете ти вече са и тук'
+ 'Chords from {0}':'Акорди от {0}','📡 Lead':'📡 Водя','{0} is leading now':'Сега води {0}','The leader stopped':'Водещият спря','Someone':'Някой',
+ 'You stopped leading':'Спря да водиш','Leading: the band sees the song you open':'Водиш: групата вижда песента, която отвориш',
+ 'You’re leading. Everyone who follows sees the song you open.':'Ти водиш. Всеки, който те следва, вижда песента, която отвориш.','Stop':'Спри',
+ 'Following {0}':'Следваш {0}','Stop following':'Не следвай','{0} is leading':'{0} води','Follow':'Следвай','Brought back chords and songs that were only on this device':'Върнах акорди и песни, които бяха само на това устройство','Open songs in':'Отваряй песните в','Singers: pick Lyrics':'Певци: изберете Текст','Lyrics loaded':'Текстовете са заредени','Your lyrics are here now too':'Текстовете ти вече са и тук'
 };
 function tr(s,...a){ let r=(prefs.lang==='bg'&&BG[s])||s; a.forEach((v,i)=>{ r=r.split('{'+i+'}').join(v); }); return r; }
 const songsN=n=>n===1?tr('1 song'):tr('{0} songs',n);
@@ -650,6 +659,7 @@ function applyStatic(){
   $('scrollBtn').setAttribute('aria-label',tr('Auto-scroll')); $('tempoBtn').setAttribute('aria-label',tr('Tempo'));
 }
 const HELP={en:[
+ ['Lead the band','In a gig you share with your band, tap 📡 Lead. Everyone who taps Follow sees the song you open, right away. Tap Stop when the gig is over.'],
  ['Make a gig','Tap “Make your own gig” (or ＋ New gig). Give it a name, then add songs. Use ＋ Set and ＋ Break to split it into sets, and drag a song by ⠿ to change the order.'],
  ['Type a song','Write the section name on its own line, then the chords, separated by |. Add x2 at the end of a line to repeat it.<pre>Verse\nG | D | Am | C  x2\nChorus\nC | G | D | D</pre>Leave an empty line to continue a section without a new name.'],
  ['Key, capo and chords','Key − / + transposes the whole song. Capo − / + keeps the sound and changes the shapes. Tap any chord to see how to play it.'],
@@ -662,6 +672,7 @@ const HELP={en:[
  ['Sync and your band','Aa › Sync › Sign in (Google or email) on every phone, tablet and computer you use. Your gigs, lyrics, keys, notes and ✓ marks are then the same everywhere, by themselves. No internet? Keep playing; changes go up when you are back online.\nTo share a gig with the band, open it, tap ↗ Send, then “Send invite link”. They sign in once and always have your latest version. They can only look, unless you mark them “Can edit”.'],
  ['Your data','Not signed in: your gigs, notes and changes are only on this device, so keep a backup file. Signed in: they are also kept in your account, and only you (and the band members of a gig you share) can see them.']
 ],bg:[
+ ['Води групата','В участие, което делиш с групата, натисни 📡 Водя. Всеки, който натисне Следвай, вижда веднага песента, която отвориш. Натисни Спри, когато участието свърши.'],
  ['Направи участие','Натисни „Направи свое участие“ (или ＋ Ново участие). Дай му име и добави песни. С ＋ Сет и ＋ Почивка го делиш на сетове, а за да смениш реда, плъзни песента за ⠿.'],
  ['Въведи песен','Напиши името на частта на отделен ред, после акордите, разделени с |. Добави x2 в края на реда, за да се повтори.<pre>Куплет\nG | D | Am | C  x2\nПрипев\nC | G | D | D</pre>Празен ред продължава частта без ново име.'],
  ['Тон, капо и акорди','Тон − / + транспонира цялата песен. Капо − / + пази звученето и сменя позициите. Натисни акорд, за да видиш как се хваща.'],
@@ -801,7 +812,7 @@ function showList(){
     <div class="acts"><button class="tbtn primary" data-act="newgig">${tr('Make my gig')}</button><button class="tbtn" data-act="loadfile">${tr('Load a file')}</button><button class="tbtn" id="wHelp">${tr('Help')}</button><button class="tbtn" id="wGot">${tr('Got it')}</button></div></div>`
     :GIGS.length?'':`<div class="card" id="emptyCard"><h2>${tr('Make it yours')}</h2><p>${tr('This is an example gig. Make your own gig and type your songs in, or load a gig file someone sent you.')}</p>
     <div class="acts"><button class="tbtn primary" data-act="newgig">${tr('Make your own gig')}</button><button class="tbtn" data-act="loadfile">${tr('Load a file')}</button></div></div>`;
-  const acts=GIGS.length?`<div class="acts listacts"><button class="tbtn" data-act="newgig">${tr('＋ New gig')}</button>${LIST.ex?'':(canEdit(LIST.id)?`<button class="tbtn" data-act="editgig">${tr('✎ Edit gig')}</button>`:'')+`<button class="tbtn" data-act="sendgig">${tr('↗ Send')}</button>`}<button class="tbtn" data-act="loadfile">${tr('Load a file')}</button></div>`:'';
+  const acts=GIGS.length?`<div class="acts listacts"><button class="tbtn" data-act="newgig">${tr('＋ New gig')}</button>${LIST.ex?'':(canEdit(LIST.id)?`<button class="tbtn" data-act="editgig">${tr('✎ Edit gig')}</button>`:'')+`<button class="tbtn" data-act="sendgig">${tr('↗ Send')}</button>`+(liveCan(LIST.id)?`<button class="tbtn lead" data-act="lead" aria-pressed="${live.lead===LIST.id}">${tr('📡 Lead')}</button>`:'')}<button class="tbtn" data-act="loadfile">${tr('Load a file')}</button></div>`:'';
   const unsaved=GIGS.length&&!cloud.user&&store.get('dirty',0)>store.get('saved',0)?`<div class="backup"><span>${tr('Your changes are only on this phone. Save them to a file so you never lose them.')}</span><button class="tbtn primary" id="bkSave">${tr('Save all')}</button></div>`:'';
   view.innerHTML='<div class="list">'+sw+empty+acts+unsaved+find+'<div id="listBody"></div></div>';
   if($('bkSave')) $('bkSave').onclick=()=>saveFile(GIGS,'my-gigs.setlist.json');
@@ -812,6 +823,7 @@ function showList(){
   if($('wGot')) $('wGot').onclick=()=>{ store.set('seenWelcome',true); showList(); };
   if($('wHelp')) $('wHelp').onclick=openHelp;
   const c=view.querySelector('.row.current'); if(c&&!query) c.scrollIntoView({block:'center'});
+  liveBar();
 }
 function renderListBody(){
   const q=query.trim().toLowerCase(); let html;
@@ -855,13 +867,13 @@ function showSong(i){
   let h=`<article class="song">
    <div class="tb">${vsw}${mode==='lyrics'?`
      <button class="tbtn" data-act="played" aria-pressed="${st.played}">${st.played?tr('✓ Played'):tr('Mark played')}</button>
-     ${LIST.ex||!canEdit(LIST.id)?'':`<button class="tbtn" data-act="edit">${tr('✎ Edit')}</button>`}`:`
+     ${LIST.ex||!canEdit(LIST.id)?'':`<button class="tbtn" data-act="edit">${tr('✎ Edit')}</button>`}${liveCan(LIST.id)?`<button class="tbtn lead" data-act="lead" aria-pressed="${live.lead===LIST.id}">${tr('📡 Lead')}</button>`:''}`:`
      <div class="step${st.t?' moved':''}"><button data-act="key-" aria-label="${tr('Key down a semitone')}">−</button><span class="v"><small>${tr('Key')}</small><b>${esc(shapeKey)}</b></span><button data-act="key+" aria-label="${tr('Key up a semitone')}">+</button></div>
      <div class="step${st.c!==c0?' moved':''}"><button data-act="capo-" aria-label="${tr('Capo down')}">−</button><span class="v"><small>${tr('Capo')}</small><b>${st.c||'–'}</b></span><button data-act="capo+" aria-label="${tr('Capo up')}">+</button></div>
      <button class="tbtn" data-act="tempo">♩ ${bpm?bpm:'–'} <small>BPM</small></button>
      <button class="tbtn" data-act="chords">${tr('Diagrams')}</button>
      <button class="tbtn" data-act="played" aria-pressed="${st.played}">${st.played?tr('✓ Played'):tr('Mark played')}</button>
-     ${LIST.ex||!canEdit(LIST.id)?'':`<button class="tbtn" data-act="edit">${tr('✎ Edit')}</button>`}`}
+     ${LIST.ex||!canEdit(LIST.id)?'':`<button class="tbtn" data-act="edit">${tr('✎ Edit')}</button>`}${liveCan(LIST.id)?`<button class="tbtn lead" data-act="lead" aria-pressed="${live.lead===LIST.id}">${tr('📡 Lead')}</button>`:''}`}
    </div>
    <p class="sub">${s.artist?`<span><b>${esc(s.artist)}</b></span>`:''}${mode==='chords'&&st.c?`<span>${tr('Sounds in')} <b>${esc(soundKey)}</b></span>`:''}${mode==='chords'&&(st.t||st.c!==c0)?`<span>${tr('Original:')} <b>${esc(k.key)}${c0?' '+tr('capo')+' '+c0:''}</b> <button class="tbtn" style="height:30px;padding:0 10px" data-act="reset">${tr('Reset')}</button></span>`:''}<span>${esc(LIST.name)} · ${esc(s.set)} · ${tr('{0} of {1}',s.idx+1,SONGS.length)}</span>${mode==='chords'&&k!==s?`<span>${tr('Chords from {0}',esc(k.list.name))}</span>`:''}</p>${s.tip?`<p class="tip">${esc(s.tip[prefs.lang]||s.tip.en||'')}</p>`:''}`;
   if(mode==='lyrics') h+=s.lyrics?`<div class="lyrics">${lyricsHTML(s.lyrics)}</div>`:`<p class="empty">${LIST.ex?'':tr('No lyrics yet. Tap ✎ Edit to add them.')}</p>`;
@@ -881,12 +893,14 @@ function showSong(i){
   $('nextBtn').disabled=!n; $('nextT').textContent=n?n.title:tr('End of setlist');
   if(metro.on&&metro.song!==s) metroStop();
   syncScrollUI(); if(scrolling) markLine(playLine,false);
+  if(live.lead===LIST.id) liveSend(LIST.id,i);
+  liveBar();
 }
 function rerender(){ const y=window.scrollY; showSong(cur); window.scrollTo(0,y); }
 
 view.addEventListener('click',e=>{
   if(cur<0){ const a=e.target.closest('[data-act]'); if(!a||editing) return;
-    if(a.dataset.act==='newgig') newGig(); else if(a.dataset.act==='sendgig') openSend(LIST.id); else if(a.dataset.act==='editgig') location.hash='edit-'+LIST.id; else if(a.dataset.act==='loadfile'&&typeof pickFile==='function') pickFile();
+    if(a.dataset.act==='newgig') newGig(); else if(a.dataset.act==='sendgig') openSend(LIST.id); else if(a.dataset.act==='editgig') location.hash='edit-'+LIST.id; else if(a.dataset.act==='loadfile'&&typeof pickFile==='function') pickFile(); else if(a.dataset.act==='lead') liveToggle(LIST.id);
     return; }
   const s=SONGS[cur];
   const ch=e.target.closest('.ch');
@@ -904,6 +918,7 @@ view.addEventListener('click',e=>{
     case 'played': saveS(s,{played:!st.played}); rerender(); break;
     case 'chords': openSongChords(); break;
     case 'edit': openSongEditor(LIST.id,s); break;
+    case 'lead': liveToggle(LIST.id); break;
     case 'tempo': openTempo(); break;
     case 'view': stopScroll(); forceView=b.dataset.v; prefs.view=b.dataset.v; savePrefs(); playLine=0; showSong(cur); window.scrollTo(0,0); break;
   }
@@ -1359,7 +1374,7 @@ function cloudStart(){
   const j=store.get('join',null); if(j){ store.del('join'); cloudJoin(j.d,j.k); }
   cloudRefresh();
 }
-function cloudStop(){ cloud.unsub.forEach(f=>{ try{ f(); }catch(e){} }); cloud.unsub=[]; cloud.roles={}; cloud.rk=''; cloud.lastStates=null; }
+function cloudStop(){ cloud.unsub.forEach(f=>{ try{ f(); }catch(e){} }); cloud.unsub=[]; liveOff(); cloud.roles={}; cloud.rk=''; cloud.lastStates=null; }
 // Right after signing in, the database can still see the old (signed-out) you for a moment and say no: try again.
 function listenErr(e){ if(cloud.user&&/permission-denied|unauthenticated/.test((e&&e.code)||'')&&cloud.tries<6){ cloud.tries++; const u=cloud.user.uid;
   setTimeout(()=>{ if(cloud.user&&cloud.user.uid===u) cloudStart(); },800*cloud.tries); } else cloudErr(e); }
@@ -1390,7 +1405,7 @@ function onGigs(snap){
     const i=gigs.findIndex(x=>x.id===id); if(i>=0) gigs[i]=g; else gigs.push(g);
     m.g[id].rev=r.rev; touched=true;
   });
-  cloud.roles=roles;
+  cloud.roles=roles; liveSync();
   const server=!snap.metadata.fromCache; if(server) cloud.tries=0;
   if(server) Object.keys(m.g).forEach(id=>{ if(!seen.has(m.g[id].d)){   // gone: the owner deleted it, or you left or were taken off
     delete m.g[id]; delete m.s[id]; if(has(id)){ gigs=gigs.filter(g=>g.id!==id); touched=true; } } });
@@ -1408,6 +1423,57 @@ function onGigs(snap){
   const rk=JSON.stringify(Object.keys(roles).map(k=>[k,roles[k].edit]));
   if(touched||rk!==cloud.rk){ cloud.rk=rk; cloudRefresh(); }
 }
+/* ---------- live: the leader's song opens on everyone's phone ----------
+   gigs/{doc}/live/now = {on, idx, title, by, name, at}. The owner and editors can lead; every member can follow. */
+const live={lead:null,follow:null,subs:{},data:{},t:null};
+const LIVE_OLD=4*3600e3;   // a leader who never pressed Stop: forget them after 4 hours
+const liveCan=id=>!!(cloud.user&&cloud.roles[id]&&cloud.roles[id].edit);
+const liveOther=id=>{ const d=live.data[id]; return d&&d.on&&cloud.user&&d.by!==cloud.user.uid&&Date.now()-(+d.at||0)<LIVE_OLD?d:null; };
+function liveSync(){
+  const {fs}=cloud.fb, want=cloud.user?cloud.roles:{};
+  Object.keys(live.subs).forEach(id=>{ if(!want[id]||want[id].d!==live.subs[id].d){ live.subs[id].off(); delete live.subs[id]; delete live.data[id]; } });
+  Object.keys(want).forEach(id=>{ if(live.subs[id]) return; const d=want[id].d;
+    live.subs[id]={d,off:fs.onSnapshot(fs.doc(cloud.db,'gigs',d,'live','now'),snap=>onLive(id,snap.exists()?snap.data():null),
+      e=>{ if(!/permission-denied|cancelled/.test((e&&e.code)||'')) console.warn(e); })}; });
+  if(live.lead&&!liveCan(live.lead)) live.lead=null;
+  if(live.follow&&!want[live.follow]) live.follow=null;
+  liveBar();
+}
+function liveOff(){ Object.values(live.subs).forEach(x=>{ try{ x.off(); }catch(e){} }); live.subs={}; live.data={}; live.lead=live.follow=null; liveBar(); }
+function onLive(id,d){
+  live.data[id]=d; const uid=cloud.user&&cloud.user.uid;
+  if(live.lead===id&&d&&d.on&&d.by!==uid){ live.lead=null; toast(tr('{0} is leading now',d.name||'?')); if(cur>=0&&LIST.id===id) rerender(); }
+  if(live.follow===id){ const o=liveOther(id); if(!o){ live.follow=null; toast(tr('The leader stopped')); } else liveJump(id,o); }
+  liveBar();
+}
+function liveJump(id,d){
+  const L=LISTS.find(l=>l.id===id); if(!L) return;
+  let i=+d.idx; if(!(i>=0&&L.songs[i]&&L.songs[i].title===d.title)) i=L.songs.findIndex(x=>x.title===d.title);
+  if(editing||(sheetOpen()&&$('fChart'))) return;   // never pull someone out of the song they're typing
+  const h='#'+id+(i>=0?'-'+(i+1):'');
+  if(location.hash!==h) location.hash=h;
+}
+function liveSend(id,i,on){
+  const r=cloud.roles[id]; if(!r||!cloud.user) return; const {fs}=cloud.fb, L=LISTS.find(l=>l.id===id), s=L&&L.songs[i];
+  const v={on:on!==false,idx:s?i:-1,title:s?s.title:'',by:cloud.user.uid,name:myName()||tr('Someone'),at:Date.now()};
+  clearTimeout(live.t); live.t=setTimeout(()=>fs.setDoc(fs.doc(cloud.db,'gigs',r.d,'live','now'),v).catch(cloudErr),on===false?0:250);
+}
+function liveToggle(id){
+  if(live.lead===id){ live.lead=null; liveSend(id,-1,false); toast(tr('You stopped leading')); }
+  else { live.lead=id; live.follow=null; liveSend(id,cur>=0&&LIST.id===id?cur:-1); toast(tr('Leading: the band sees the song you open')); }
+  if(cur>=0) rerender(); else liveBar();
+}
+function liveBar(){
+  const b=$('liveBar'); if(!b) return; const id=LIST&&LIST.id, o=id&&liveOther(id);
+  let h='';
+  if(id&&live.lead===id) h=`<span>📡 ${tr('You’re leading. Everyone who follows sees the song you open.')}</span><button class="tbtn" id="liveStop">${tr('Stop')}</button>`;
+  else if(id&&live.follow===id&&o) h=`<span>📡 ${tr('Following {0}',esc(o.name||''))}</span><button class="tbtn" id="liveUnfollow">${tr('Stop following')}</button>`;
+  else if(o) h=`<span>📡 ${tr('{0} is leading',esc(o.name||''))}</span><button class="tbtn primary" id="liveFollow">${tr('Follow')}</button>`;
+  b.innerHTML=h; b.hidden=!h;
+  if($('liveStop')) $('liveStop').onclick=()=>liveToggle(id);
+  if($('liveUnfollow')) $('liveUnfollow').onclick=()=>{ live.follow=null; liveBar(); };
+  if($('liveFollow')) $('liveFollow').onclick=()=>{ live.follow=id; if(live.lead===id) live.lead=null; liveJump(id,o); liveBar(); };
+}
 function pushGig(g){
   if(!cloud.user) return; const {fs}=cloud.fb, uid=cloud.user.uid, m=syncMap(), rev=secret().slice(0,12), k=m.g[g.id];
   const v={name:g.name,data:JSON.stringify({sets:g.sets}),rev,updated:Date.now(),by:uid};
@@ -1423,7 +1489,7 @@ function cloudPushDiff(before){
 // You deleted a gig: the owner deletes it for everyone; a band member just leaves it.
 function dropGig(id){
   const {fs}=cloud.fb, m=syncMap(), k=m.g[id], r=cloud.roles[id], uid=cloud.user.uid, ref=fs.doc(cloud.db,'gigs',k.d);
-  (r&&!r.owner?fs.updateDoc(ref,{memberIds:fs.arrayRemove(uid),editors:fs.arrayRemove(uid)}):fs.deleteDoc(ref)).catch(cloudErr);
+  (r&&!r.owner?fs.updateDoc(ref,{memberIds:fs.arrayRemove(uid),editors:fs.arrayRemove(uid)}):fs.deleteDoc(fs.doc(ref,'live','now')).catch(()=>{}).then(()=>fs.deleteDoc(ref))).catch(cloudErr);
   fs.deleteDoc(fs.doc(cloud.db,'users',uid,'state',k.d)).catch(()=>{});
   delete m.g[id]; delete m.s[id]; store.set('sync',m);
 }

@@ -1,5 +1,5 @@
 rules_version = '2';
-// Chords Sheet sync. Paste into Firebase console › Firestore › Rules, then Publish.
+// Gig Book sync. Paste into Firebase console › Firestore › Rules, then Publish.
 service cloud.firestore {
   match /databases/{database}/documents {
     function me() { return request.auth.uid; }
@@ -37,6 +37,19 @@ service cloud.firestore {
       );
 
       allow delete: if request.auth != null && owner();
+    }
+
+    // Live: the song the leader has open. Members read it; the owner and editors set it.
+    match /gigs/{gig}/live/{doc} {
+      function g() { return get(/databases/$(database)/documents/gigs/$(gig)).data; }
+      function leader() { return request.auth != null && (request.auth.uid == g().owner || request.auth.uid in g().editors); }
+      allow read: if request.auth != null && request.auth.uid in g().memberIds;
+      allow delete: if leader();
+      allow create, update: if leader() && doc == 'now'
+        && request.resource.data.keys().hasOnly(['on', 'idx', 'title', 'by', 'name', 'at'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.title is string && request.resource.data.title.size() < 300
+        && request.resource.data.name is string && request.resource.data.name.size() < 100;
     }
 
     // Your own key, capo, tempo, notes and ✓ marks: only you.
