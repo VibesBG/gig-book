@@ -400,5 +400,11 @@ run([
    d.querySelector('[data-act="newgig"]').click(); await sleep(200); W.location.hash=W.eval('GIGS[0].id'); await sleep(200);
    ok('no backup banner', !d.querySelector('.backup'));
    W.openSend(W.eval('GIGS[0].id')); await sleep(150); ok('no sync tip', !/Aa → Sync/.test(d.getElementById('sheetHost').textContent)); }],
+ ['D9 the welcome page is easy to find', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true}); const W=frame.contentWindow;
+   ok('under the song list', !!d.querySelector('.list .about a[href="welcome.html"]'));
+   W.openOptions(); await sleep(100); const first=d.querySelector('.opts .opt'); ok('first row of the settings', first&&!!first.querySelector('a[href="welcome.html"]'), first&&first.textContent);
+   W.location.hash='mybar-1'; await sleep(150); ok('not inside a song', !d.querySelector('.about')); }],
+ ['D10 not in the demo', async()=>{ const d=await open('&demo#example',{}); const W=frame.contentWindow;
+   ok('no list link', !d.querySelector('.about')); W.openOptions(); await sleep(100); ok('no settings row', !d.querySelector('.opts a[href="welcome.html"]')); }],
 ]);
 </script>

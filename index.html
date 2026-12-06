@@ -112,6 +112,9 @@ button,input,textarea{font:inherit;color:inherit}
 .form textarea.chart{min-height:40vh;padding:10px 12px;font-family:var(--f-chord);line-height:1.5;resize:vertical}
 .frow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 @media (max-width:420px){.frow{grid-template-columns:repeat(3,1fr)}}
+a.tbtn{display:inline-flex;align-items:center;justify-content:center;color:var(--fg);text-decoration:none}
+.about{text-align:center;margin:26px 0 8px;font-size:15px}
+.about a{color:var(--muted);text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:1px}
 .gigtime{margin:2px 0 10px;color:var(--muted);font-size:14px;font-weight:600}
 .gigtime b{color:var(--fg)}
 .row .at{flex:none;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;margin-left:4px}
@@ -831,7 +834,7 @@ const BG={
  'Remove {0} from this gig?':'Да махна ли {0} от участието?','Removed. The old link no longer works.':'Махнат. Старият линк вече не работи.',
  'Leave gig':'Напусни участието','Delete “{0}” everywhere? It goes from all your devices and from your band’s.':'Да изтрия ли „{0}“ навсякъде? Изчезва от всичките ти устройства и от тези на групата.',
  'Leave “{0}”? It goes from all your devices.':'Да напусна ли „{0}“? Изчезва от всичките ти устройства.',
- 'Chords from {0}':'Акорди от {0}','What is Gig Book?':'Какво е Gig Book?','＋ Paste a song':'＋ Постави песен','📋 Paste from clipboard':'📋 Постави от клипборда',
+ 'Chords from {0}':'Акорди от {0}','What is Gig Book?':'Какво е Gig Book?','What it does, a demo and answers':'Какво може, демо и отговори','＋ Paste a song':'＋ Постави песен','📋 Paste from clipboard':'📋 Постави от клипборда',
  'From Ultimate Guitar or any chords site: select the whole song, copy it, then paste it here.':'От Ultimate Guitar или друг сайт с акорди: маркирай цялата песен, копирай я и я постави тук.',
  'The clipboard is empty':'Клипбордът е празен','Paste it into the box (long-press › Paste)':'Постави я в полето (задръж › Постави)','Only the link came through':'Дойде само линкът',
  'The chords site doesn’t let other apps read its pages. Open the song there, select all of it, copy, and use ＋ Paste a song.':'Сайтът с акорди не позволява на други приложения да четат страниците му. Отвори песента там, маркирай я цялата, копирай и натисни ＋ Постави песен.',
@@ -1017,12 +1020,13 @@ function showList(){
   const find=`<div class="findrow"><input class="find" id="find" type="search" placeholder="${tr('Find a song or a line of lyrics')}" value="${esc(query)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">`+
     (played?`<button class="tbtn" id="clearPlayed">${tr('Clear ✓')} <small>${played}</small></button>`:'')+'</div>';
   const empty=!seenWelcome()&&!GIGS.length?`<div class="card" id="welcome"><h2>${tr('Welcome')}</h2><p>${tr('This is an example gig. Open a song and try it: change the key, tap a chord, start the metronome, swipe to the next song. Then make your own gig.')}</p>
-    <div class="acts"><button class="tbtn primary" data-act="newgig">${tr('Make my gig')}</button><button class="tbtn" data-act="loadfile">${tr('Load a file')}</button><button class="tbtn" id="wHelp">${tr('Help')}</button><button class="tbtn" id="wGot">${tr('Got it')}</button></div><p class="hint"><a href="welcome.html">${tr('What is Gig Book?')}</a></p></div>`
+    <div class="acts"><button class="tbtn primary" data-act="newgig">${tr('Make my gig')}</button><button class="tbtn" data-act="loadfile">${tr('Load a file')}</button><button class="tbtn" id="wHelp">${tr('Help')}</button><a class="tbtn" href="welcome.html">${tr('What is Gig Book?')}</a><button class="tbtn" id="wGot">${tr('Got it')}</button></div></div>`
     :GIGS.length?'':`<div class="card" id="emptyCard"><h2>${tr('Make it yours')}</h2><p>${tr('This is an example gig. Make your own gig and type your songs in, or load a gig file someone sent you.')}</p>
     <div class="acts"><button class="tbtn primary" data-act="newgig">${tr('Make your own gig')}</button><button class="tbtn" data-act="loadfile">${tr('Load a file')}</button></div></div>`;
   const acts=GIGS.length?`<div class="acts listacts"><button class="tbtn" data-act="newgig">${tr('＋ New gig')}</button>${LIST.ex?'':(canEdit(LIST.id)?`<button class="tbtn" data-act="editgig">${tr('✎ Edit gig')}</button>`:'')+`<button class="tbtn" data-act="sendgig">${tr('↗ Send')}</button>`+(canEdit(LIST.id)?`<button class="tbtn" data-act="pastesong">${tr('＋ Paste a song')}</button>`:'')+(liveCan(LIST.id)?`<button class="tbtn lead" data-act="lead" aria-pressed="${live.lead===LIST.id}">${tr('📡 Lead')}</button>`:'')}<button class="tbtn" data-act="loadfile">${tr('Load a file')}</button></div>`:'';
   const unsaved=!DEMO&&GIGS.length&&!cloud.user&&store.get('dirty',0)>store.get('saved',0)?`<div class="backup"><span>${tr('Your changes are only on this phone. Save them to a file so you never lose them.')}</span><button class="tbtn primary" id="bkSave">${tr('Save all')}</button></div>`:'';
-  view.innerHTML='<div class="list">'+sw+empty+acts+unsaved+find+'<div id="listBody"></div></div>';
+  const about=DEMO?'':`<p class="about"><a href="welcome.html">ℹ ${tr('What is Gig Book?')}</a></p>`;
+  view.innerHTML='<div class="list">'+sw+empty+acts+unsaved+find+'<div id="listBody"></div>'+about+'</div>';
   if($('bkSave')) $('bkSave').onclick=()=>saveFile(GIGS,'my-gigs.setlist.json');
   renderListBody();
   view.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{ if(b.dataset.gig!==LIST.id){ query=''; location.hash=b.dataset.gig; } });
@@ -1177,6 +1181,7 @@ function openSongChords(){
 function segHTML(id,opts,val){ return `<div class="seg" id="${id}">`+opts.map(([v,l])=>`<button data-v="${v}" aria-pressed="${String(v)===String(val)}">${l}</button>`).join('')+'</div>'; }
 function openOptions(){
   openSheet(tr('Settings'),`<div class="opts">
+    ${DEMO?'':`<div class="opt"><span>${tr('What is Gig Book?')}<small>${tr('What it does, a demo and answers')}</small></span><a class="tbtn" href="welcome.html">${tr('Open')}</a></div>`}
     <div class="opt"><span>${tr('Language')}<small>English · Български</small></span>${segHTML('optLang',[['en','EN'],['bg','БГ']],prefs.lang)}</div>
     <div class="opt"><span>${tr('Text size')}<small id="sizeLbl">${Math.round(prefs.scale*100)}%</small></span>${segHTML('optSize',[['-','A−'],['+','A+']],'')}</div>
     <div class="opt"><span>${tr('Look')}<small>${tr('Stage is dark, Daylight for sun')}</small></span>${segHTML('optTheme',[['dark',tr('Stage')],['light',tr('Daylight')]],isDark()?'dark':'light')}</div>
