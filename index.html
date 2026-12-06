@@ -110,7 +110,12 @@ button,input,textarea{font:inherit;color:inherit}
 .form{display:grid;gap:12px}
 .form input,.form textarea{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px;color:var(--fg)}
 .form textarea.chart{min-height:40vh;padding:10px 12px;font-family:var(--f-chord);line-height:1.5;resize:vertical}
-.frow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.frow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+@media (max-width:420px){.frow{grid-template-columns:repeat(3,1fr)}}
+.gigtime{margin:2px 0 10px;color:var(--muted);font-size:14px;font-weight:600}
+.gigtime b{color:var(--fg)}
+.row .at{flex:none;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;margin-left:4px}
+.brk small{font-weight:600;opacity:.8;margin-left:6px;font-family:var(--f-body,inherit);letter-spacing:0}
 .ln{border-radius:10px;cursor:pointer;transition:background .25s,box-shadow .25s}
 .ln.now{background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent-soft)}
 .hint{margin:0;color:var(--muted);font-size:14px}
@@ -352,13 +357,15 @@ function sanitizeSong(x){
   if(x.web===true) y.web=true;
   if(Array.isArray(x.sources)) y.sources=x.sources.filter(u=>typeof u==='string'&&/^https?:\/\//i.test(u));
   if(str(x.webNote)) y.webNote=str(x.webNote);
+  { const d=parseInt(x.dur,10); if(d>=10&&d<=3600) y.dur=d; }
   if(x.tip&&typeof x.tip==='object') y.tip={en:str(x.tip.en),bg:str(x.tip.bg)};
   if(typeof x.lyrics==='string'&&x.lyrics.trim()) y.lyrics=x.lyrics.replace(/\r/g,'').slice(0,30000);
   return y;
 }
 function sanitizeGig(g){
   if(!g||typeof g.id!=='string'||!/^[a-z0-9]+$/.test(g.id)||typeof g.name!=='string'||!Array.isArray(g.sets)) return null;
-  return {id:g.id,name:g.name,sets:g.sets.filter(s=>s&&typeof s==='object').map(s=>({name:str(s.name),songs:(Array.isArray(s.songs)?s.songs:[]).map(sanitizeSong).filter(Boolean)}))};
+  const out={id:g.id,name:g.name}; if(typeof g.start==='string'&&/^([01]?\d|2[0-3]):[0-5]\d$/.test(g.start)) out.start=g.start;
+  return Object.assign(out,{sets:g.sets.filter(s=>s&&typeof s==='object').map(s=>({name:str(s.name),songs:(Array.isArray(s.songs)?s.songs:[]).map(sanitizeSong).filter(Boolean)}))});
 }
 const sanitizeGigs=a=>Array.isArray(a)?a.map(sanitizeGig).filter(Boolean):[];
 function validateGigFile(o){
@@ -431,6 +438,26 @@ function songTimeline(sections,beatsPerBar){
   (sections||[]).forEach(s=>s.c.forEach(line=>{ const b=lineBeats(line,beatsPerBar); out.push({start:at,beats:b}); at+=b; }));
   return out;
 }
+
+/* ---------- how long a gig runs ---------- */
+const SONG_GUESS=210;   // a song with no length counts as 3:30
+const breakMins=t=>{ const m=String(t||'').match(/(\d{1,3})\s*(?:min|мин|m\b|')/i)||String(t||'').match(/^\D*(\d{1,3})\D*$/); return m?Math.min(180,+m[1]):15; };
+// "3:45", "3.45", "3,45" or "4" (minutes) -> seconds
+function parseDur(t){ t=String(t||'').trim(); let m=t.match(/^(\d{1,2})[:.,](\d{2})$/); if(m&&+m[2]<60) return +m[1]*60+(+m[2]); m=t.match(/^(\d{1,2})$/); return m&&+m[1]>0?+m[1]*60:0; }
+const fmtDur=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+// Every song and break in order with when it starts (seconds from the start of the gig). Sets called Bonus aren't played.
+function gigTimeline(gig){
+  let t=0; const sets=[];
+  gig.sets.forEach(s=>{ const bonus=/^bonus$/i.test(String(s.name||'').trim()), S={bonus,start:t,len:0,guessed:0,songs:0,last:t,items:[]};
+    s.songs.forEach(x=>{ const song=x.title!==undefined, d=song?(x.dur||SONG_GUESS):breakMins(x.break)*60;
+      S.items.push({at:bonus?null:t,d,guess:song&&!x.dur});
+      if(song){ S.songs++; S.len+=d; if(!x.dur) S.guessed++; }
+      if(!bonus){ t+=d; if(song) S.last=t; } });
+    S.end=t; sets.push(S); });
+  return {sets,total:sets.filter(S=>!S.bonus).length?sets.filter(S=>!S.bonus&&S.songs).reduce((a,S)=>Math.max(a,S.last),0):0,guessed:sets.filter(S=>!S.bonus).reduce((a,S)=>a+S.guessed,0)};
+}
+// "21:00" + 3900 s -> "22:05"
+function clockAt(start,sec){ const m=String(start||'').match(/^(\d{1,2}):(\d{2})$/); if(!m) return ''; const t=(+m[1]*60+(+m[2])+Math.round(sec/60))%1440; return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); }
 
 /* ---------- share links ---------- */
 // A share link is <app address>#get=<code>. Everything after # stays on the phones: GitHub never sees it.
@@ -536,7 +563,7 @@ function fillGaps(cur,old){
         const set=g.sets.find(s=>s.name===os.name)||g.sets[g.sets.length-1], c=clone(y); set.songs.push(c); all.push(c); return; }
       if(!(x.sections||[]).length&&(y.sections||[]).length){ x.sections=clone(y.sections); ['key','capo','beats'].forEach(k=>{ if(y[k]!==undefined&&y[k]!=='') x[k]=y[k]; }); if(!x.bpm&&y.bpm) x.bpm=y.bpm; }
       if(!x.lyrics&&y.lyrics) x.lyrics=y.lyrics;
-      if(!x.artist&&y.artist) x.artist=y.artist; })); });
+      if(!x.artist&&y.artist) x.artist=y.artist; if(!x.dur&&y.dur) x.dur=y.dur; })); });
   return out;
 }
 
@@ -703,7 +730,7 @@ const EXAMPLE=Object.assign(JSON.parse($('setlist').textContent)[0],{ex:true});
 Object.defineProperty(EXAMPLE,'name',{get:()=>tr('Example gig')});
 let GIGS=[], LISTS=[];
 const loadGigs=()=>sanitizeGigs(store.get('gigs',[]));
-const plainGig=g=>({id:g.id,name:g.name,sets:g.sets.map(s=>({name:s.name,songs:s.songs.map(x=>{const y=Object.assign({},x);delete y.set;delete y.idx;delete y.list;delete y.no;delete y.twin;return y})}))});
+const plainGig=g=>Object.assign({id:g.id,name:g.name},g.start?{start:g.start}:{},{sets:g.sets.map(s=>({name:s.name,songs:s.songs.map(x=>{const y=Object.assign({},x);delete y.set;delete y.idx;delete y.list;delete y.no;delete y.twin;return y})}))});
 function saveGigs(gigs){ const before=cloud.user&&!cloud.quiet?store.get('gigs',[]):null, ok=store.set('gigs',gigs.map(plainGig)); if(ok){ GIGS=gigs; if(before) cloudPushDiff(before); } return ok; }
 function rebuild(){
   GIGS=loadGigs();
@@ -794,7 +821,8 @@ const BG={
  'Remove {0} from this gig?':'Да махна ли {0} от участието?','Removed. The old link no longer works.':'Махнат. Старият линк вече не работи.',
  'Leave gig':'Напусни участието','Delete “{0}” everywhere? It goes from all your devices and from your band’s.':'Да изтрия ли „{0}“ навсякъде? Изчезва от всичките ти устройства и от тези на групата.',
  'Leave “{0}”? It goes from all your devices.':'Да напусна ли „{0}“? Изчезва от всичките ти устройства.',
- 'Chords from {0}':'Акорди от {0}','Reading the PDF…':'Чета PDF файла…','Couldn’t read that PDF':'Не успях да прочета този PDF',
+ 'Chords from {0}':'Акорди от {0}','Playing time':'Време на свирене','{0} songs without a length count as 3:30':'{0} песни без дължина се смятат по 3:30','1 song without a length counts as 3:30':'1 песен без дължина се смята за 3:30',
+ '{0} h {1} min':'{0} ч {1} мин','{0} min':'{0} мин','{0} left in this set':'{0} до края на сета','Starts at (optional)':'Започва в (по желание)','Length':'Дължина','Reading the PDF…':'Чета PDF файла…','Couldn’t read that PDF':'Не успях да прочета този PDF',
  'Open a PDF once with internet, then it works offline too':'Отвори PDF веднъж с интернет, после работи и без него','No songs found in that PDF':'Не намерих песни в този PDF','This PDF is only pictures of pages (a scan), so there is no text to read':'Този PDF е само снимки на страници (сканиран), затова няма текст за четене',
  'Found {0} songs':'Намерих {0} песни','Found 1 song':'Намерих 1 песен','{0} with chords, {1} with lyrics. Check them after adding: titles and keys are read from the file.':'{0} с акорди, {1} с текст. Прегледай ги след добавянето: заглавията и тоналностите са прочетени от файла.',
  'Put them in':'Сложи ги в','A new gig':'Ново участие','Songs':'Песни','lyrics only':'само текст','no lyrics':'без текст','Add songs':'Добави песните','Tick at least one song':'Отметни поне една песен',
@@ -817,6 +845,7 @@ function applyStatic(){
 const HELP={en:[
  ['Lead the band','In a gig you share with your band, tap 📡 Lead. Everyone who taps Follow sees the song you open, right away. Tap Stop when the gig is over.'],
  ['Songs from a PDF','Load a file › pick a PDF songbook or setlist. The app finds the titles, artists, chords and lyrics; tick the songs you want and make a new gig or add them to one of yours. In ✎ Edit, Paste a chord sheet splits a song copied from a chords website into chords and lyrics.'],
+ ['How long it runs','Give a song its length in ✎ Edit (3:45). The gig page shows how long each set runs and the whole gig with breaks (a song with no length counts as 3:30, marked ≈). Set a start time in ✎ Edit gig and every song shows when it starts. In a song you see how long is left in the set.'],
  ['Make a gig','Tap “Make your own gig” (or ＋ New gig). Give it a name, then add songs. Use ＋ Set and ＋ Break to split it into sets, and drag a song by ⠿ to change the order.'],
  ['Type a song','Write the section name on its own line, then the chords, separated by |. Add x2 at the end of a line to repeat it.<pre>Verse\nG | D | Am | C  x2\nChorus\nC | G | D | D</pre>Leave an empty line to continue a section without a new name.'],
  ['Key, capo and chords','Key − / + transposes the whole song. Capo − / + keeps the sound and changes the shapes. Tap any chord to see how to play it.'],
@@ -831,6 +860,7 @@ const HELP={en:[
 ],bg:[
  ['Води групата','В участие, което делиш с групата, натисни 📡 Водя. Всеки, който натисне Следвай, вижда веднага песента, която отвориш. Натисни Спри, когато участието свърши.'],
  ['Песни от PDF','Load a file › избери PDF с песни или сетлист. Приложението намира заглавия, изпълнители, акорди и текстове; отметни песните и направи ново участие или ги добави към свое. В ✎ Редакция „Постави готови акорди“ разделя песен, копирана от сайт с акорди, на акорди и текст.'],
+ ['Колко трае','Дай дължина на песента в ✎ Редакция (3:45). Страницата на участието показва колко трае всеки сет и цялото участие с почивките (песен без дължина се смята за 3:30, със знак ≈). Сложи начален час в ✎ Редакция на участие и до всяка песен пише кога започва. В песента виждаш колко остава до края на сета.'],
  ['Направи участие','Натисни „Направи свое участие“ (или ＋ Ново участие). Дай му име и добави песни. С ＋ Сет и ＋ Почивка го делиш на сетове, а за да смениш реда, плъзни песента за ⠿.'],
  ['Въведи песен','Напиши името на частта на отделен ред, после акордите, разделени с |. Добави x2 в края на реда, за да се повтори.<pre>Куплет\nG | D | Am | C  x2\nПрипев\nC | G | D | D</pre>Празен ред продължава частта без ново име.'],
  ['Тон, капо и акорди','Тон − / + транспонира цялата песен. Капо − / + пази звученето и сменя позициите. Натисни акорд, за да видиш как се хваща.'],
@@ -951,13 +981,13 @@ let cur=-1, query='';
 const view=$('view');
 function bpmOf(s){ const st=sstate(s); return Math.round(+st.bpm||+s.bpm||+C(s).bpm||0)||null; }
 
-function songRow(x,showGig,snip){
+function songRow(x,showGig,snip,at){
   const st=sstate(x), last=store.get('last-'+x.list.id,-1);
   const shift=st.t-(st.c-(+C(x).capo||0));
   const k=keyName(C(x).key,shift), moved=shift!==0||st.c!==(+C(x).capo||0);
   return `<button class="row${x.list===LIST&&x.idx===last?' current':''}${st.played?' played':''}" data-l="${x.list.id}" data-i="${x.idx}">
     <span class="n">${st.played?'✓':x.no}</span><span class="t">${esc(x.title)}${snip?`<small>${snip}</small>`:showGig?`<small>${esc(x.list.name)} · ${esc(x.set)}</small>`:x.artist?`<small>${esc(x.artist)}</small>`:''}</span>
-    <span class="pills">${k?`<span class="pill${moved?' moved':''}">${esc(k)}</span>`:''}${st.c?`<span class="pill capo">${tr('Capo {0}',st.c)}</span>`:''}</span></button>`;
+    ${at?`<span class="at">${at}</span>`:''}<span class="pills">${k?`<span class="pill${moved?' moved':''}">${esc(k)}</span>`:''}${st.c?`<span class="pill capo">${tr('Capo {0}',st.c)}</span>`:''}</span></button>`;
 }
 function showList(){
   cur=-1; stopScroll(); $('homeBtn').hidden=true; $('dock').hidden=true; $('title').textContent=LIST.name;
@@ -997,10 +1027,14 @@ function renderListBody(){
     html=hits.length?`<section class="set"><h2>${tr('Results')} <small>${hits.length}</small></h2><div class="songs">${hits.map(([s,sn])=>songRow(s,true,sn)).join('')}</div></section>`
       :`<p class="empty">${tr('No song called “{0}”.',esc(query))}</p>`;
   } else {
-    html=SETS.map(s=>{
-      const n=s.songs.filter(x=>x.title).length;
-      return `<section class="set">${s.name?`<h2>${esc(s.name)} <small>${songsN(n)}</small></h2>`:''}<div class="songs">`+
-        s.songs.map(x=>x.title?songRow(x,false):`<div class="brk">${esc(x.break)}</div>`).join('')+'</div></section>';
+    const tl=LIST.ex?null:gigTimeline(LIST), st0=LIST.start||'', clock=sec=>st0?clockAt(st0,sec):'';
+    const sum=tl&&tl.total?`<p class="gigtime">${tr('Playing time')} <b>${tl.guessed?'≈ ':''}${lenText(tl.total)}</b>${st0?` · ${clock(0)}–${clock(tl.total)}`:''}${tl.guessed?` · ${tl.guessed===1?tr('1 song without a length counts as 3:30'):tr('{0} songs without a length count as 3:30',tl.guessed)}`:''}</p>`:'';
+    html=sum+SETS.map((s,si)=>{
+      const n=s.songs.filter(x=>x.title).length, T=tl&&tl.sets[si];
+      const info=T&&!T.bonus&&n?` · ${T.guessed?'≈ ':''}${lenText(T.len)}${st0?` · ${clock(T.start)}–${clock(T.last)}`:''}`:'';
+      return `<section class="set">${s.name||info?`<h2>${esc(s.name||tr('Songs'))} <small>${songsN(n)}${info}</small></h2>`:''}<div class="songs">`+
+        s.songs.map((x,xi)=>{ const it=T&&T.items[xi], at=st0&&it&&it.at!==null?clock(it.at):'';
+          return x.title?songRow(x,false,null,at):`<div class="brk">${esc(x.break)}${at?`<small>${at}–${clock(it.at+it.d)}</small>`:''}</div>`; }).join('')+'</div></section>';
     }).join('');
   }
   $('listBody').innerHTML=html;
@@ -1033,7 +1067,7 @@ function showSong(i){
      <button class="tbtn" data-act="played" aria-pressed="${st.played}">${st.played?tr('✓ Played'):tr('Mark played')}</button>
      ${LIST.ex||!canEdit(LIST.id)?'':`<button class="tbtn" data-act="edit">${tr('✎ Edit')}</button>`}${liveCan(LIST.id)?`<button class="tbtn lead" data-act="lead" aria-pressed="${live.lead===LIST.id}">${tr('📡 Lead')}</button>`:''}`}
    </div>
-   <p class="sub">${s.artist?`<span><b>${esc(s.artist)}</b></span>`:''}${mode==='chords'&&st.c?`<span>${tr('Sounds in')} <b>${esc(soundKey)}</b></span>`:''}${mode==='chords'&&(st.t||st.c!==c0)?`<span>${tr('Original:')} <b>${esc(k.key)}${c0?' '+tr('capo')+' '+c0:''}</b> <button class="tbtn" style="height:30px;padding:0 10px" data-act="reset">${tr('Reset')}</button></span>`:''}<span>${esc(LIST.name)} · ${esc(s.set)} · ${tr('{0} of {1}',s.idx+1,SONGS.length)}</span>${mode==='chords'&&k!==s?`<span>${tr('Chords from {0}',esc(k.list.name))}</span>`:''}</p>${s.tip?`<p class="tip">${esc(s.tip[prefs.lang]||s.tip.en||'')}</p>`:''}`;
+   <p class="sub">${s.artist?`<span><b>${esc(s.artist)}</b></span>`:''}${mode==='chords'&&st.c?`<span>${tr('Sounds in')} <b>${esc(soundKey)}</b></span>`:''}${mode==='chords'&&(st.t||st.c!==c0)?`<span>${tr('Original:')} <b>${esc(k.key)}${c0?' '+tr('capo')+' '+c0:''}</b> <button class="tbtn" style="height:30px;padding:0 10px" data-act="reset">${tr('Reset')}</button></span>`:''}<span>${esc(LIST.name)} · ${esc(s.set)} · ${tr('{0} of {1}',s.idx+1,SONGS.length)}</span>${setLeft(s)}${mode==='chords'&&k!==s?`<span>${tr('Chords from {0}',esc(k.list.name))}</span>`:''}</p>${s.tip?`<p class="tip">${esc(s.tip[prefs.lang]||s.tip.en||'')}</p>`:''}`;
   if(mode==='lyrics') h+=s.lyrics?`<div class="lyrics">${lyricsHTML(s.lyrics)}</div>`:`<p class="empty">${LIST.ex?'':tr('No lyrics yet. Tap ✎ Edit to add them.')}</p>`;
   else k.sections.forEach(sec=>{
     h+=`<div class="sec${sec.l?'':' cont'}"><div class="sec-l">${esc(sec.l)}</div><div class="sec-b">`+
@@ -1054,6 +1088,15 @@ function showSong(i){
   if(live.lead===LIST.id) liveSend(LIST.id,i);
   liveBar();
 }
+// "≈ 24 min left in this set" (this song included)
+function setLeft(s){
+  if(LIST.ex) return ''; const tl=gigTimeline(LIST); let out='';
+  LIST.sets.forEach((st,si)=>{ const i=st.songs.indexOf(s), T=tl.sets[si]; if(i<0||T.bonus) return;
+    const left=T.last-T.items[i].at, guess=T.items.slice(i).some(x=>x.guess);
+    out=`<span>${tr('{0} left in this set',(guess?'≈ ':'')+lenText(left))}</span>`; });
+  return out;
+}
+const lenText=s=>{ const m=Math.round(s/60); return m>=60?tr('{0} h {1} min',Math.floor(m/60),m%60):tr('{0} min',m); };
 function rerender(){ const y=window.scrollY; showSong(cur); window.scrollTo(0,y); }
 
 view.addEventListener('click',e=>{
@@ -1293,10 +1336,12 @@ function showGigEditor(id){
     <span class="itb"><button class="tool" data-del="${i}" aria-label="${tr('Remove')}">✕</button></span></div>`;
   view.innerHTML=`<div class="list gedit">
     <label class="fl">${tr('Gig name')}<input class="find" id="gigName" value="${esc(g.name)}" maxlength="40" autocomplete="off"></label>
+    <label class="fl">${tr('Starts at (optional)')}<input class="find" id="gigStart" type="time" value="${esc(g.start||'')}"></label>
     <div class="items">${items.map(row).join('')||`<p class="empty">${tr('No songs yet. Add your first song.')}</p>`}</div>
     <div class="acts"><button class="tbtn primary" id="addSong">${tr('＋ Song')}</button><button class="tbtn" id="addSet">${tr('＋ Set')}</button><button class="tbtn" id="addBreak">${tr('＋ Break')}</button></div>
     <div class="acts" id="gigActs"><button class="tbtn" id="sendGig">${tr('↗ Send')}</button><button class="tbtn" id="saveGigFile">${tr('Save gig to file')}</button><button class="tbtn" id="delGig">${cloud.roles[id]&&!cloud.roles[id].owner?tr('Leave gig'):tr('Delete gig')}</button><button class="tbtn primary" id="doneGig">${tr('Done')}</button></div></div>`;
   const put=list=>{ if(commit(GIGS.map(x=>x.id===id?Object.assign({},x,{sets:unflattenGig(list)}):x))) showGigEditor(id); };
+  $('gigStart').onchange=e=>{ const v=e.target.value; if(commit(GIGS.map(x=>{ if(x.id!==id) return x; const y=Object.assign({},x); if(/^\d{1,2}:\d{2}$/.test(v)) y.start=v; else delete y.start; return y; }))){ showGigEditor(id); toast(tr('Saved')); } };
   $('gigName').onchange=e=>{ const v=e.target.value.trim()||tr('My gig'); if(commit(GIGS.map(x=>x.id===id?Object.assign({},x,{name:v}):x))){ showGigEditor(id); toast(tr('Saved')); } };
   view.querySelectorAll('.itset,.itbrk').forEach(inp=>inp.onchange=()=>{ const it=items[+inp.dataset.i]; if(it.k==='set') it.name=inp.value.trim(); else it.text=inp.value.trim()||tr('Break'); put(items); });
   // drag a row by its grip (finger or mouse); the page scrolls when you get near the top or bottom
@@ -1340,7 +1385,8 @@ function openSongEditor(gigId,song){
     <div class="frow"><label>${tr('Key')}<input id="fKey" value="${esc(s.key||'')}" placeholder="G, Am…" maxlength="6" autocomplete="off" autocorrect="off"></label>
       <label>${tr('Capo')}<input id="fCapo" type="number" inputmode="numeric" min="0" max="9" value="${esc(s.capo||'')}" placeholder="0"></label>
       <label>BPM<input id="fBpm" type="number" inputmode="numeric" min="30" max="240" value="${s.bpm||''}" placeholder="–"></label>
-      <label>${tr('Beats')}<input id="fBeats" type="number" inputmode="numeric" min="2" max="12" value="${s.beats||4}"></label></div>
+      <label>${tr('Beats')}<input id="fBeats" type="number" inputmode="numeric" min="2" max="12" value="${s.beats||4}"></label>
+      <label>${tr('Length')}<input id="fDur" inputmode="decimal" placeholder="3:30" maxlength="5" value="${s.dur?fmtDur(s.dur):''}" autocomplete="off"></label></div>
     <label>${tr('Chords')}<textarea id="fChart" class="chart" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Verse&#10;G | D | Am | C  x2">${esc(serializeChart(s.sections))}</textarea></label>
     <p class="hint">${tr('Section name on its own line. Chords separated by {0}. Add {1} at the end of a line to repeat it.','<b>|</b>','<b>x2</b>')} <button class="linkbtn" id="fSample">${tr('Show example')}</button> <button class="linkbtn" id="fPasteBtn">${tr('Paste a chord sheet')}</button></p>
     <div id="fPasteBox" hidden><label>${tr('Paste the whole song: chords over the words, [Verse] labels or ChordPro')}<textarea id="fPaste" class="chart" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label>
@@ -1367,6 +1413,7 @@ function openSongEditor(gigId,song){
       const data=Object.assign(song?plainSong(song):{},{title,artist:$('fArtist').value.trim(),key,capo:capo?String(capo):'',sections});
       if(bpm) data.bpm=Math.max(30,Math.min(240,bpm)); else delete data.bpm;
       const beats=Math.max(2,Math.min(12,parseInt($('fBeats').value)||4)); if(beats!==4) data.beats=beats; else delete data.beats;
+      const dur=parseDur($('fDur').value); if(dur>=10&&dur<=3600) data.dur=dur; else delete data.dur;
       const lyr=$('fLyrics').value.replace(/\r/g,'').replace(/\s+$/,''); if(lyr.trim()) data.lyrics=lyr; else delete data.lyrics;
       let found=!song;
       const gigs=edit(sets=>{ if(song){ sets.forEach(st=>{ const i=st.songs.indexOf(song); if(i>=0){ st.songs[i]=data; found=true; } }); }
@@ -1641,7 +1688,7 @@ function onGigs(snap){
       m.g[id]={d:doc.id,rev:''}; byDoc[doc.id]=id; }
     roles[id]={d:doc.id,owner:r.owner===uid,edit:r.owner===uid||(r.editors||[]).includes(uid),r};
     if(doc.metadata.hasPendingWrites||r.rev===m.g[id].rev) return;
-    let g=null; try{ g=sanitizeGig({id,name:String(r.name||''),sets:JSON.parse(r.data).sets}); }catch(e){}
+    let g=null; try{ const d=JSON.parse(r.data); g=sanitizeGig({id,name:String(r.name||''),start:d.start,sets:d.sets}); }catch(e){}
     if(!g) return;
     const i=gigs.findIndex(x=>x.id===id); if(i>=0) gigs[i]=g; else gigs.push(g);
     m.g[id].rev=r.rev; touched=true;
@@ -1717,7 +1764,7 @@ function liveBar(){
 }
 function pushGig(g){
   if(!cloud.user) return; const {fs}=cloud.fb, uid=cloud.user.uid, m=syncMap(), rev=secret().slice(0,12), k=m.g[g.id];
-  const v={name:g.name,data:JSON.stringify({sets:g.sets}),rev,updated:Date.now(),by:uid};
+  const v={name:g.name,data:JSON.stringify(Object.assign({sets:g.sets},g.start?{start:g.start}:{})),rev,updated:Date.now(),by:uid};
   if(k){ if(!canEdit(g.id)) return; fs.updateDoc(fs.doc(cloud.db,'gigs',k.d),v).catch(cloudErr); k.rev=rev; }
   else { const d=uid+'_'+g.id; fs.setDoc(fs.doc(cloud.db,'gigs',d),Object.assign({gid:g.id,owner:uid,memberIds:[uid],editors:[],people:{[uid]:myName()},invite:secret()},v)).catch(cloudErr); m.g[g.id]={d,rev}; }
   store.set('sync',m);

@@ -46,10 +46,13 @@ try{
   ok('key change synced',!!st2);
   const g=E('GIGS').map(E('plainGig')); g[0].sets[0].songs[1].lyrics='new words'; W().commit(g);
   ok('song edit synced',!!await until(async()=>JSON.parse((await fs.getDoc(ref)).data().data).sets[0].songs[1].lyrics==='new words'));
+  const g2=E('GIGS').map(E('plainGig')); g2[0].start='21:30'; g2[0].sets[0].songs[0].dur=225; W().commit(g2);
+  ok('start time and song length synced',!!await until(async()=>{ const d=JSON.parse((await fs.getDoc(ref)).data().data); return d.start==='21:30'&&d.sets[0].songs[0].dur===225; }));
 
   // ---- a change from another device comes down
-  await fs.updateDoc(ref,{name:'Saturday Bar',rev:'other1',data:JSON.stringify({sets:BAR[0].sets.concat([{name:'Set 2',songs:[{title:'Tune C',key:'A',capo:'',sections:[]}]}])})});
+  await fs.updateDoc(ref,{name:'Saturday Bar',rev:'other1',data:JSON.stringify({start:'20:15',sets:BAR[0].sets.concat([{name:'Set 2',songs:[{title:'Tune C',key:'A',capo:'',sections:[]}]}])})});
   ok('other device change arrives',!!await until(()=>E('GIGS')[0]&&E('GIGS')[0].name==='Saturday Bar'&&E('GIGS')[0].sets.length===2));
+  ok('start time arrives from the other device',E('GIGS')[0].start==='20:15',E('GIGS')[0].start);
   await fs.setDoc(fs.doc(me.db,'users',me.uid,'state',me.uid+'_mybar'),{songs:JSON.stringify({'Tune B':{t:-1,played:true}}),rev:'other2',updated:Date.now()});
   ok('other device key change arrives',!!await until(()=>{ const v=JSON.parse(localStorage.getItem('ag-song:mybar:Tune B')||'{}'); return v.t===-1&&v.played&&!localStorage.getItem('ag-song:mybar:Tune A'); }));
 

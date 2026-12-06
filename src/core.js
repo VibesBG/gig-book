@@ -71,13 +71,15 @@ function sanitizeSong(x){
   if(x.web===true) y.web=true;
   if(Array.isArray(x.sources)) y.sources=x.sources.filter(u=>typeof u==='string'&&/^https?:\/\//i.test(u));
   if(str(x.webNote)) y.webNote=str(x.webNote);
+  { const d=parseInt(x.dur,10); if(d>=10&&d<=3600) y.dur=d; }
   if(x.tip&&typeof x.tip==='object') y.tip={en:str(x.tip.en),bg:str(x.tip.bg)};
   if(typeof x.lyrics==='string'&&x.lyrics.trim()) y.lyrics=x.lyrics.replace(/\r/g,'').slice(0,30000);
   return y;
 }
 function sanitizeGig(g){
   if(!g||typeof g.id!=='string'||!/^[a-z0-9]+$/.test(g.id)||typeof g.name!=='string'||!Array.isArray(g.sets)) return null;
-  return {id:g.id,name:g.name,sets:g.sets.filter(s=>s&&typeof s==='object').map(s=>({name:str(s.name),songs:(Array.isArray(s.songs)?s.songs:[]).map(sanitizeSong).filter(Boolean)}))};
+  const out={id:g.id,name:g.name}; if(typeof g.start==='string'&&/^([01]?\d|2[0-3]):[0-5]\d$/.test(g.start)) out.start=g.start;
+  return Object.assign(out,{sets:g.sets.filter(s=>s&&typeof s==='object').map(s=>({name:str(s.name),songs:(Array.isArray(s.songs)?s.songs:[]).map(sanitizeSong).filter(Boolean)}))});
 }
 const sanitizeGigs=a=>Array.isArray(a)?a.map(sanitizeGig).filter(Boolean):[];
 function validateGigFile(o){
@@ -150,6 +152,26 @@ function songTimeline(sections,beatsPerBar){
   (sections||[]).forEach(s=>s.c.forEach(line=>{ const b=lineBeats(line,beatsPerBar); out.push({start:at,beats:b}); at+=b; }));
   return out;
 }
+
+/* ---------- how long a gig runs ---------- */
+const SONG_GUESS=210;   // a song with no length counts as 3:30
+const breakMins=t=>{ const m=String(t||'').match(/(\d{1,3})\s*(?:min|мин|m\b|')/i)||String(t||'').match(/^\D*(\d{1,3})\D*$/); return m?Math.min(180,+m[1]):15; };
+// "3:45", "3.45", "3,45" or "4" (minutes) -> seconds
+function parseDur(t){ t=String(t||'').trim(); let m=t.match(/^(\d{1,2})[:.,](\d{2})$/); if(m&&+m[2]<60) return +m[1]*60+(+m[2]); m=t.match(/^(\d{1,2})$/); return m&&+m[1]>0?+m[1]*60:0; }
+const fmtDur=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+// Every song and break in order with when it starts (seconds from the start of the gig). Sets called Bonus aren't played.
+function gigTimeline(gig){
+  let t=0; const sets=[];
+  gig.sets.forEach(s=>{ const bonus=/^bonus$/i.test(String(s.name||'').trim()), S={bonus,start:t,len:0,guessed:0,songs:0,last:t,items:[]};
+    s.songs.forEach(x=>{ const song=x.title!==undefined, d=song?(x.dur||SONG_GUESS):breakMins(x.break)*60;
+      S.items.push({at:bonus?null:t,d,guess:song&&!x.dur});
+      if(song){ S.songs++; S.len+=d; if(!x.dur) S.guessed++; }
+      if(!bonus){ t+=d; if(song) S.last=t; } });
+    S.end=t; sets.push(S); });
+  return {sets,total:sets.filter(S=>!S.bonus).length?sets.filter(S=>!S.bonus&&S.songs).reduce((a,S)=>Math.max(a,S.last),0):0,guessed:sets.filter(S=>!S.bonus).reduce((a,S)=>a+S.guessed,0)};
+}
+// "21:00" + 3900 s -> "22:05"
+function clockAt(start,sec){ const m=String(start||'').match(/^(\d{1,2}):(\d{2})$/); if(!m) return ''; const t=(+m[1]*60+(+m[2])+Math.round(sec/60))%1440; return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); }
 
 /* ---------- share links ---------- */
 // A share link is <app address>#get=<code>. Everything after # stays on the phones: GitHub never sees it.
@@ -255,7 +277,7 @@ function fillGaps(cur,old){
         const set=g.sets.find(s=>s.name===os.name)||g.sets[g.sets.length-1], c=clone(y); set.songs.push(c); all.push(c); return; }
       if(!(x.sections||[]).length&&(y.sections||[]).length){ x.sections=clone(y.sections); ['key','capo','beats'].forEach(k=>{ if(y[k]!==undefined&&y[k]!=='') x[k]=y[k]; }); if(!x.bpm&&y.bpm) x.bpm=y.bpm; }
       if(!x.lyrics&&y.lyrics) x.lyrics=y.lyrics;
-      if(!x.artist&&y.artist) x.artist=y.artist; })); });
+      if(!x.artist&&y.artist) x.artist=y.artist; if(!x.dur&&y.dur) x.dur=y.dur; })); });
   return out;
 }
 

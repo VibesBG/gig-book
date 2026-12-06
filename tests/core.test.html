@@ -119,6 +119,18 @@ eq('paste ultimate guitar', ()=>{ const p=pasteSheet('[Intro]\nG  D  Em  C\n\n[V
 eq('paste chordpro', ()=>{ const p=pasteSheet('{title: My Song}\n{artist: Me}\n{soc}\n[G]Hello [D]world\n{eoc}'); return [p.title,p.artist,p.sections,p.lyrics]; },
   ['My Song','Me',[{l:'Chorus',c:['│ G │ D │']}],'[Chorus]\nHello world']);
 }
+function D(){
+eq('parseDur', ()=>['3:45','3.45','3,05','4','','abc','3:75','0'].map(parseDur), [225,225,185,240,0,0,0,0]);
+eq('fmtDur', ()=>[fmtDur(225),fmtDur(65)], ['3:45','1:05']);
+eq('breakMins', ()=>['Break 15 Min','Почивка 20 мин','Break','Pause 30',"10'"].map(breakMins), [15,20,15,30,10]);
+eq('clockAt', ()=>[clockAt('21:00',0),clockAt('21:00',1650),clockAt('23:50',1200),clockAt('',60)], ['21:00','21:28','0:10','']);
+eq('song length kept, nonsense dropped', ()=>[sanitizeSong({title:'A',dur:225}).dur,sanitizeSong({title:'A',dur:'x'}).dur,sanitizeSong({title:'A',dur:99999}).dur], [225,undefined,undefined]);
+eq('gig start kept, nonsense dropped', ()=>[sanitizeGig({id:'a',name:'A',start:'21:00',sets:[]}).start,sanitizeGig({id:'a',name:'A',start:'25:00',sets:[]}).start,sanitizeGig({id:'a',name:'A',start:'<b>',sets:[]}).start], ['21:00',undefined,undefined]);
+eq('timeline', ()=>{ const t=gigTimeline({sets:[{name:'Set 1',songs:[{title:'A',dur:240},{title:'B'},{break:'Break 15 Min'}]},{name:'Set 2',songs:[{title:'C',dur:300}]},{name:'Bonus',songs:[{title:'D'}]}]});
+  return [t.total,t.guessed,t.sets.map(S=>[S.start,S.len,S.last,S.items.map(i=>i.at)])]; },
+  [1650,1,[[0,450,450,[0,240,450]],[1350,300,1650,[1350]],[1650,210,1650,[null]]]]);
+}
+try{D()}catch(e){fails.push('ERROR D: '+e.message)}
 try{S()}catch(e){fails.push('ERROR S: '+e.message)}
 try{T()}catch(e){fails.push('ERROR: '+e.message)}
 A().catch(e=>fails.push('ERROR: '+e.message)).then(()=>{ document.body.textContent=fails.length?fails.join('\n'):'PASS '+n; });

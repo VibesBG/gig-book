@@ -330,5 +330,24 @@ run([
  ['P4 a text chord sheet as a file', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true});
    frame.contentWindow.importText('[Verse]\nAm   G\nsome words\n','My Song'); await sleep(100);
    ok('offered as one song', d.querySelector('.sheet h3')&&d.querySelector('.sheet h3').textContent==='Found 1 song'&&/My Song/.test(d.querySelector('.pick').textContent)); }],
+ ['D1 set lengths and start times', async()=>{ const g=[{id:'g',name:'Club',start:'21:00',sets:[{name:'Set 1',songs:[{title:'A',key:'C',capo:'',sections:[],dur:240},{title:'B',key:'C',capo:'',sections:[]},{break:'Break 15 Min'}]},{name:'Set 2',songs:[{title:'C',key:'C',capo:'',sections:[],dur:300}]},{name:'Bonus',songs:[{title:'D',key:'C',capo:'',sections:[]}]}]}];
+   const d=await open('#g',{'ag-gigs':g,'ag-seenWelcome':true});
+   const sum=d.querySelector('.gigtime'); ok('total with breaks', sum&&/≈ 28 min/.test(sum.textContent)&&/21:00–21:28/.test(sum.textContent)&&/1 song without a length counts/.test(sum.textContent), sum&&sum.textContent);
+   const h=[...d.querySelectorAll('.set h2')].map(x=>x.textContent);
+   ok('set 1 header', /≈ 8 min · 21:00–21:08/.test(h[0]), h); ok('set 2 header', /5 min · 21:23–21:28/.test(h[1])&&!/≈/.test(h[1]), h); ok('bonus has no time', !/min/.test(h[2]), h);
+   ok('break times', /21:08–21:23/.test(d.querySelector('.brk').textContent), d.querySelector('.brk').textContent);
+   ok('song start times', [...d.querySelectorAll('.row .at')].map(x=>x.textContent).join()==='21:00,21:04,21:23', [...d.querySelectorAll('.row .at')].map(x=>x.textContent));
+   frame.contentWindow.location.hash='g-1'; await sleep(150);
+   ok('left in set', /≈ 8 min left in this set/.test(d.querySelector('.sub').textContent), d.querySelector('.sub').textContent);
+   frame.contentWindow.location.hash='g-3'; await sleep(150);
+   ok('left in set, known', /5 min left in this set/.test(d.querySelector('.sub').textContent)&&!/≈ 5/.test(d.querySelector('.sub').textContent), d.querySelector('.sub').textContent); }],
+ ['D2 length and start time are typed in', async()=>{ const d=await open('#edit-mybar',{'ag-gigs':BAR,'ag-seenWelcome':true});
+   const st=d.getElementById('gigStart'); st.value='20:30'; st.dispatchEvent(new Event('change')); await sleep(100);
+   ok('start saved', JSON.parse(localStorage.getItem('ag-gigs'))[0].start==='20:30');
+   d.querySelector('[data-edit="1"]').click(); await sleep(100);
+   d.getElementById('fDur').value='3:45'; d.getElementById('fSave').click(); await sleep(100);
+   ok('length saved', JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].dur===225, JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0]);
+   frame.contentWindow.location.hash='mybar'; await sleep(150);
+   ok('list shows 20:30', /20:30–20:34/.test(d.querySelector('.gigtime').textContent), d.querySelector('.gigtime').textContent); }],
 ]);
 </script>
