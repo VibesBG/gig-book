@@ -95,6 +95,10 @@ button,input,textarea{font:inherit;color:inherit}
 .itset{font-family:var(--f-display);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .itbrk{color:var(--accent);border-style:dashed}
 .itb{display:flex;gap:4px;flex:none}
+.grip{flex:none;width:40px;min-height:52px;display:grid;place-items:center;font-size:22px;color:var(--muted);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.items.dragging .it{transition:transform .15s}
+.items.dragging .it.drag{transition:none;position:relative;z-index:5;opacity:.92;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+.items.dragging{user-select:none;-webkit-user-select:none}
 .tool:disabled{opacity:.3;cursor:default}
 .fl,.form label{display:grid;gap:4px;color:var(--muted);font-size:14px;font-weight:600}
 .form{display:grid;gap:12px}
@@ -591,7 +595,7 @@ const BG={
  'Screen lock not allowed here':'Не е позволено тук','Screen can turn off':'Екранът може да изгасне','End of song':'Край на песента','Sound isn’t available here':'Звукът не е наличен тук',
  'Stop':'Стоп','Start':'Старт','Tempo · {0}':'Темпо · {0}','No tempo saved yet — tap or set one':'Още няма темпо — почукай или задай','Tap tempo':'Почукай темпо','Count in 4':'Отброй 4',
  'Changes are saved for this song on this device.':'Промените се пазят за тази песен на това устройство.',
- 'Edit gig':'Редакция на участие','Set name':'Име на сет','Break':'Почивка','Break text':'Текст за почивката','Move up':'Нагоре','Move down':'Надолу','Remove':'Премахни','Gig name':'Име на участието',
+ 'Edit gig':'Редакция на участие','Set name':'Име на сет','Break':'Почивка','Break text':'Текст за почивката','Drag to move':'Плъзни, за да преместиш','Remove':'Премахни','Gig name':'Име на участието',
  'No songs yet. Add your first song.':'Още няма песни. Добави първата.','＋ Song':'＋ Песен','＋ Set':'＋ Сет','＋ Break':'＋ Почивка','Save gig to file':'Запази във файл','Delete gig':'Изтрий участието','Done':'Готово',
  'My gig':'Моето участие','Saved':'Запазено','Set {0}':'Сет {0}','Remove “{0}” from this gig?':'Да махна ли „{0}“ от участието?','Delete the gig “{0}” from this device?':'Да изтрия ли участието „{0}“ от това устройство?','Gig deleted':'Участието е изтрито',
  'Edit song':'Редакция на песен','New song':'Нова песен','Title':'Заглавие','Artist':'Изпълнител','BPM':'BPM','Chords':'Акорди',
@@ -646,7 +650,7 @@ function applyStatic(){
   $('scrollBtn').setAttribute('aria-label',tr('Auto-scroll')); $('tempoBtn').setAttribute('aria-label',tr('Tempo'));
 }
 const HELP={en:[
- ['Make a gig','Tap “Make your own gig” (or ＋ New gig). Give it a name, then add songs. Use ＋ Set and ＋ Break to split it into sets, and ↑ ↓ to change the order.'],
+ ['Make a gig','Tap “Make your own gig” (or ＋ New gig). Give it a name, then add songs. Use ＋ Set and ＋ Break to split it into sets, and drag a song by ⠿ to change the order.'],
  ['Type a song','Write the section name on its own line, then the chords, separated by |. Add x2 at the end of a line to repeat it.<pre>Verse\nG | D | Am | C  x2\nChorus\nC | G | D | D</pre>Leave an empty line to continue a section without a new name.'],
  ['Key, capo and chords','Key − / + transposes the whole song. Capo − / + keeps the sound and changes the shapes. Tap any chord to see how to play it.'],
  ['Tempo','Tap ♩ or BPM at the bottom to type the tempo or change it with −/+, tap along with “Tap tempo”, or start the metronome. “Count in 4” clicks four beats and keeps going. ▶ counts in too and clicks along with the song. Tap the dot at the top to stop the click.'],
@@ -658,7 +662,7 @@ const HELP={en:[
  ['Sync and your band','Aa › Sync › Sign in (Google or email) on every phone, tablet and computer you use. Your gigs, lyrics, keys, notes and ✓ marks are then the same everywhere, by themselves. No internet? Keep playing; changes go up when you are back online.\nTo share a gig with the band, open it, tap ↗ Send, then “Send invite link”. They sign in once and always have your latest version. They can only look, unless you mark them “Can edit”.'],
  ['Your data','Not signed in: your gigs, notes and changes are only on this device, so keep a backup file. Signed in: they are also kept in your account, and only you (and the band members of a gig you share) can see them.']
 ],bg:[
- ['Направи участие','Натисни „Направи свое участие“ (или ＋ Ново участие). Дай му име и добави песни. С ＋ Сет и ＋ Почивка го делиш на сетове, а с ↑ ↓ сменяш реда.'],
+ ['Направи участие','Натисни „Направи свое участие“ (или ＋ Ново участие). Дай му име и добави песни. С ＋ Сет и ＋ Почивка го делиш на сетове, а за да смениш реда, плъзни песента за ⠿.'],
  ['Въведи песен','Напиши името на частта на отделен ред, после акордите, разделени с |. Добави x2 в края на реда, за да се повтори.<pre>Куплет\nG | D | Am | C  x2\nПрипев\nC | G | D | D</pre>Празен ред продължава частта без ново име.'],
  ['Тон, капо и акорди','Тон − / + транспонира цялата песен. Капо − / + пази звученето и сменя позициите. Натисни акорд, за да видиш как се хваща.'],
  ['Темпо','Натисни ♩ или BPM долу, за да напишеш темпото или да го смениш с −/+, почукай с „Почукай темпо“ или пусни метронома. „Отброй 4“ брои четири удара и продължава. ▶ също отброява и щрака заедно с песента. Натисни точката горе, за да спреш метронома.'],
@@ -1107,10 +1111,10 @@ function showGigEditor(id){
   const g=gigById(id); if(!g){ location.hash=''; return; }
   editing=id; cur=-1; stopScroll(); $('homeBtn').hidden=false; $('dock').hidden=true; $('title').textContent=tr('Edit gig');
   const items=flattenGig(g);
-  const row=(it,i)=>`<div class="it">${it.k==='set'?`<input class="find itset" data-i="${i}" value="${esc(it.name)}" placeholder="${tr('Set name')}" aria-label="${tr('Set name')}">`
+  const row=(it,i)=>`<div class="it"><span class="grip" data-grip="${i}" title="${tr('Drag to move')}" aria-label="${tr('Drag to move')}">⠿</span>${it.k==='set'?`<input class="find itset" data-i="${i}" value="${esc(it.name)}" placeholder="${tr('Set name')}" aria-label="${tr('Set name')}">`
     :it.k==='break'?`<input class="find itbrk" data-i="${i}" value="${esc(it.text)}" placeholder="${tr('Break')}" aria-label="${tr('Break text')}">`
     :`<button class="ittitle" data-edit="${i}"><b>${esc(it.song.title)}</b><small>${esc([it.song.artist,it.song.key].filter(Boolean).join(' · '))}</small></button>`}
-    <span class="itb"><button class="tool" data-mv="-1" data-i="${i}" aria-label="${tr('Move up')}"${i?'':' disabled'}>↑</button><button class="tool" data-mv="1" data-i="${i}" aria-label="${tr('Move down')}"${i<items.length-1?'':' disabled'}>↓</button><button class="tool" data-del="${i}" aria-label="${tr('Remove')}">✕</button></span></div>`;
+    <span class="itb"><button class="tool" data-del="${i}" aria-label="${tr('Remove')}">✕</button></span></div>`;
   view.innerHTML=`<div class="list gedit">
     <label class="fl">${tr('Gig name')}<input class="find" id="gigName" value="${esc(g.name)}" maxlength="40" autocomplete="off"></label>
     <div class="items">${items.map(row).join('')||`<p class="empty">${tr('No songs yet. Add your first song.')}</p>`}</div>
@@ -1119,7 +1123,29 @@ function showGigEditor(id){
   const put=list=>{ if(commit(GIGS.map(x=>x.id===id?Object.assign({},x,{sets:unflattenGig(list)}):x))) showGigEditor(id); };
   $('gigName').onchange=e=>{ const v=e.target.value.trim()||tr('My gig'); if(commit(GIGS.map(x=>x.id===id?Object.assign({},x,{name:v}):x))){ showGigEditor(id); toast(tr('Saved')); } };
   view.querySelectorAll('.itset,.itbrk').forEach(inp=>inp.onchange=()=>{ const it=items[+inp.dataset.i]; if(it.k==='set') it.name=inp.value.trim(); else it.text=inp.value.trim()||tr('Break'); put(items); });
-  view.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i, j=i+(+b.dataset.mv); if(j<0||j>=items.length) return; [items[i],items[j]]=[items[j],items[i]]; put(items); });
+  // drag a row by its grip (finger or mouse); the page scrolls when you get near the top or bottom
+  const box=view.querySelector('.items');
+  box.querySelectorAll('[data-grip]').forEach(g=>g.onpointerdown=e=>{
+    if(e.button>0) return; e.preventDefault();
+    const from=+g.dataset.grip, rows=[...box.querySelectorAll('.it')], row=rows[from], sy0=window.scrollY;
+    const mids=rows.map(r=>{ const b=r.getBoundingClientRect(); return b.top+sy0+b.height/2; });
+    const h=row.getBoundingClientRect().height+6, y0=e.clientY+sy0;
+    let y=e.clientY, to=from, run=true;
+    try{ g.setPointerCapture(e.pointerId); }catch(_){}
+    box.classList.add('dragging'); row.classList.add('drag');
+    const place=()=>{ const dy=y+window.scrollY-y0, c=mids[from]+dy;
+      row.style.transform=`translateY(${dy}px)`;
+      to=mids.filter((m,j)=>j!==from&&m<c).length;
+      rows.forEach((r,j)=>{ if(j!==from) r.style.transform=j>from&&j<=to?`translateY(${-h}px)`:j<from&&j>=to?`translateY(${h}px)`:''; }); };
+    const tick=()=>{ if(!run) return; const edge=70;
+      if(y<edge) window.scrollBy(0,-Math.ceil((edge-y)/6)); else if(y>innerHeight-edge) window.scrollBy(0,Math.ceil((y-innerHeight+edge)/6));
+      place(); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    g.onpointermove=ev=>{ y=ev.clientY; place(); };
+    g.onpointerup=g.onpointercancel=ev=>{ if(ev.type==='pointerup'){ y=ev.clientY; place(); } run=false; g.onpointermove=g.onpointerup=g.onpointercancel=null;
+      box.classList.remove('dragging'); row.classList.remove('drag'); rows.forEach(r=>r.style.transform='');
+      if(to!==from){ const [it]=items.splice(from,1); items.splice(to,0,it); put(items); } };
+  });
   view.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.del, it=items[i]; if(it.k==='song'&&!confirm(tr('Remove “{0}” from this gig?',it.song.title))) return; items.splice(i,1); put(items); });
   view.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openSongEditor(id,items[+b.dataset.edit].song));
   $('addSong').onclick=()=>openSongEditor(id,null);

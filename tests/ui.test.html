@@ -32,7 +32,9 @@ run([
    ok('state moved', JSON.parse(localStorage.getItem('ag-song:mybar:Tune A 2')||'{}').note==='hi'); ok('old key gone', localStorage.getItem('ag-song:mybar:Tune A')===null); }],
  ['T3 reorder and delete', async()=>{ const two=[{id:'u1',name:'Mine',sets:[{name:'',songs:[{title:'A',key:'C',capo:'',sections:[]},{title:'B',key:'C',capo:'',sections:[]}]}]}];
    const d=await open('#edit-u1',{'ag-gigs':two}); frame.contentWindow.confirm=()=>true;
-   d.querySelector('.it [data-mv="1"]').click(); await sleep(100);
+   { const g=d.querySelector('.it [data-grip="0"]'), r=g.getBoundingClientRect(), W=frame.contentWindow, y=r.top+r.height/2;
+     const pe=(type,yy)=>g.dispatchEvent(new W.PointerEvent(type,{bubbles:true,pointerId:1,button:0,clientX:r.left+5,clientY:yy}));
+     pe('pointerdown',y); await sleep(50); pe('pointermove',y+r.height+12); await sleep(100); pe('pointerup',y+r.height+12); await sleep(100); }
    let t=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs.map(x=>x.title); ok('moved down', t.join()==='B,A', t);
    d.querySelector('.it [data-del]').click(); await sleep(100);
    t=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs.map(x=>x.title); ok('deleted', t.join()==='A', t);
