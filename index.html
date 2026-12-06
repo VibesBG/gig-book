@@ -724,6 +724,7 @@ function pasteSheet(text){
 const $=id=>document.getElementById(id);
 // index.html?demo is the app inside welcome.html: only the example gig, nothing saved, no sign-in or sync
 const DEMO=/[?&]demo\b/.test(location.search);
+if(DEMO){ const b=document.createElement('base'); b.target='_top'; document.head.appendChild(b); }
 const LS=DEMO?(()=>{ const m=new Map(); return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)}; })():localStorage;
 const store={get(k,d){try{const v=LS.getItem('ag-'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
              set(k,v){try{LS.setItem('ag-'+k,JSON.stringify(v));if(k.startsWith('song:'))stateTouched(k);return true}catch(e){return false}},
@@ -892,7 +893,7 @@ const HELP={en:[
  ['Твоите данни','Участията, бележките и промените се пазят само на това устройство. Нищо не се изпраща никъде. Ако изчистиш данните на браузъра, те се трият, затова пази резервен файл.']
 ]};
 function openHelp(){
-  openSheet(tr('Help'),'<div class="help"><p><a href="welcome.html">'+tr('What is Gig Book?')+'</a></p>'+(HELP[prefs.lang]||HELP.en).map(([h,b])=>`<section><h4>${esc(h)}</h4><p>${b.replace(/\n/g,'\n')}</p></section>`).join('')+'</div>');
+  openSheet(tr('Help'),'<div class="help">'+(DEMO?'':'<p><a href="welcome.html">'+tr('What is Gig Book?')+'</a></p>')+(HELP[prefs.lang]||HELP.en).map(([h,b])=>`<section><h4>${esc(h)}</h4><p>${b.replace(/\n/g,'\n')}</p></section>`).join('')+'</div>');
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 
@@ -1020,7 +1021,7 @@ function showList(){
     :GIGS.length?'':`<div class="card" id="emptyCard"><h2>${tr('Make it yours')}</h2><p>${tr('This is an example gig. Make your own gig and type your songs in, or load a gig file someone sent you.')}</p>
     <div class="acts"><button class="tbtn primary" data-act="newgig">${tr('Make your own gig')}</button><button class="tbtn" data-act="loadfile">${tr('Load a file')}</button></div></div>`;
   const acts=GIGS.length?`<div class="acts listacts"><button class="tbtn" data-act="newgig">${tr('＋ New gig')}</button>${LIST.ex?'':(canEdit(LIST.id)?`<button class="tbtn" data-act="editgig">${tr('✎ Edit gig')}</button>`:'')+`<button class="tbtn" data-act="sendgig">${tr('↗ Send')}</button>`+(canEdit(LIST.id)?`<button class="tbtn" data-act="pastesong">${tr('＋ Paste a song')}</button>`:'')+(liveCan(LIST.id)?`<button class="tbtn lead" data-act="lead" aria-pressed="${live.lead===LIST.id}">${tr('📡 Lead')}</button>`:'')}<button class="tbtn" data-act="loadfile">${tr('Load a file')}</button></div>`:'';
-  const unsaved=GIGS.length&&!cloud.user&&store.get('dirty',0)>store.get('saved',0)?`<div class="backup"><span>${tr('Your changes are only on this phone. Save them to a file so you never lose them.')}</span><button class="tbtn primary" id="bkSave">${tr('Save all')}</button></div>`:'';
+  const unsaved=!DEMO&&GIGS.length&&!cloud.user&&store.get('dirty',0)>store.get('saved',0)?`<div class="backup"><span>${tr('Your changes are only on this phone. Save them to a file so you never lose them.')}</span><button class="tbtn primary" id="bkSave">${tr('Save all')}</button></div>`:'';
   view.innerHTML='<div class="list">'+sw+empty+acts+unsaved+find+'<div id="listBody"></div></div>';
   if($('bkSave')) $('bkSave').onclick=()=>saveFile(GIGS,'my-gigs.setlist.json');
   renderListBody();
@@ -1665,6 +1666,7 @@ const canEdit=id=>{ const r=cloud.roles[id]; return !r||r.edit; };
 const myName=()=>((cloud.user&&(cloud.user.displayName||(cloud.user.email||'').split('@')[0]))||prefs.name||'').slice(0,40);
 const secret=()=>{ const a=new Uint8Array(15); crypto.getRandomValues(a); return [...a].map(b=>b.toString(36).padStart(2,'0')).join('').slice(0,24); };
 function cloudLoad(){
+  if(DEMO) return Promise.reject(new Error('demo'));
   if(cloud.ready) return cloud.ready;
   const p=Promise.all(['app','auth','firestore'].map(m=>import(FBU+m+'.js'))).then(([app,auth,fs])=>{
     const a=app.initializeApp(FB); let db;
@@ -1882,6 +1884,7 @@ function openAccount(why){
 }
 // ↗ Send, top part: the live link for your band
 function bandHTML(gigId){
+  if(DEMO) return '';
   if(!cloud.user) return `<p class="hint" style="margin-bottom:6px">${tr('Tip: sign in under Aa → Sync and you can send your band a link instead. They join once and always have your latest version.')}</p>`;
   const r=cloud.roles[gigId]; if(!r) return '';
   const who=u=>esc((r.r.people||{})[u]||tr('Someone'));
@@ -1913,7 +1916,7 @@ function go(i){ location.hash = i<0 ? LIST.id : LIST.id+'-'+(i+1); }
 function route(){
   const code=shareCodeOf(location.hash); if(code){ receiveLink(code); return; }
   const jm=location.hash.match(/^#join=([A-Za-z0-9_]+)\.([A-Za-z0-9]+)$/);
-  if(jm){ history.replaceState(null,'',location.pathname+location.search); route(); joinLink(jm[1],jm[2]); return; }
+  if(jm){ history.replaceState(null,'',location.pathname+location.search); route(); if(!DEMO) joinLink(jm[1],jm[2]); return; }
   closeSheetQuiet(); editing=null;
   const em=location.hash.match(/^#edit-([a-z0-9]+)$/);
   if(em&&gigById(em[1])&&canEdit(em[1])){ useList(em[1]); showGigEditor(em[1]); return; }

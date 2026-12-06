@@ -389,5 +389,16 @@ run([
    ok('starts 21:00', t&&/21:00/.test(t.textContent), t&&t.textContent); }],
  ['D5 links to the welcome page', async()=>{ const d=await open('',{}); ok('in the welcome card', !!d.querySelector('#welcome a[href="welcome.html"]'));
    frame.contentWindow.openHelp(); await sleep(100); ok('in help', !!d.querySelector('.help a[href="welcome.html"]')); }],
+ ['D6 demo links never lead out of the demo', async()=>{ const d=await open('&demo#example',{}); const W=frame.contentWindow;
+   W.openHelp(); await sleep(100); ok('no welcome link in demo help', !d.querySelector('.help a[href="welcome.html"]'));
+   ok('any other link opens outside the frame', d.querySelector('base')&&d.querySelector('base').target==='_top'); }],
+ ['D7 demo ignores band links', async()=>{ const d=await open('&demo#join=abc123.def456',{}); await sleep(300); const W=frame.contentWindow;
+   ok('no cloud', W.eval('cloud.ready')===null, String(W.eval('cloud.ready')));
+   ok('still a demo', /demo/.test(W.location.search));
+   let rejected=false; await W.eval('cloudLoad()').catch(()=>{ rejected=true; }); ok('cloudLoad refuses in demo', rejected&&W.eval('cloud.ready')===null); }],
+ ['D8 demo shows no backup banner or sync tip', async()=>{ const d=await open('&demo#example',{}); const W=frame.contentWindow;
+   d.querySelector('[data-act="newgig"]').click(); await sleep(200); W.location.hash=W.eval('GIGS[0].id'); await sleep(200);
+   ok('no backup banner', !d.querySelector('.backup'));
+   W.openSend(W.eval('GIGS[0].id')); await sleep(150); ok('no sync tip', !/Aa → Sync/.test(d.getElementById('sheetHost').textContent)); }],
 ]);
 </script>

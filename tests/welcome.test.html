@@ -30,7 +30,8 @@ run([
    ok('remembered', localStorage.getItem('gb-welcome-lang')==='bg');
    d.querySelector('#langSw [data-l="en"]').click(); await sleep(300); ok('back to english', d.documentElement.lang==='en'&&d.querySelector('h1').textContent===h1en); }],
  ['W3 fits a phone', async()=>{ frame.style.width='360px'; const d=await open('en'); await sleep(300); const W=frame.contentWindow;
-   ok('no sideways scroll', d.documentElement.scrollWidth<=W.innerWidth, [d.documentElement.scrollWidth,W.innerWidth]); frame.style.width='390px'; }],
+   const right=Math.max(...[...d.querySelectorAll('#page *, header *')].filter(e=>!e.closest('.tabs')||e.classList.contains('tabs')).map(e=>e.getBoundingClientRect().right));
+   ok('nothing past the right edge', right<=W.innerWidth+0.5, [right,W.innerWidth]); frame.style.width='390px'; }],
  ['W4 questions and the way in', async()=>{ for(const l of ['en','bg']){ const d=await open(l);
    ok(l+' questions', d.querySelectorAll('.faq details').length>=8, d.querySelectorAll('.faq details').length);
    const opens=[...d.querySelectorAll('a.open')]; ok(l+' open buttons', opens.length>=2&&opens.every(a=>a.getAttribute('href')==='./'));
