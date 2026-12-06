@@ -412,9 +412,15 @@ function sheetSets(items){
   return sets;
 }
 // One pasted song (Ultimate Guitar style, chords over words, [Verse] labels, or ChordPro) -> {title, artist, capo, sections, lyrics, key}
+const UG_JUNK=/^(difficulty|tuning|author|last update|strumming|tonality|transpose|autoscroll|font|print|report|rating|views?|added to|created|contributors?|ultimate[- ]guitar)\b|^\d[\d.,]*\s*[kKmM]?\s*(views|ratings?)$|^chords$|^(x\s*)?\d+(\.\d+)?\s*\/\s*5$|^capo\b\D*$/i;
 function pasteSheet(text){
   const out={title:'',artist:'',capo:''}, lines=[];
-  String(text||'').replace(/\r/g,'').split('\n').forEach(raw=>{
+  // the site's own markup ([ch]G[/ch], [tab]) if the text came from its source
+  text=String(text||'').replace(/\r/g,'').replace(/\[ch\]([^\[]*)\[\/ch\]/gi,'$1').replace(/\[\/?tab\]/gi,'');
+  text.split('\n').forEach(raw=>{
+    const head=raw.trim().match(/^(.+?)\s+(?:chords|tabs?|ukulele(?: chords)?|bass(?: tabs?)?|official|акорди)\s+(?:by|от)\s+(.+?)(?:\s*[|@–-]\s*ultimate[- ]guitar.*)?$/i);
+    if(head&&!out.title){ out.title=head[1].trim(); out.artist=out.artist||head[2].trim(); return; }
+    if(UG_JUNK.test(raw.trim())&&!sheetLabel(raw.trim())) return;
     const d=raw.trim().match(/^\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}$/i);
     if(d){ const k=d[1].toLowerCase(), v=(d[2]||'').trim();
       if(k==='title'||k==='t') out.title=v; else if(k==='artist'||k==='subtitle'||k==='st') out.artist=out.artist||v; else if(k==='capo') out.capo=(v.match(/\d/)||[''])[0];

@@ -349,5 +349,27 @@ run([
    ok('length saved', JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].dur===225, JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0]);
    frame.contentWindow.location.hash='mybar'; await sleep(150);
    ok('list shows 20:30', /20:30–20:34/.test(d.querySelector('.gigtime').textContent), d.querySelector('.gigtime').textContent); }],
+ ['U1 paste a song from the gig page', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true});
+   d.querySelector('[data-act="pastesong"]').click(); await sleep(100);
+   ok('paste box open', d.getElementById('fPasteBox')&&!d.getElementById('fPasteBox').hidden);
+   d.getElementById('fPaste').value='New Tune Chords by Somebody\nKey: Am\n[Verse]\nAm   G\nhello'; d.getElementById('fSplit').click(); await sleep(50);
+   ok('filled', d.getElementById('fTitle').value==='New Tune'&&d.getElementById('fArtist').value==='Somebody'&&d.getElementById('fKey').value==='Am', [d.getElementById('fTitle').value,d.getElementById('fArtist').value]);
+   d.getElementById('fSave').click(); await sleep(100);
+   ok('saved in the gig', JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs.some(x=>x.title==='New Tune'&&x.lyrics==='[Verse]\nhello')); }],
+ ['U2 Android share: text becomes a song', async()=>{ const d=await open('&text='+encodeURIComponent('Shared Tune Chords by Band\n[Chorus]\nC G\nla la')+'#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true}); await sleep(200);
+   ok('editor with the song', d.getElementById('fTitle')&&d.getElementById('fTitle').value==='Shared Tune', d.getElementById('fTitle')&&d.getElementById('fTitle').value);
+   ok('address cleaned', !/text=/.test(frame.contentWindow.location.search)); }],
+ ['U3 Android share: only a link', async()=>{ const d=await open('&url='+encodeURIComponent('https://tabs.example/song')+'#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true}); await sleep(200);
+   ok('explains', /Only the link came through/.test(d.getElementById('sheetHost').textContent)); }],
+ ['K1 pedal', async()=>{ const three=[{id:'p',name:'Pedal',sets:[{name:'',songs:['A','B','C'].map(t=>({title:t,key:'C',capo:'',sections:[]}))}]}];
+   const d=await open('#p',{'ag-gigs':three,'ag-seenWelcome':true}); const W=frame.contentWindow, key=k=>d.dispatchEvent(new W.KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));
+   key('PageDown'); await sleep(150); ok('from the list it opens a song', W.location.hash==='#p-1', W.location.hash);
+   key('PageDown'); await sleep(150); ok('short song: next song', W.location.hash==='#p-2', W.location.hash);
+   key('ArrowLeft'); await sleep(150); ok('left = previous', W.location.hash==='#p-1', W.location.hash);
+   key('MediaTrackNext'); await sleep(150); ok('media key = next', W.location.hash==='#p-2', W.location.hash);
+   W.openOptions(); await sleep(100); key('PageDown'); await sleep(50);
+   ok('test box', /Forward \(PageDown\)/.test(d.getElementById('pedalTest').textContent), d.getElementById('pedalTest').textContent);
+   ok('no song change while testing', W.location.hash==='#p-2');
+   d.querySelector('#optPedal [data-v="song"]').click(); ok('mode saved', JSON.parse(localStorage.getItem('ag-prefs')).pedal==='song'); }],
 ]);
 </script>

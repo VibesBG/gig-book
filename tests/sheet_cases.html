@@ -57,5 +57,12 @@ t('label + a note with arrows and a repeat', ()=>ch('[Chorus] jazzy chords G->A 
 t('label + the order of parts', ()=>[ch('[Pre-Chorus] [Chorus] [La La La] [Chorus]').length,ly('[Pre-Chorus] [Chorus] [La La La] [Chorus]')], [1,'']);
 t('label + sung words stay words', ()=>[ch('[Bridge] The damage is done, so I guess I will be leaving'),ly('[Bridge] The damage is done, so I guess I will be leaving')], [[],'[Bridge]\nThe damage is done, so I guess I will be leaving']);
 t('label + a short note', ()=>[ch('[Verse 2] Rap\nwords'),ly('[Verse 2] Rap\nwords')], [['Verse 2: (Rap)'],'[Verse 2]\nwords']);
+// ---- copied from Ultimate Guitar
+const UG='Wonder Road Chords by The Lanterns\n\nDifficulty: novice\nTuning: E A D G B E\nKey: G\nCapo: no capo\nAuthor someone [a] 12\n\n[Intro]\nG D Em C\n\n[Verse 1]\nG          D\nWalking down the road\nEm         C\nlooking for a home\n\n[Chorus]\nC     G\nOh oh\n\nLast update: Jan 1, 2026\n4.8/5\n12,345 views';
+t('UG page copy', ()=>{ const p=P(UG); return [p.title,p.artist,p.key,p.capo,p.sections.map(s=>s.l),p.lyrics]; },
+  ['Wonder Road','The Lanterns','G','',['Intro','Verse 1','Chorus'],'[Verse 1]\nWalking down the road\nlooking for a home\n\n[Chorus]\nOh oh']);
+t('UG source markup', ()=>{ const p=P('[Verse]\n[tab][ch]G[/ch]        [ch]D[/ch]\nHello there[/tab]'); return [ch('[Verse]\n[tab][ch]G[/ch]        [ch]D[/ch]\nHello there[/tab]'),p.lyrics]; }, [['Verse: G D'],'[Verse]\nHello there']);
+t('UG title with site name', ()=>{ const p=P('Wonder Road Chords by The Lanterns | Ultimate-Guitar.com\nG D\nla'); return [p.title,p.artist]; }, ['Wonder Road','The Lanterns']);
+t('UG capo with a number', ()=>P('Capo: 3rd fret\nG D\nla').capo, '3');
 document.body.textContent=R.join('\n'); fetch('/result',{method:'POST',body:R.join('\n')}).catch(()=>{});
 </script>
