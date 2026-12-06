@@ -2,6 +2,7 @@
  {
   "id": "example",
   "name": "Example gig",
+  "start": "21:00",
   "sets": [
    {
     "name": "Set 1",
@@ -43,7 +44,8 @@
          "│ G │ D │ C │ C │  /SLOW DOWN/"
         ]
        }
-      ]
+      ],
+      "dur": 300
      },
      {
       "break": "Break 15 min"
@@ -98,7 +100,8 @@
          "│ F C/E │ Dm7 C │  /LAST TIME SLOW/"
         ]
        }
-      ]
+      ],
+      "dur": 245
      },
      {
       "title": "Amazing Grace",
@@ -122,7 +125,8 @@
         ]
        }
       ],
-      "lyrics": "Verse 1\nAmazing grace! How sweet the sound\nThat saved a wretch like me!\nI once was lost, but now am found;\nWas blind, but now I see.\n\nVerse 2\n'Twas grace that taught my heart to fear,\nAnd grace my fears relieved;\nHow precious did that grace appear\nThe hour I first believed.\n\nVerse 3\nThrough many dangers, toils and snares,\nI have already come;\n'Tis grace hath brought me safe thus far,\nAnd grace will lead me home."
+      "lyrics": "Verse 1\nAmazing grace! How sweet the sound\nThat saved a wretch like me!\nI once was lost, but now am found;\nWas blind, but now I see.\n\nVerse 2\n'Twas grace that taught my heart to fear,\nAnd grace my fears relieved;\nHow precious did that grace appear\nThe hour I first believed.\n\nVerse 3\nThrough many dangers, toils and snares,\nI have already come;\n'Tis grace hath brought me safe thus far,\nAnd grace will lead me home.",
+      "dur": 240
      }
     ]
    }

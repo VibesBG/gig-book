@@ -371,5 +371,23 @@ run([
    ok('test box', /Forward \(PageDown\)/.test(d.getElementById('pedalTest').textContent), d.getElementById('pedalTest').textContent);
    ok('no song change while testing', W.location.hash==='#p-2');
    d.querySelector('#optPedal [data-v="song"]').click(); ok('mode saved', JSON.parse(localStorage.getItem('ag-prefs')).pedal==='song'); }],
+ ['D1 demo keeps real storage untouched', async()=>{ const d=await open('&demo#example-1',{'ag-gigs':BAR,'ag-prefs':{lang:'en',speed:7},'ag-seenWelcome':true});
+   const snap=()=>JSON.stringify(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])), before=snap(), W=frame.contentWindow;
+   d.querySelector('[data-act="key+"]').click(); await sleep(50);
+   W.openOptions(); await sleep(100); d.querySelector('#optView [data-v="lyrics"]').click(); await sleep(100); W.closeSheetQuiet&&W.closeSheetQuiet();
+   W.location.hash='example'; await sleep(150);
+   ok('only the example gig', !d.querySelector('.sw[data-gig="mybar"]')&&!!d.querySelector('.sw[data-gig="example"]'));
+   const ng=d.querySelector('[data-act="newgig"]'); if(ng){ ng.click(); await sleep(200); }
+   ok('real storage unchanged', snap()===before); }],
+ ['D2 demo never signs in or leads', async()=>{ const d=await open('&demo#example',{'ag-cloud':true}); const W=frame.contentWindow;
+   ok('no welcome card', !d.getElementById('welcome'));
+   ok('no cloud start', W.eval('cloud.ready')===null);
+   W.openOptions(); await sleep(100); ok('no sync option', !d.getElementById('oSync'));
+   W.location.hash='example-1'; await sleep(150); ok('no lead button', !d.querySelector('[data-act="lead"]')); }],
+ ['D3 demo language', async()=>{ const d=await open('&demo&lang=bg#example',{}); ok('bulgarian', d.documentElement.lang==='bg', d.documentElement.lang); }],
+ ['D4 example gig has times', async()=>{ const d=await open('',{'ag-seenWelcome':true}); const t=d.querySelector('.gigtime');
+   ok('starts 21:00', t&&/21:00/.test(t.textContent), t&&t.textContent); }],
+ ['D5 links to the welcome page', async()=>{ const d=await open('',{}); ok('in the welcome card', !!d.querySelector('#welcome a[href="welcome.html"]'));
+   frame.contentWindow.openHelp(); await sleep(100); ok('in help', !!d.querySelector('.help a[href="welcome.html"]')); }],
 ]);
 </script>
