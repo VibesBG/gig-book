@@ -408,6 +408,12 @@ run([
    ok('no ✓ on the row', !d.querySelector('.row.played')&&d.querySelector('.row .n').textContent==='1', d.querySelector('.row .n').textContent);
    ok('no clear button', !d.getElementById('clearPlayed'));
    W.location.hash='mybar-1'; await sleep(150); ok('no played button in the song', !d.querySelector('[data-act="played"]')); }],
+ ['C1 settings say where the account is', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true,'ag-prefs':{lang:'bg'}}); frame.contentWindow.openOptions(); await sleep(100);
+   const row=d.getElementById('oSync').closest('.opt'); ok('profile in the name', /Профил и синхронизация/.test(row.textContent), row.textContent); }],
+ ['C2 Lyrics on a song without lyrics says so', async()=>{ const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true}); const W=frame.contentWindow;
+   d.querySelector('[data-act="view"][data-v="lyrics"]').click(); await sleep(100);
+   ok('toast', /no lyrics yet/i.test(d.getElementById('toast').textContent)&&d.getElementById('toast').classList.contains('on'), d.getElementById('toast').textContent);
+   ok('still chords', !d.querySelector('.lyrics')&&JSON.parse(localStorage.getItem('ag-prefs')||'{}').view!=='lyrics'); }],
  ['D10 not in the demo', async()=>{ const d=await open('&demo#example',{}); const W=frame.contentWindow;
    ok('no list link', !d.querySelector('.about')); W.openOptions(); await sleep(100); ok('no settings row', !d.querySelector('.opts a[href="welcome.html"]')); }],
 ]);
