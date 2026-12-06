@@ -1,0 +1,61 @@
+<!doctype html><meta charset="utf-8"><script src="../src/core.js"></script><body><script>
+// Many ways people write chord sheets. Each case: input -> what we expect. Prints what passes and fails.
+const R=[]; const t=(name,fn,want)=>{ let got; try{ got=fn(); }catch(e){ got='ERR '+e.message; } const ok=JSON.stringify(got)===JSON.stringify(want); R.push((ok?'ok   ':'FAIL ')+name+(ok?'':'\n      got  '+JSON.stringify(got)+'\n      want '+JSON.stringify(want))); };
+const P=x=>pasteSheet(x), ch=x=>P(x).sections.map(s=>(s.l?s.l+': ':'')+s.c.map(l=>tokens(l).map(k=>k.k==='ch'?k.v:k.k==='rep'?k.v:'('+k.v+')').join(' ')).join(' / ')), ly=x=>P(x).lyrics;
+t('chords no bars', ()=>ch('Verse\nG B C Dm\nhello'), ['Verse: G B C Dm']);
+t('chords with bars', ()=>ch('Verse\nG D | Am | C'), ['Verse: G D Am C']);
+t('chords with dashes', ()=>ch('Verse\nG - D - Em - C\nwords'), ['Verse: G D Em C']);
+t('chords with commas', ()=>ch('Chorus:\nG, D, Em, C'), ['Chorus: G D Em C']);
+t('repeat x2 at end', ()=>ch('Verse\nG D Em C x2'), ['Verse: G D Em C ×2']);
+t('repeat 2x at end', ()=>ch('Verse\nG D Em C 2x'), ['Verse: G D Em C ×2']);
+t('repeat (2x)', ()=>ch('Verse\nG D Em C (2x)'), ['Verse: G D Em C ×2']);
+t('repeat cyrillic х2', ()=>ch('Куплет\nG D Em C х2'), ['Куплет: G D Em C ×2']);
+t('repeat *4', ()=>ch('Intro\nAm F C G *4'), ['Intro: Am F C G ×4']);
+t('label + chords, colon', ()=>ch('Intro: G D Em C'), ['Intro: G D Em C']);
+t('label + chords, no colon', ()=>ch('Intro G D Em C'), ['Intro: G D Em C']);
+t('label in parens', ()=>[ch('(Chorus)\nC G\nla la'),ly('(Chorus)\nC G\nla la')], [['Chorus: C G'],'[Chorus]\nla la']);
+t('uppercase labels', ()=>ch('VERSE 1:\nAm G\nwords\nCHORUS\nF C'), ['VERSE 1: Am G','CHORUS: F C']);
+t('bulgarian labels', ()=>ch('Куплет 1:\nAm G\nдуми\nПрипев x2\nF C\nСоло\nE'), ['Куплет 1: Am G','Припев x2: F C','Соло: E']);
+t('chords over words (spaces)', ()=>[ch('[Verse 1]\nG          D\nI walked along\n   Em        C\nthe river side'),ly('[Verse 1]\nG          D\nI walked along\n   Em        C\nthe river side')], [['Verse 1: G D / Em C'],'[Verse 1]\nI walked along\nthe river side']);
+t('complex chords', ()=>ch('Verse\nCmaj7 A7sus4 F#m7b5 Bbadd9 Gdim7 E5 C/G Dm(maj7) A7(b9) Esus C+ Fm6'), ['Verse: Cmaj7 A7sus4 F#m7b5 Bbadd9 Gdim7 E5 C/G Dm(maj7) A7(b9) Esus C+ Fm6']);
+t('German H = B', ()=>ch('Verse\nE H C#m A\nHm7 G'), ['Verse: E B C#m A / Bm7 G']);
+t('German B = Bb when H is used', ()=>ch('Verse\nF B C\nH7 E'), ['Verse: F Bb C / B7 E']);
+t('B stays B without H', ()=>ch('Verse\nE B C#m A'), ['Verse: E B C#m A']);
+t('cyrillic look-alike letters', ()=>ch('Куплет\nАm С Е7 Ам'), ['Куплет: Am C E7 Am']);
+t('bracketed chords [G] [D]', ()=>ch('Verse\n[G] [D] [Em] [C]'), ['Verse: G D Em C']);
+t('N.C.', ()=>ch('Verse\nN.C. G D'), ['Verse: (N.C.) G D']);
+t('chords + a note after', ()=>ch('Intro\nG D Em C (slow, just guitar)'), ['Intro: G D Em C ((slow, just guitar))']);
+t('lyric starting with A is words', ()=>[ch('Verse\nG D\nA man walked in\nAm I wrong'),ly('Verse\nG D\nA man walked in\nAm I wrong')], [['Verse: G D'],'[Verse]\nA man walked in\nAm I wrong']);
+t('tab lines skipped', ()=>[ch('Riff\ne|-----0-----|\nB|---1---1---|\nG D'),ly('Riff\ne|-----0-----|\nB|---1---1---|\nG D')], [['Riff: G D'],'']);
+t('ultimate guitar header', ()=>{ const p=P('Tuning: E A D G B E\nKey: Am\nCapo: 2nd fret\n\n[Intro]\nAm G F\n\n[Verse 1]\nAm          G\nWords here'); return [p.key,p.capo,p.sections.length,p.lyrics]; }, ['Am','2',2,'[Verse 1]\nWords here']);
+t('chordpro inline', ()=>{ const p=P('{t:Song}\n{st:Band}\n[G]Hello [D/F#]there [Em]friend'); return [p.title,p.artist,ch('[G]Hello [D/F#]there [Em]friend'),p.lyrics]; }, ['Song','Band',['G D/F# Em'],'Hello there friend']);
+t('no labels at all', ()=>[ch('G D\nfirst line\nEm C\nsecond line'),ly('G D\nfirst line\nEm C\nsecond line')], [['G D / Em C'],'first line\nsecond line']);
+t('blank lines split parts without labels', ()=>ch('G D\nline\n\nC F\nline two'), ['G D','C F']);
+t('only words', ()=>[P('just\nsome words\n\nmore').sections.length,ly('just\nsome words\n\nmore')], [0,'just\nsome words\n\nmore']);
+t('key guess skips notes', ()=>P('Intro\n(riff) G D').key, 'G');
+// PDF-like input: lines with sizes
+const L=(t,size)=>({t,size});
+t('pdf: titles only a bit bigger', ()=>sheetItems([{lines:[L('Song One',14),L('Verse',11),L('G D',11),L('words',11),L('Song Two',14),L('Chorus',11),L('C F',11)]}]).map(x=>x.title), ['Song One','Song Two']);
+t('pdf: all text the same size, one song a page', ()=>sheetItems([{page:1,lines:[L('Song One',11),L('G D',11),L('words',11)]},{page:2,lines:[L('Song Two',11),L('C F',11),L('more words',11)]}]).map(x=>x.title+'/'+x.lines.length), ['Song One/2','Song Two/2']);
+t('pdf: song goes on to the next page', ()=>sheetItems([{page:1,lines:[L('Long Song',20),L('Verse',11),L('G D',11),L('words',11)]},{page:2,lines:[L('Chorus',11),L('C F',11),L('more',11)]}]).map(x=>x.title+'/'+x.lines.length), ['Long Song/6']);
+// ---- round 2
+t('unicode sharps and flats', ()=>ch('Verse\nF♯m B♭ E♭maj7'), ['Verse: F#m Bb Ebmaj7']);
+t('repeat signs |: :|', ()=>ch('Verse\n|: G D :|'), ['Verse: G D']);
+t('strum slashes and dots', ()=>ch('Verse\nG / / / D / / /\nC . . . G . . .'), ['Verse: G D / C G']);
+t('pre chorus with a space', ()=>ch('Pre Chorus\nC D'), ['Pre Chorus: C D']);
+t('bulgarian vowels in lyrics stay words', ()=>[ch('Куплет\nAm G\nА сега какво\nЕ, и какво'),ly('Куплет\nAm G\nА сега какво\nЕ, и какво')], [['Куплет: Am G'],'[Куплет]\nА сега какво\nЕ, и какво']);
+t('a line of only "A"', ()=>ly('[Verse]\nG D\nOh A\nyes'), '[Verse]\nOh A\nyes');
+t('label with lyrics on the same line', ()=>[ch('Chorus: Oh baby baby\nG D'),ly('Chorus: Oh baby baby\nG D')], [['Chorus: G D'],'[Chorus]\nOh baby baby']);
+t('tempo and key lines', ()=>{ const p=P('Key: F#m\nBPM: 96\nVerse\nA E'); return [p.key,p.bpm]; }, ['F#m',96]);
+const S2=(cols)=>sheetItems(cols).map(x=>x.break!==undefined?'BREAK':(s=>[s.title,s.artist||'',s.lyrics||''].join('|'))(sheetSong(x)));
+t('pdf: "Title - Artist" on one line', ()=>S2([{page:1,lines:[L('Wonder Road - The Band',20),L('Verse',11),L('G D',11),L('words',11)]}]), ['Wonder Road|The Band|[Verse]\nwords']);
+t('pdf: numbered titles', ()=>S2([{page:1,lines:[L('1. First',20),L('G',11),L('a',11),L('12) Second',20),L('C',11),L('b',11)]}]).map(x=>x.split('|')[0]), ['First','Second']);
+t('pdf: page numbers and running footer dropped', ()=>S2([1,2,3,4].map(p=>({page:p,lines:[L('Song '+p,20),L('G D',11),L('words '+p,11),L('Duo Songbook 2026',9),L(String(p),9)]}))).map(x=>x.split('|')[2]), ['words 1','words 2','words 3','words 4']);
+t('pdf: 2002 is a title, not a page number', ()=>S2([{page:1,lines:[L('2002',20),L('Anne-Marie',14),L('Verse',11),L('C G',11),L('words',11)]}]).map(x=>x.split('|').slice(0,2).join('|')), ['2002|Anne-Marie']);
+// ---- round 3 (found in real songbooks)
+t('label + a note with arrows and a repeat', ()=>ch('[Chorus] jazzy chords G->A C->D /x4/'), ['Chorus: (jazzy chords) G→A C→D ×4']);
+t('label + the order of parts', ()=>[ch('[Pre-Chorus] [Chorus] [La La La] [Chorus]').length,ly('[Pre-Chorus] [Chorus] [La La La] [Chorus]')], [1,'']);
+t('label + sung words stay words', ()=>[ch('[Bridge] The damage is done, so I guess I will be leaving'),ly('[Bridge] The damage is done, so I guess I will be leaving')], [[],'[Bridge]\nThe damage is done, so I guess I will be leaving']);
+t('label + a short note', ()=>[ch('[Verse 2] Rap\nwords'),ly('[Verse 2] Rap\nwords')], [['Verse 2: (Rap)'],'[Verse 2]\nwords']);
+document.body.textContent=R.join('\n'); fetch('/result',{method:'POST',body:R.join('\n')}).catch(()=>{});
+</script>

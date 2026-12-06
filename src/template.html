@@ -376,7 +376,7 @@ const BG={
  'Leave gig':'Напусни участието','Delete “{0}” everywhere? It goes from all your devices and from your band’s.':'Да изтрия ли „{0}“ навсякъде? Изчезва от всичките ти устройства и от тези на групата.',
  'Leave “{0}”? It goes from all your devices.':'Да напусна ли „{0}“? Изчезва от всичките ти устройства.',
  'Chords from {0}':'Акорди от {0}','Reading the PDF…':'Чета PDF файла…','Couldn’t read that PDF':'Не успях да прочета този PDF',
- 'Open a PDF once with internet, then it works offline too':'Отвори PDF веднъж с интернет, после работи и без него','No songs found in that PDF':'Не намерих песни в този PDF',
+ 'Open a PDF once with internet, then it works offline too':'Отвори PDF веднъж с интернет, после работи и без него','No songs found in that PDF':'Не намерих песни в този PDF','This PDF is only pictures of pages (a scan), so there is no text to read':'Този PDF е само снимки на страници (сканиран), затова няма текст за четене',
  'Found {0} songs':'Намерих {0} песни','Found 1 song':'Намерих 1 песен','{0} with chords, {1} with lyrics. Check them after adding: titles and keys are read from the file.':'{0} с акорди, {1} с текст. Прегледай ги след добавянето: заглавията и тоналностите са прочетени от файла.',
  'Put them in':'Сложи ги в','A new gig':'Ново участие','Songs':'Песни','lyrics only':'само текст','no lyrics':'без текст','Add songs':'Добави песните','Tick at least one song':'Отметни поне една песен',
  'Added {0} songs':'Добавени песни: {0}','Added {0} songs ({1} were already there)':'Добавени песни: {0} ({1} вече ги имаше)','Added':'Добавени','New song':'Нова песен',
@@ -1063,6 +1063,7 @@ async function pdfColumns(buf){
 async function importPdf(buf,name){
   toast(tr('Reading the PDF…'));
   let cols; try{ cols=await pdfColumns(buf); }catch(e){ console.warn(e); toast(navigator.onLine?tr('Couldn’t read that PDF'):tr('Open a PDF once with internet, then it works offline too')); return; }
+  if(!cols.length){ toast(tr('This PDF is only pictures of pages (a scan), so there is no text to read')); return; }
   const items=sheetItems(cols);
   if(!items.some(x=>x.title)){ toast(tr('No songs found in that PDF')); return; }
   offerSheet(items,name);
