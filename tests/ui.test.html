@@ -428,6 +428,12 @@ run([
    W.location.hash='g7-25'; await sleep(200); W.location.hash='g7'; await sleep(250);
    ok('back from a song: that song is in view', W.scrollY>0, W.scrollY);
    ok('back from a song: tab still visible', inView()); }],
+ ['S2 the gig bar slides only sideways', async()=>{
+   const many=['Astor Garden','Mirela Ship','Rayna band','Memento','Wedding'].map((n,gi)=>({id:'g'+gi,name:n,sets:[{name:'',songs:[{title:n,key:'C',sections:[]}]}]}));
+   const d=await open('#g0',{'ag-gigs':many,'ag-seenWelcome':true}); const bar=d.querySelector('.switch');
+   ok('no vertical room to scroll', bar.scrollHeight<=bar.clientHeight, [bar.scrollHeight,bar.clientHeight]);
+   ok('vertical scrolling off', getComputedStyle(bar).overflowY==='hidden', getComputedStyle(bar).overflowY);
+   bar.scrollTop=20; ok('stays put vertically', bar.scrollTop===0, bar.scrollTop); }],
  ['D10 not in the demo', async()=>{ const d=await open('&demo#example',{}); const W=frame.contentWindow;
    ok('no list link', !d.querySelector('.about')); W.openOptions(); await sleep(100); ok('no settings row', !d.querySelector('.opts a[href="welcome.html"]')); }],
 ]);

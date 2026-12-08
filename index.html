@@ -267,13 +267,13 @@ body{font-size:16px;letter-spacing:.005em}
 
 /* list */
 .list{gap:16px;padding-top:12px}
-.switch{display:flex;gap:4px;padding:0;border:0;border-radius:0;background:none;border-bottom:1px solid var(--line)}
+.switch{display:flex;gap:4px;padding:0;border:0;border-radius:0;background:none;border-bottom:1px solid var(--line);overflow-y:hidden;overscroll-behavior-x:contain}
 .sw{flex:none;min-height:0;align-items:flex-start;padding:8px 14px 10px;border-radius:0;position:relative;color:var(--muted)}
 .sw b{font-size:22px;text-transform:none;letter-spacing:0;font-weight:800;white-space:nowrap}
 .sw small{font-size:12px}
 .sw[aria-selected="true"]{background:none;color:var(--fg)}
 .sw[aria-selected="true"] small{color:var(--muted);opacity:1}
-.sw[aria-selected="true"]::after{content:"";position:absolute;left:14px;right:14px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
+.sw[aria-selected="true"]::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
 .listacts{gap:6px}
 .listacts .tbtn{height:38px;padding:0 12px;border-radius:999px;font-size:14px;border-color:transparent;background:var(--chip);flex:none}
 .find{height:46px;border-color:transparent;background:var(--chip)}
