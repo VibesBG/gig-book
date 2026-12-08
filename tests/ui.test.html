@@ -433,7 +433,10 @@ run([
    const d=await open('#g0',{'ag-gigs':many,'ag-seenWelcome':true}); const bar=d.querySelector('.switch');
    ok('no vertical room to scroll', bar.scrollHeight<=bar.clientHeight, [bar.scrollHeight,bar.clientHeight]);
    ok('vertical scrolling off', getComputedStyle(bar).overflowY==='hidden', getComputedStyle(bar).overflowY);
-   bar.scrollTop=20; ok('stays put vertically', bar.scrollTop===0, bar.scrollTop); }],
+   bar.scrollTop=20; ok('stays put vertically', bar.scrollTop===0, bar.scrollTop);
+   const cs=getComputedStyle(bar); ok('a finger on the bar only moves it sideways', cs.touchAction==='pan-x', cs.touchAction);
+   ok('no rubber band up or down', cs.overscrollBehaviorY==='none', cs.overscrollBehaviorY);
+   ok('tabs too', getComputedStyle(d.querySelector('.sw')).touchAction==='pan-x'); }],
  ['D10 not in the demo', async()=>{ const d=await open('&demo#example',{}); const W=frame.contentWindow;
    ok('no list link', !d.querySelector('.about')); W.openOptions(); await sleep(100); ok('no settings row', !d.querySelector('.opts a[href="welcome.html"]')); }],
 ]);

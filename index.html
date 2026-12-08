@@ -267,7 +267,8 @@ body{font-size:16px;letter-spacing:.005em}
 
 /* list */
 .list{gap:16px;padding-top:12px}
-.switch{display:flex;gap:4px;padding:0;border:0;border-radius:0;background:none;border-bottom:1px solid var(--line);overflow-y:hidden;overscroll-behavior-x:contain}
+.switch{display:flex;gap:4px;padding:0;border:0;border-radius:0;background:none;border-bottom:1px solid var(--line);overflow-y:hidden;overscroll-behavior:contain none;touch-action:pan-x}
+.switch .sw{touch-action:pan-x}
 .sw{flex:none;min-height:0;align-items:flex-start;padding:8px 14px 10px;border-radius:0;position:relative;color:var(--muted)}
 .sw b{font-size:22px;text-transform:none;letter-spacing:0;font-weight:800;white-space:nowrap}
 .sw small{font-size:12px}
