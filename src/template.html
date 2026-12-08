@@ -1,14 +1,15 @@
 <title>Gig Book</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Extra+Condensed:wght@700;800&family=Fira+Sans+Condensed:wght@600;700;800&family=Fira+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
 /* Layout: one song per screen, sticky title bar, song toolbar (key / capo / tempo / chords), chord bars as wrapping chips, thumb-reach dock (prev · scroll · next). Dark "stage" first, light "daylight" for outdoor gigs. */
 :root{
-  --bg:#0f1217; --panel:#171b22; --chip:#1f2530; --line:#2b3240;
-  --fg:#eef1f5; --muted:#8d97a7; --accent:#ffb547; --accent-ink:#1a1206; --accent-soft:rgba(255,181,71,.14);
+  --bg:#0e1015; --panel:#161920; --chip:#20242d; --line:#272b35;
+  --fg:#f2f1ee; --muted:#8e94a0; --accent:#ffb547; --accent-ink:#1a1206; --accent-soft:rgba(255,181,71,.14);
   --ok:#5fd39a; --shade:rgba(5,7,10,.6);
-  --f-display:'Big Shoulders Display','Arial Narrow',Impact,sans-serif;
-  --f-body:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-display:'Fira Sans Extra Condensed','Arial Narrow',sans-serif;
+  --f-cond:'Fira Sans Condensed','Fira Sans','Arial Narrow',sans-serif;
+  --f-body:'Fira Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
   --f-chord:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
   --scale:1;
   color-scheme:dark;
@@ -246,6 +247,111 @@ input.bigbpm{display:block;width:100%;max-width:220px;margin:6px auto 2px;backgr
   background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center;width:max-content}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---- Stage v2: Fira Sans (has Cyrillic), sentence case titles, chords first ---- */
+body{font-size:16px;letter-spacing:.005em}
+.bar{gap:10px;padding-block:8px}
+.bar h1{font-size:clamp(26px,6.7vw,40px);text-transform:none;letter-spacing:0;font-weight:800;line-height:1.05}
+.bar .num{font-variant-numeric:tabular-nums;margin-right:.28em}
+.tool{border-radius:12px;border-color:transparent;background:var(--chip);font-size:16px}
+
+/* list */
+.list{gap:16px;padding-top:12px}
+.switch{display:flex;gap:4px;padding:0;border:0;border-radius:0;background:none;border-bottom:1px solid var(--line)}
+.sw{flex:none;min-height:0;align-items:flex-start;padding:8px 14px 10px;border-radius:0;position:relative;color:var(--muted)}
+.sw b{font-size:22px;text-transform:none;letter-spacing:0;font-weight:800;white-space:nowrap}
+.sw small{font-size:12px}
+.sw[aria-selected="true"]{background:none;color:var(--fg)}
+.sw[aria-selected="true"] small{color:var(--muted);opacity:1}
+.sw[aria-selected="true"]::after{content:"";position:absolute;left:14px;right:14px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
+.listacts{gap:6px}
+.listacts .tbtn{height:38px;padding:0 12px;border-radius:999px;font-size:14px;border-color:transparent;background:var(--chip);flex:none}
+.find{height:46px;border-color:transparent;background:var(--chip)}
+.gigtime{margin:0 0 4px;font-size:14px}
+.set h2{font-size:24px;text-transform:none;letter-spacing:0;font-weight:800;color:var(--fg);margin:0 0 8px}
+.set h2 small{color:var(--muted)}
+.songs{gap:0;background:var(--panel);border-radius:16px;overflow:hidden}
+.row{border:0;border-radius:0;background:none;min-height:60px;padding:10px 14px 10px 10px;gap:12px;position:relative}
+.row+.row::before{content:"";position:absolute;left:52px;right:0;top:0;border-top:1px solid var(--line)}
+.row .n{font-family:var(--f-display);font-weight:800;font-size:24px;width:30px;text-align:center;color:var(--muted)}
+.row .t{font-weight:600;font-size:17px;line-height:1.25}
+.row .t small{font-size:13px;margin-top:1px}
+.row .at{font-size:13px}
+.row.current{box-shadow:inset 3px 0 0 var(--accent);background:var(--accent-soft)}
+.row.current .n{color:var(--accent)}
+.pill{font-family:var(--f-cond);font-weight:700;font-size:14px;border-color:transparent;background:var(--bg);padding:3px 9px}
+.brk{border:0;border-radius:0;padding:12px 14px;font-size:17px;letter-spacing:.02em;text-transform:none;font-weight:800;display:flex;align-items:center;gap:12px;background:var(--bg)}
+.brk::before,.brk::after{content:"";flex:1;border-top:1px dashed var(--accent);opacity:.5}
+.brk small{order:0}
+.card{border-radius:16px}
+.card h2{text-transform:none;font-size:28px;letter-spacing:0}
+
+/* song: toolbar in two short rows, chords start higher */
+.song{padding-top:12px}
+.tb{gap:6px;margin-bottom:10px}
+.vsw,.step,.tbtn{border-color:transparent;background:var(--chip)}
+.vsw{border-radius:12px;padding:3px;gap:2px}
+.vsw button{height:44px;border-radius:9px;padding:0 14px}
+.step{border-radius:12px}
+.step button{width:42px;height:50px;font-size:22px;color:var(--muted)}
+.step .v{min-width:3.6em}
+.step .v small{font-size:12px;letter-spacing:0;text-transform:none}
+.step .v b{font-family:var(--f-cond);font-weight:800;font-size:24px;line-height:1}
+.step.moved{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.tbtn{height:50px;border-radius:12px}
+@media (max-width:520px){
+  .tb{display:grid;grid-template-columns:auto 1fr;}
+  .tb .vsw{grid-column:1}
+  .tb .step{justify-content:space-between}
+  .tb .tbtn{justify-content:center;padding:0 10px;font-size:15px}
+  .tb .tbtn[data-act="tempo"]{display:none}  /* the dock already shows the tempo */
+  .tb:has(.step) {grid-template-columns:1fr 1fr 1fr}
+  .tb:has(.step) .vsw{grid-column:1/3}
+  .tb:has(.step) .step:nth-of-type(1){grid-column:3/4}
+}
+.sub{font-size:14px;gap:2px 12px;margin-bottom:14px}
+.tip{border-radius:14px;border:0;box-shadow:inset 3px 0 0 var(--accent);background:var(--accent-soft);font-size:15px}
+
+.sec{grid-template-columns:7rem 1fr;border-top:0;padding-block:6px 10px}
+.sec-l{font-size:calc(20px*var(--scale));text-transform:none;letter-spacing:0;font-weight:800;color:var(--muted);padding-top:10px}
+.sec-b{gap:6px}
+.ln{gap:6px}
+.ch{font-family:var(--f-cond);font-weight:800;font-size:calc(27px*var(--scale));letter-spacing:.005em;
+  min-width:calc(2.3em);text-align:center;padding:.28em .42em;border:0;border-radius:10px;background:var(--chip)}
+.ch:active{box-shadow:inset 0 0 0 2px var(--accent)}
+.rep{font-family:var(--f-cond);font-weight:800;font-size:calc(19px*var(--scale));border-radius:999px;padding:.3em .6em}
+.note{font-size:calc(16px*var(--scale))}
+.note.loud{font-family:var(--f-cond);font-weight:800;font-size:calc(18px*var(--scale));text-transform:none;letter-spacing:.01em}
+/* the chorus gets the stage light, in chords and in lyrics alike */
+.sec.cho .sec-l{color:var(--accent)}
+.sec.cho{box-shadow:inset 3px 0 0 var(--accent);padding-left:12px;border-radius:2px}
+.st.cho{background:none;box-shadow:inset 3px 0 0 var(--accent);border-radius:0}
+.st .lbl{font-family:var(--f-display);text-transform:none;letter-spacing:0;font-weight:800;font-size:.8em}
+.st.cho .lbl{color:var(--accent)}
+.lyrics{font-size:calc(23px*var(--scale));line-height:1.5}
+.mynote label{text-transform:none;letter-spacing:0;font-weight:800;font-size:20px}
+.mynote textarea{border-color:transparent;background:var(--chip)}
+@media (max-width:600px){ .sec{grid-template-columns:1fr;gap:4px;padding-block:4px 10px} .sec-l{padding-top:4px} }
+
+/* dock */
+.dock{border-top:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.nav,.scroller{border-color:transparent;background:var(--chip);border-radius:14px}
+.nav small{text-transform:none;letter-spacing:0;font-size:12px}
+.nav b{font-family:var(--f-cond);font-weight:700;font-size:18px}
+.nav.next{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.nav.next small{color:var(--accent-ink);opacity:.75}
+.scroller .tempo{border-left-color:var(--line)}
+.scroller .tempo b{font-family:var(--f-cond);font-weight:800;font-size:20px}
+.scroller .tempo small,.scroller .play small{letter-spacing:0}
+
+/* sheets and help */
+.sheet{border-radius:22px 22px 0 0}
+.sheet-h h3{font-size:30px}
+.help h4{text-transform:none;letter-spacing:0;font-weight:800;font-size:22px}
+.opt,.dg{border-color:transparent;background:var(--chip)}
+.dg b{font-family:var(--f-cond);font-weight:800;font-size:22px}
+.bigbpm{font-family:var(--f-cond);font-weight:800}
+.form input,.form textarea{border-color:var(--line)}
 </style>
 
 <div class="wrap">
@@ -647,7 +753,7 @@ function showSong(i){
    <p class="sub">${s.artist?`<span><b>${esc(s.artist)}</b></span>`:''}${mode==='chords'&&st.c?`<span>${tr('Sounds in')} <b>${esc(soundKey)}</b></span>`:''}${mode==='chords'&&(st.t||st.c!==c0)?`<span>${tr('Original:')} <b>${esc(k.key)}${c0?' '+tr('capo')+' '+c0:''}</b> <button class="tbtn" style="height:30px;padding:0 10px" data-act="reset">${tr('Reset')}</button></span>`:''}<span>${esc(LIST.name)} · ${esc(s.set)} · ${tr('{0} of {1}',s.idx+1,SONGS.length)}</span>${setLeft(s)}${mode==='chords'&&k!==s?`<span>${tr('Chords from {0}',esc(k.list.name))}</span>`:''}</p>${s.tip?`<p class="tip">${esc(s.tip[prefs.lang]||s.tip.en||'')}</p>`:''}`;
   if(mode==='lyrics') h+=s.lyrics?`<div class="lyrics">${lyricsHTML(s.lyrics)}</div>`:`<p class="empty">${LIST.ex?'':tr('No lyrics yet. Tap ✎ Edit to add them.')}</p>`;
   else k.sections.forEach(sec=>{
-    h+=`<div class="sec${sec.l?'':' cont'}"><div class="sec-l">${esc(sec.l)}</div><div class="sec-b">`+
+    h+=`<div class="sec${sec.l?'':' cont'}${/^(chorus|refrain|hook|припев|рефрен)/i.test(sec.l||'')?' cho':''}"><div class="sec-l">${esc(sec.l)}</div><div class="sec-b">`+
       sec.c.map(l=>'<div class="ln">'+tokens(l).map(t=>{
         if(t.k==='ch'){const v=xform(t.v,shift,flats);return `<span class="ch" role="button" tabindex="0" data-ch="${esc(v)}">${esc(v)}</span>`}
         return `<span class="${t.k==='rep'?'rep':t.k==='loud'?'note loud':'note'}">${esc(t.v)}</span>`;
