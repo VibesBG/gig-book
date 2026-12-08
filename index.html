@@ -1010,6 +1010,7 @@ function songRow(x,showGig,snip,at){
     <span class="n">${x.no}</span><span class="t">${esc(x.title)}${snip?`<small>${snip}</small>`:showGig?`<small>${esc(x.list.name)} · ${esc(x.set)}</small>`:x.artist?`<small>${esc(x.artist)}</small>`:''}</span>
     ${at?`<span class="at">${at}</span>`:''}<span class="pills">${k?`<span class="pill${moved?' moved':''}">${esc(k)}</span>`:''}${st.c?`<span class="pill capo">${tr('Capo {0}',st.c)}</span>`:''}</span></button>`;
 }
+let switchedGig=false;
 function showList(){
   cur=-1; stopScroll(); $('homeBtn').hidden=true; $('dock').hidden=true; $('title').textContent=LIST.name;
   const sw='<div class="switch" role="tablist" aria-label="'+tr('Choose gig')+'">'+LISTS.map(l=>
@@ -1026,11 +1027,16 @@ function showList(){
   view.innerHTML='<div class="list">'+sw+empty+acts+unsaved+find+'<div id="listBody"></div>'+about+'</div>';
   if($('bkSave')) $('bkSave').onclick=()=>saveFile(GIGS,'my-gigs.setlist.json');
   renderListBody();
-  view.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{ if(b.dataset.gig!==LIST.id){ query=''; location.hash=b.dataset.gig; } });
+  view.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{ if(b.dataset.gig!==LIST.id){ query=''; switchedGig=true; location.hash=b.dataset.gig; } });
   $('find').oninput=e=>{query=e.target.value;renderListBody()};
   if($('wGot')) $('wGot').onclick=()=>{ store.set('seenWelcome',true); showList(); };
   if($('wHelp')) $('wHelp').onclick=openHelp;
-  const c=view.querySelector('.row.current'); if(c&&!query) c.scrollIntoView({block:'center'});
+  // the open gig's tab stays in view in the gig bar (it is redrawn, so it would jump back to the start)
+  { const bar=view.querySelector('.switch'), t=bar&&bar.querySelector('.sw[aria-selected="true"]');
+    if(t) bar.scrollLeft=Math.max(0,t.offsetLeft-(bar.clientWidth-t.offsetWidth)/2); }
+  // a gig you just picked opens at the top; coming back from a song shows that song
+  const c=view.querySelector('.row.current');
+  if(switchedGig){ switchedGig=false; window.scrollTo(0,0); } else if(c&&!query) c.scrollIntoView({block:'center'});
   liveBar();
 }
 function renderListBody(){
