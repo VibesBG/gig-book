@@ -302,7 +302,8 @@ body{font-size:16px;letter-spacing:.005em}
 .tb{gap:6px;margin-bottom:10px}
 .vsw,.step,.tbtn{border-color:transparent;background:var(--chip)}
 .vsw{border-radius:12px;padding:3px;gap:2px}
-.vsw button{height:44px;border-radius:9px;padding:0 14px}
+.vsw{display:flex}
+.vsw button{flex:1 1 0;min-width:0;height:44px;border-radius:9px;padding:0 14px}
 .step{border-radius:12px}
 .step button{width:42px;height:50px;font-size:22px;color:var(--muted)}
 .step .v{min-width:3.6em}
@@ -311,14 +312,12 @@ body{font-size:16px;letter-spacing:.005em}
 .step.moved{box-shadow:inset 0 0 0 1.5px var(--accent)}
 .tbtn{height:50px;border-radius:12px}
 @media (max-width:520px){
-  .tb{display:grid;grid-template-columns:auto 1fr;}
-  .tb .vsw{grid-column:1}
+  /* three equal columns; the Chords / Lyrics switch takes two of them in both views, so it never jumps */
+  .tb{display:grid;grid-template-columns:1fr 1fr 1fr}
+  .tb .vsw{grid-column:1/3}
   .tb .step{justify-content:space-between}
   .tb .tbtn{justify-content:center;padding:0 10px;font-size:15px}
   .tb .tbtn[data-act="tempo"]{display:none}  /* the dock already shows the tempo */
-  .tb:has(.step) {grid-template-columns:1fr 1fr 1fr}
-  .tb:has(.step) .vsw{grid-column:1/3}
-  .tb:has(.step) .step:nth-of-type(1){grid-column:3/4}
 }
 .sub{font-size:14px;gap:2px 12px;margin-bottom:14px}
 .tip{border-radius:14px;border:0;box-shadow:inset 3px 0 0 var(--accent);background:var(--accent-soft);font-size:15px}

@@ -428,6 +428,18 @@ run([
    W.location.hash='g7-25'; await sleep(200); W.location.hash='g7'; await sleep(250);
    ok('back from a song: that song is in view', W.scrollY>0, W.scrollY);
    ok('back from a song: tab still visible', inView()); }],
+ ['S3 Chords / Lyrics switch: two equal halves that fill it, in both views', async()=>{
+   const g=[{id:'vs',name:'V',sets:[{name:'',songs:[{title:'Song',key:'C',lyrics:'La la la',sections:[{l:'Verse',c:['│ C │ G │']}]}]}]}];
+   const d=await open('#vs-1',{'ag-gigs':g,'ag-seenWelcome':true}); const widths=[];
+   for(const v of ['chords','lyrics']){
+     if(v==='lyrics'){ d.querySelector('[data-act="view"][data-v="lyrics"]').click(); await sleep(150); }
+     ok(v+': open', d.querySelector('.vsw [aria-pressed="true"]').dataset.v===v);
+     const box=d.querySelector('.vsw').getBoundingClientRect(), [a,b]=[...d.querySelectorAll('.vsw button')].map(x=>x.getBoundingClientRect());
+     ok(v+': halves equal', Math.abs(a.width-b.width)<=1, [a.width,b.width]);
+     ok(v+': they fill the switch', box.right-b.right<=4&&a.left-box.left<=4, [box.left,a.left,b.right,box.right]);
+     ok(v+': same height', Math.abs(a.height-b.height)<=1); widths.push(box.width);
+   }
+   ok('the switch keeps its width in both views', Math.abs(widths[0]-widths[1])<=1, widths); }],
  ['S2 the gig bar slides only sideways', async()=>{
    const many=['Astor Garden','Mirela Ship','Rayna band','Memento','Wedding'].map((n,gi)=>({id:'g'+gi,name:n,sets:[{name:'',songs:[{title:n,key:'C',sections:[]}]}]}));
    const d=await open('#g0',{'ag-gigs':many,'ag-seenWelcome':true}); const bar=d.querySelector('.switch');
