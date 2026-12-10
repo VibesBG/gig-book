@@ -14,6 +14,25 @@ eq('round trip tokens', ()=>parseChart(serializeChart(owner)).map(s=>[s.l,s.c.ma
 eq('two slash chords in one bar stay chords', ()=>tokens('│ Gm/Eb Gm/D │'), [{k:'ch',v:'Gm/Eb Gm/D'}]);
 eq('two slash chords then a note', ()=>tokens('│ C/E G/B │  /тихо/'), [{k:'ch',v:'C/E G/B'},{k:'loud',v:'тихо'}]);
 eq('a note after chords still a note', ()=>tokens('│ Dm │  /SLOW DOWN/'), [{k:'ch',v:'Dm'},{k:'loud',v:'SLOW DOWN'}]);
+// chords over words ("Together"): [Chord]s inside the words, labels as [Verse] on their own line
+eq('align: chord line over words', ()=>sheetFromLines(['C   G','one two']), '[C]one [G]two');
+eq('align: chord past the end of the words', ()=>sheetFromLines(['C   G   x2','one two']), '[C]one [G]two [*x2]');
+eq('align: shared indent goes', ()=>sheetFromLines(['   C   G','   one two']), '[C]one [G]two');
+eq('align: label and a chords-only line', ()=>sheetFromLines(['[Intro]','G  D  Em','','[Verse 1]','Am     F','Хубава си, моя горо']),
+   '[Intro]\n[G] [D] [Em]\n\n[Verse 1]\n[Am]Хубава [F]си, моя горо');
+eq('align: label with chords on the same line', ()=>sheetFromLines(['Intro: G D']), '[Intro]\n[G] [D]');
+eq('align: words without chords stay', ()=>sheetFromLines(['just words']), 'just words');
+eq('align: ChordPro line kept', ()=>sheetFromLines(['[Am]Хубава си, [F]моя горо']), '[Am]Хубава си, [F]моя горо');
+eq('read: label, line, chords-only, blank', ()=>sheetLines('[Verse]\n[C]one [G]two\n[D] [Em]\n\nla'),
+   [{k:'label',l:'Verse'},{k:'line',segs:[{c:'C',t:'one '},{c:'G',t:'two'}]},{k:'chords',segs:[{c:'D',t:' '},{c:'Em',t:''}]},{k:'blank'},{k:'line',segs:[{c:'',t:'la'}]}]);
+eq('read: a note in brackets', ()=>sheetLines('[C]one [*x2]')[0].segs[1], {c:'x2',note:true,t:''});
+eq('two lines and back', ()=>{ const s='[Verse]\n[C]one [G]two\n\n[Chorus]\n[Am]la la [F]la\n[D] [E]'; return sheetFromLines(sheetToTwoLines(s).split('\n')); }, '[Verse]\n[C]one [G]two\n\n[Chorus]\n[Am]la la [F]la\n[D] [E]');
+eq('two lines: chords over their words', ()=>sheetToTwoLines('[C]one [G]two'), 'C   G\none two');
+eq('words only', ()=>sheetPlain('[Verse]\n[C]one [G]two\n[D] [E]\n\n[Chorus]\n[Am]la'), '[Verse]\none two\n\n[Chorus]\nla');
+eq('paste from UG keeps chords over words', ()=>pasteSheet('Song Chords by Someone\n[Verse 1]\nAm         F\nХубава си, моя горо\nC          G\nмиришеш на младост\n\n[Chorus]\nDm    G\nla la la').sheet,
+   '[Verse 1]\n[Am]Хубава си, [F]моя горо\n[C]миришеш на [G]младост\n\n[Chorus]\n[Dm]la la [G]la');
+eq('paste still fills chords and lyrics', ()=>{ const p=pasteSheet('[Verse]\nC   G\none two'); return [p.sections.length,p.lyrics]; }, [1,'[Verse]\none two']);
+eq('sanitize keeps the sheet', ()=>[sanitizeSong({title:'a',sheet:'[C]x'}).sheet, 'sheet' in sanitizeSong({title:'a',sheet:5})], ['[C]x',false]);
 // chord diagrams: tones and generated voicings (frets low E -> high e, null = muted)
 const vs=n=>voicings(n).map(v=>v.f.map(x=>x===null?'x':x>9?'('+x+')':x).join(''));
 eq('tones Am7b5', ()=>chordTones('Am7b5').all.slice().sort((a,b)=>a-b), [0,3,7,9]);

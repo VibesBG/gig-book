@@ -345,6 +345,24 @@ body{font-size:16px;letter-spacing:.005em}
 .mynote textarea{border-color:transparent;background:var(--chip)}
 @media (max-width:600px){ .sec{grid-template-columns:1fr;gap:4px;padding-block:4px 10px} .sec-l{padding-top:4px} }
 
+/* together: chords over the words */
+.together{font-size:calc(22px*var(--scale));line-height:1.25;max-width:60ch;margin-top:6px}
+@media (min-width:760px){ .together{font-size:calc(27px*var(--scale))} }
+.tst{margin:0 0 1em;padding-left:.6em}
+@media (min-width:980px) and (orientation:landscape){ .together{max-width:none;columns:2;column-gap:56px} .tst{break-inside:avoid} }
+.tst.cho{box-shadow:inset 3px 0 0 var(--accent)}
+.tst .lbl{display:block;font-family:var(--f-display);font-weight:800;font-size:.8em;color:var(--muted);margin-bottom:.2em}
+.tst.cho .lbl{color:var(--accent)}
+.tl{margin:0 0 .35em;overflow-wrap:anywhere}
+.tl.hc{display:flex;flex-wrap:wrap;align-items:flex-end}
+.tu{display:inline-flex;flex-direction:column;white-space:pre}
+.tc,.tn{display:block;min-height:1.15em;font-family:var(--f-cond);font-weight:800;font-size:.92em;line-height:1.15;color:var(--accent);padding-right:.35em;white-space:nowrap}
+.tc[data-ch]{cursor:pointer}
+.tc.note{color:var(--muted);font-weight:700;font-size:.75em}
+.tl.tco{display:flex;flex-wrap:wrap;gap:.2em .5em}
+.tl.tco .tc{padding:.1em .45em;border-radius:8px;background:var(--chip)}
+.vsw button{padding:0 8px}
+
 /* dock */
 .dock{border-top:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .nav,.scroller{border-color:transparent;background:var(--chip);border-radius:14px}
@@ -470,6 +488,7 @@ function sanitizeSong(x){
   { const d=parseInt(x.dur,10); if(d>=10&&d<=3600) y.dur=d; }
   if(x.tip&&typeof x.tip==='object') y.tip={en:str(x.tip.en),bg:str(x.tip.bg)};
   if(typeof x.lyrics==='string'&&x.lyrics.trim()) y.lyrics=x.lyrics.replace(/\r/g,'').slice(0,30000);
+  if(typeof x.sheet==='string'&&x.sheet.trim()) y.sheet=x.sheet.replace(/\r/g,'').slice(0,40000);
   return y;
 }
 function sanitizeGig(g){
@@ -810,7 +829,7 @@ function sheetSets(items){
 // One pasted song (Ultimate Guitar style, chords over words, [Verse] labels, or ChordPro) -> {title, artist, capo, sections, lyrics, key}
 const UG_JUNK=/^(difficulty|tuning|author|last update|strumming|tonality|transpose|autoscroll|font|print|report|rating|views?|added to|created|contributors?|ultimate[- ]guitar)\b|^\d[\d.,]*\s*[kKmM]?\s*(views|ratings?)$|^chords$|^(x\s*)?\d+(\.\d+)?\s*\/\s*5$|^capo\b\D*$/i;
 function pasteSheet(text){
-  const out={title:'',artist:'',capo:''}, lines=[];
+  const out={title:'',artist:'',capo:''}, lines=[], raws=[];   // raws keep the spacing, for chords over words
   // the site's own markup ([ch]G[/ch], [tab]) if the text came from its source
   text=String(text||'').replace(/\r/g,'').replace(/\[ch\]([^\[]*)\[\/ch\]/gi,'$1').replace(/\[\/?tab\]/gi,'');
   text.split('\n').forEach(raw=>{
@@ -820,15 +839,86 @@ function pasteSheet(text){
     const d=raw.trim().match(/^\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}$/i);
     if(d){ const k=d[1].toLowerCase(), v=(d[2]||'').trim();
       if(k==='title'||k==='t') out.title=v; else if(k==='artist'||k==='subtitle'||k==='st') out.artist=out.artist||v; else if(k==='capo') out.capo=(v.match(/\d/)||[''])[0];
-      else if(k==='soc'||k==='start_of_chorus') lines.push('[Chorus]'); else if(k==='sov'||k==='start_of_verse') lines.push('[Verse]'); else if(k==='c'||k==='comment') lines.push(sheetLabel(v)?v:'');
-      else if(/^eo/.test(k)) lines.push(''); return; }
+      else if(k==='soc'||k==='start_of_chorus'){ lines.push('[Chorus]'); raws.push('[Chorus]'); } else if(k==='sov'||k==='start_of_verse'){ lines.push('[Verse]'); raws.push('[Verse]'); }
+      else if(k==='c'||k==='comment'){ lines.push(sheetLabel(v)?v:''); raws.push(sheetLabel(v)?v:''); }
+      else if(/^eo/.test(k)){ lines.push(''); raws.push(''); } return; }
     const cp=capoIn(raw.trim()); if(cp&&!isChordOnly(raw)){ out.capo=cp; return; }
     // ChordPro words with [C]hords inside: chords go on their own line above the words
     const inl=[...raw.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1].trim());
-    if(inl.length&&inl.every(isChordWord)&&raw.replace(/\[[^\]]+\]/g,'').trim()){ lines.push(inl.join(' ')); lines.push(raw.replace(/\[[^\]]+\]/g,'')); return; }
+    if(inl.length&&inl.every(isChordWord)&&raw.replace(/\[[^\]]+\]/g,'').trim()){ lines.push(inl.join(' ')); lines.push(raw.replace(/\[[^\]]+\]/g,'')); raws.push(raw); return; }
+    if(!isTabLine(raw.trim())) raws.push(raw);
     lines.push(raw);
   });
-  return Object.assign(out,sheetBody(lines));
+  Object.assign(out,sheetBody(lines));
+  const sh=sheetFromLines(raws); if(sheetLines(sh).some(l=>l.k==='line'&&l.segs.some(x=>x.c))) out.sheet=sh;
+  return out;
+}
+
+/* ---------- chords over words ("Together" view) ---------- */
+// Kept as text: [Verse 1] alone on a line is a part, [Am] inside the words is a chord over the next letter, [*x2] is a note.
+const TAB_W=4, untab=t=>String(t).replace(/\r/g,'').replace(/\t/g,' '.repeat(TAB_W)).replace(/\s+$/,'');
+// A chord line's chords (and notes like x2) with the column each starts at
+function chordCols(line,german){
+  const out=[]; let m; const rx=/\S+/g;
+  while((m=rx.exec(line))){ const w=m[0]; if(SEP.test(w)) continue;
+    const c=chordOf(w,german); out.push({at:m.index,c:c||w.replace(/^[(\[]|[)\]]$/g,''),note:!c}); }
+  return out;
+}
+// UG-style lines (a chord line over each line of words) -> the kept text
+function sheetFromLines(lines){
+  lines=lines.map(untab);
+  const german=false, out=[];
+  const chordsOnly=cs=>cs.map(x=>'['+(x.note?'*':'')+x.c+']').join(' ');
+  for(let i=0;i<lines.length;i++){
+    const raw=lines[i], t=raw.trim();
+    if(!t){ out.push(''); continue; }
+    if(/\[[^\]]+\]/.test(t)&&[...t.matchAll(/\[([^\]]+)\]/g)].every(m=>isChordWord(m[1].trim())||m[1].startsWith('*'))&&t.replace(/\[[^\]]+\]/g,'').trim()){ out.push(t); continue; }   // ChordPro already
+    const lab=sheetLabel(t);
+    if(lab){ out.push('['+lab.l+']'); if(lab.rest){ if(chordLineKind(lab.rest,german)) out.push(chordsOnly(chordCols(lab.rest,german))); else out.push(lab.rest.trim()); } continue; }
+    if(chordLineKind(t,german)){
+      const cs=chordCols(raw,german), next=lines[i+1]!==undefined?lines[i+1]:'', nt=next.trim();
+      if(nt&&!chordLineKind(nt,german)&&!sheetLabel(nt)&&!isTabLine(nt)){
+        const ind=Math.min(raw.search(/\S/),next.search(/\S/));
+        let w=next.slice(ind); const at=cs.map(x=>({...x,at:x.at-ind}));
+        const end=Math.max(0,...at.map(x=>x.at)); if(w.length<end) w=w.padEnd(end);
+        for(let j=at.length-1;j>=0;j--){ const x=at[j], p=Math.max(0,x.at); w=w.slice(0,p)+'['+(x.note?'*':'')+x.c+']'+w.slice(p); }
+        out.push(w.replace(/\s+$/,'')); i++; continue;
+      }
+      out.push(chordsOnly(cs)); continue;
+    }
+    out.push(t);
+  }
+  return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+// The kept text -> what to draw: parts, lines of {c (chord), t (the words under it)}, chord-only lines, gaps
+function sheetLines(sheet){
+  return String(sheet||'').replace(/\r/g,'').split('\n').map(line=>{
+    const t=line.replace(/\s+$/,'');
+    if(!t.trim()) return {k:'blank'};
+    const lm=t.trim().match(/^\[([^\]]+)\]$/); if(lm&&!isChordWord(lm[1].trim())&&!lm[1].startsWith('*')) return {k:'label',l:lm[1].trim()};
+    const segs=[]; let last=0, m; const rx=/\[([^\]]+)\]/g;
+    while((m=rx.exec(t))){ const inner=m[1].trim(), isNote=inner.startsWith('*');
+      if(!isNote&&!isChordWord(inner)) continue;
+      const before=t.slice(last,m.index); if(segs.length) segs[segs.length-1].t+=before; else if(before) segs.push({c:'',t:before});
+      segs.push(isNote?{c:inner.slice(1).trim(),note:true,t:''}:{c:inner,t:''}); last=m.index+m[0].length; }
+    const tail=t.slice(last); if(segs.length) segs[segs.length-1].t+=tail; else segs.push({c:'',t:tail});
+    return {k:segs.some(x=>x.c)&&segs.every(x=>!x.t.trim())?'chords':'line',segs};
+  });
+}
+// The kept text -> a chord line over each line of words, for editing
+function sheetToTwoLines(sheet){
+  return sheetLines(sheet).map(L=>{
+    if(L.k==='blank') return ''; if(L.k==='label') return '['+L.l+']';
+    if(L.k==='chords') return L.segs.map(x=>(x.note?'*':'')+x.c).join(' ');
+    if(!L.segs.some(x=>x.c)) return L.segs.map(x=>x.t).join('');
+    let ch='', w='';
+    L.segs.forEach(x=>{ if(x.c){ const at=Math.max(w.length,ch.length?ch.length+1:0); ch=ch.padEnd(at)+(x.note?'*':'')+x.c; } w+=x.t; });
+    return ch+'\n'+w.replace(/\s+$/,'');
+  }).join('\n');
+}
+// The words alone (parts kept) — for the Lyrics view when only the sheet was given
+function sheetPlain(sheet){
+  return sheetLines(sheet).filter(L=>L.k!=='chords').map(L=>L.k==='blank'?'':L.k==='label'?'['+L.l+']':L.segs.map(x=>x.t).join('').replace(/\s+$/,'')).join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 
 /* ---------- chord voicings: found on the neck, not looked up ---------- */
@@ -1008,7 +1098,9 @@ const BG={
  'The key, capo and tempo of these songs will match the sender’s.':'Тонът, капото и темпото на тези песни ще са като на изпращача.',
  'Link not working':'Линкът не работи','This link is broken or was cut off. Ask for it again, or ask for the file.':'Линкът е повреден или отрязан. Поискай го отново или поискай файла.',
  'Update your browser to open this link, or ask for the file.':'Обнови браузъра си, за да отвориш този линк, или поискай файла.',
- 'Lyrics':'Текст','Diagrams':'Хватки','Show':'Покажи','No lyrics yet. Tap ✎ Edit to add them.':'Още няма текст. Натисни ✎ Редактирай, за да го добавиш.','Paste or type the lyrics here':'Постави или напиши текста тук',
+ 'Lyrics':'Текст','Together':'Заедно','Chords over the words':'Акорди над текста','words of the song':'думите на песента',
+ 'For the Together view. A line of chords over each line of words, as on Ultimate Guitar. Pasting a song fills it for you.':'За изгледа „Заедно“. Ред акорди над всеки ред текст, както в Ultimate Guitar. Ако поставиш песен, се попълва само.',
+ 'To see chords over the words, tap ✎ Edit and paste the song from Ultimate Guitar.':'За акорди над текста натисни ✎ Редактирай и постави песента от Ultimate Guitar.','This song has no chords over the words yet':'Тази песен още няма акорди над текста','Diagrams':'Хватки','Show':'Покажи','No lyrics yet. Tap ✎ Edit to add them.':'Още няма текст. Натисни ✎ Редактирай, за да го добавиш.','Paste or type the lyrics here':'Постави или напиши текста тук',
  'Leave an empty line between verses. Write Chorus on its own line above the chorus to mark it.':'Остави празен ред между куплетите. Напиши Припев на отделен ред над припева, за да го отбележиш.',
  'Find a song or a line of lyrics':'Търси песен или ред от текста','Speed':'Скорост','Scroll speed':'Скорост на скрола','1 is slowest, {0} is fastest':'1 е най-бавно, {0} е най-бързо',
  'Sync':'Синхронизация','Same gigs on all your devices':'Едни и същи участия на всичките ти устройства','Account':'Профил','Sign in':'Вход','Sign out':'Изход',
@@ -1286,8 +1378,29 @@ function renderListBody(){
 
 let forceView=null, curMode='chords';
 // What a song opens in: your choice (Aa or the switch), unless the song only has the other one.
-function modeOf(s){ const hasL=!!s.lyrics, hasC=C(s).sections.length>0, want=forceView||prefs.view||'chords';
+function modeOf(s){ const hasT=!!s.sheet, hasL=!!(s.lyrics||s.sheet), hasC=C(s).sections.length>0, want=forceView||prefs.view||'chords';
+  if(want==='together') return hasT?'together':hasC||!hasL?'chords':'lyrics';
   if(want==='lyrics') return hasL||!hasC?'lyrics':'chords'; return hasC||!hasL?'chords':'lyrics'; }
+const glides=m=>m==='lyrics'||m==='together';   // views that scroll smoothly (not line by line)
+const CHO_RX=/^(chorus|refrain|hook|припев|рефрен)/i;
+// Chords over the words: each chord sits over the letter it lands on; a line wraps between words, never inside one
+function togetherHTML(sheet,shift,flats){
+  let h='<div class="together">', open=false;
+  const close=()=>{ if(open){ h+='</div>'; open=false; } }, start=lbl=>{ close(); h+=`<div class="tst${lbl&&CHO_RX.test(lbl)?' cho':''}">`+(lbl?`<span class="lbl">${esc(lbl)}</span>`:''); open=true; };
+  const chord=x=>x.note?`<b class="tc note">${esc(x.c)}</b>`:(v=>`<b class="tc" role="button" tabindex="0" data-ch="${esc(v)}">${esc(v)}</b>`)(xform(x.c,shift,flats));
+  sheetLines(sheet).forEach(L=>{
+    if(L.k==='blank'){ close(); return; }
+    if(L.k==='label'){ start(L.l); return; }
+    if(!open) start('');
+    if(L.k==='chords'){ h+='<div class="tl tco">'+L.segs.map(chord).join('')+'</div>'; return; }
+    if(!L.segs.some(x=>x.c)){ h+=`<div class="tl">${esc(L.segs.map(x=>x.t).join(''))}</div>`; return; }
+    h+='<div class="tl hc">'+L.segs.map(x=>{
+      const m=x.t.match(/^(\S*\s*)([\s\S]*)$/), head=m[1], rest=m[2].match(/\S+\s*|\s+/g)||[];
+      return `<span class="tu">${x.c?chord(x):'<b class="tn"></b>'}<span>${esc(head)||'&nbsp;'}</span></span>`+rest.map(w=>`<span class="tu"><b class="tn"></b><span>${esc(w)}</span></span>`).join('');
+    }).join('')+'</div>';
+  });
+  close(); return h+'</div>';
+}
 const lyricsHTML=text=>parseLyrics(text).map(s=>`<p class="st${s.rep?' cho':''}">${s.label?`<span class="lbl">${esc(s.label)}</span>`:''}${s.lines.map(l=>`<span class="l">${esc(l)}</span>`).join('')}</p>`).join('');
 function showSong(i){
   if(cur!==i){ stopScroll(); playLine=0; forceView=null; }
@@ -1296,7 +1409,7 @@ function showSong(i){
   const shift=st.t-(st.c-c0);
   const shapeKey=keyName(k.key,shift), soundKey=keyName(k.key,c0+st.t), flats=useFlats(shapeKey);
   const bpm=bpmOf(s), mode=curMode=modeOf(s);
-  const vsw=`<div class="vsw" role="group" aria-label="${tr('Show')}"><button data-act="view" data-v="chords" aria-pressed="${mode==='chords'}">${tr('Chords')}</button><button data-act="view" data-v="lyrics" aria-pressed="${mode==='lyrics'}">${tr('Lyrics')}</button></div>`;
+  const vsw=`<div class="vsw" role="group" aria-label="${tr('Show')}"><button data-act="view" data-v="chords" aria-pressed="${mode==='chords'}">${tr('Chords')}</button><button data-act="view" data-v="together" aria-pressed="${mode==='together'}">${tr('Together')}</button><button data-act="view" data-v="lyrics" aria-pressed="${mode==='lyrics'}">${tr('Lyrics')}</button></div>`;
   $('homeBtn').hidden=false; $('dock').hidden=false;
   $('title').innerHTML=`<span class="num">${s.no}</span>${esc(s.title)}`;
   let h=`<article class="song">
@@ -1308,8 +1421,9 @@ function showSong(i){
      <button class="tbtn" data-act="chords">${tr('Diagrams')}</button>
      ${LIST.ex||!canEdit(LIST.id)?'':`<button class="tbtn" data-act="edit">${tr('✎ Edit')}</button>`}${liveCan(LIST.id)?`<button class="tbtn lead" data-act="lead" aria-pressed="${live.lead===LIST.id}">${tr('📡 Lead')}</button>`:''}`}
    </div>
-   <p class="sub">${s.artist?`<span><b>${esc(s.artist)}</b></span>`:''}${mode==='chords'&&st.c?`<span>${tr('Sounds in')} <b>${esc(soundKey)}</b></span>`:''}${mode==='chords'&&(st.t||st.c!==c0)?`<span>${tr('Original:')} <b>${esc(k.key)}${c0?' '+tr('capo')+' '+c0:''}</b> <button class="tbtn" style="height:30px;padding:0 10px" data-act="reset">${tr('Reset')}</button></span>`:''}<span>${esc(LIST.name)} · ${esc(s.set)} · ${tr('{0} of {1}',s.idx+1,SONGS.length)}</span>${setLeft(s)}${mode==='chords'&&k!==s?`<span>${tr('Chords from {0}',esc(k.list.name))}</span>`:''}</p>${s.tip?`<p class="tip">${esc(s.tip[prefs.lang]||s.tip.en||'')}</p>`:''}`;
-  if(mode==='lyrics') h+=s.lyrics?`<div class="lyrics">${lyricsHTML(s.lyrics)}</div>`:`<p class="empty">${LIST.ex?'':tr('No lyrics yet. Tap ✎ Edit to add them.')}</p>`;
+   <p class="sub">${s.artist?`<span><b>${esc(s.artist)}</b></span>`:''}${mode!=='lyrics'&&st.c?`<span>${tr('Sounds in')} <b>${esc(soundKey)}</b></span>`:''}${mode!=='lyrics'&&(st.t||st.c!==c0)?`<span>${tr('Original:')} <b>${esc(k.key)}${c0?' '+tr('capo')+' '+c0:''}</b> <button class="tbtn" style="height:30px;padding:0 10px" data-act="reset">${tr('Reset')}</button></span>`:''}<span>${esc(LIST.name)} · ${esc(s.set)} · ${tr('{0} of {1}',s.idx+1,SONGS.length)}</span>${setLeft(s)}${mode==='chords'&&k!==s?`<span>${tr('Chords from {0}',esc(k.list.name))}</span>`:''}</p>${s.tip?`<p class="tip">${esc(s.tip[prefs.lang]||s.tip.en||'')}</p>`:''}`;
+  if(mode==='lyrics') h+=s.lyrics||s.sheet?`<div class="lyrics">${lyricsHTML(s.lyrics||sheetPlain(s.sheet))}</div>`:`<p class="empty">${LIST.ex?'':tr('No lyrics yet. Tap ✎ Edit to add them.')}</p>`;
+  else if(mode==='together') h+=togetherHTML(s.sheet,shift,flats);
   else k.sections.forEach(sec=>{
     h+=`<div class="sec${sec.l?'':' cont'}${/^(chorus|refrain|hook|припев|рефрен)/i.test(sec.l||'')?' cho':''}"><div class="sec-l">${esc(sec.l)}</div><div class="sec-b">`+
       sec.c.map(l=>'<div class="ln">'+tokens(l).map(t=>{
@@ -1345,7 +1459,7 @@ view.addEventListener('click',e=>{
     if(a.dataset.act==='newgig') newGig(); else if(a.dataset.act==='sendgig') openSend(LIST.id); else if(a.dataset.act==='editgig') location.hash='edit-'+LIST.id; else if(a.dataset.act==='loadfile'&&typeof pickFile==='function') pickFile(); else if(a.dataset.act==='lead') liveToggle(LIST.id); else if(a.dataset.act==='pastesong') openSongEditor(LIST.id,null,{paste:true});
     return; }
   const s=SONGS[cur];
-  const ch=e.target.closest('.ch');
+  const ch=e.target.closest('.ch,.tc[data-ch]');
   if(ch){ openChordSheet(ch.dataset.ch); return; }
   const ln=e.target.closest('.ln');   // tap a line: start from there (or jump there while playing)
   if(ln){ const i=playLines().indexOf(ln); playLine=i; if(scrolling){ clearTimeout(playTimer); playFrom(i); } else markLine(i,false); return; }
@@ -1361,11 +1475,12 @@ view.addEventListener('click',e=>{
     case 'edit': openSongEditor(LIST.id,s); break;
     case 'lead': liveToggle(LIST.id); break;
     case 'tempo': openTempo(); break;
-    case 'view': if(b.dataset.v==='lyrics'&&!s.lyrics){ toast(!LIST.ex&&canEdit(LIST.id)?tr('No lyrics yet. Tap ✎ Edit to add them.'):tr('This song has no lyrics yet')); break; }
+    case 'view': if(b.dataset.v==='lyrics'&&!s.lyrics&&!s.sheet){ toast(!LIST.ex&&canEdit(LIST.id)?tr('No lyrics yet. Tap ✎ Edit to add them.'):tr('This song has no lyrics yet')); break; }
+      if(b.dataset.v==='together'&&!s.sheet){ toast(!LIST.ex&&canEdit(LIST.id)?tr('To see chords over the words, tap ✎ Edit and paste the song from Ultimate Guitar.'):tr('This song has no chords over the words yet')); break; }
       stopScroll(); forceView=b.dataset.v; prefs.view=b.dataset.v; savePrefs(); playLine=0; showSong(cur); window.scrollTo(0,0); break;
   }
 });
-view.addEventListener('keydown',e=>{ const ch=e.target.closest&&e.target.closest('.ch'); if(ch&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openChordSheet(ch.dataset.ch)} });
+view.addEventListener('keydown',e=>{ const ch=e.target.closest&&e.target.closest('.ch,.tc[data-ch]'); if(ch&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openChordSheet(ch.dataset.ch)} });
 
 /* ---------- sheets ---------- */
 function openSheet(title,body,onMount){
@@ -1388,7 +1503,7 @@ function openChordSheet(text){
 }
 function openSongChords(){
   const s=SONGS[cur], uniq=[];
-  view.querySelectorAll('.ch').forEach(c=>{
+  view.querySelectorAll('.ch,.tc[data-ch]').forEach(c=>{
     const parts=c.dataset.ch.split(/[\s\-→]+|\.\.\./).filter(Boolean);
     if(parts.length>4&&parts.every(p=>/^[A-G][#b]?5?$/.test(p))) return; // skip riffs
     chordsIn(c.dataset.ch).forEach(n=>{ if(!uniq.includes(n)) uniq.push(n); });
@@ -1403,7 +1518,7 @@ function openOptions(){
     <div class="opt"><span>${tr('Text size')}<small id="sizeLbl">${Math.round(prefs.scale*100)}%</small></span>${segHTML('optSize',[['-','A−'],['+','A+']],'')}</div>
     <div class="opt"><span>${tr('Look')}<small>${tr('Stage is dark, Daylight for sun')}</small></span>${segHTML('optTheme',[['dark',tr('Stage')],['light',tr('Daylight')]],isDark()?'dark':'light')}</div>
     <div class="opt"><span>${tr('Keep screen on')}<small>${tr('While this page is open')}</small></span>${segHTML('optWake',[['on',tr('On')],['off',tr('Off')]],lock?'on':'off')}</div>
-    <div class="opt"><span>${tr('Open songs in')}<small>${tr('Singers: pick Lyrics')}</small></span>${segHTML('optView',[['chords',tr('Chords')],['lyrics',tr('Lyrics')]],prefs.view||'chords')}</div>
+    <div class="opt"><span>${tr('Open songs in')}<small>${tr('Singers: pick Lyrics')}</small></span>${segHTML('optView',[['chords',tr('Chords')],['together',tr('Together')],['lyrics',tr('Lyrics')]],prefs.view||'chords')}</div>
     <div class="opt"><span>${tr('Page-turner pedal')}<small>${tr('What the pedal does in a song')}</small></span>${segHTML('optPedal',[['scroll',tr('Scroll, then next song')],['song',tr('Next song')]],prefs.pedal==='song'?'song':'scroll')}</div>
     <div class="opt"><span>${tr('Test your pedal')}<small id="pedalTest">${tr('Press it now')}</small></span></div>
     <div class="opt"><span>${tr('Simplify chords')}<small>Am7 → Am, Cadd9 → C, D/F# → D</small></span>${segHTML('optSimple',[['1',tr('On')],['0',tr('Off')]],prefs.simple?'1':'0')}</div>
@@ -1476,7 +1591,7 @@ function glideTick(t){ if(!scrolling) return;
   glideRaf=requestAnimationFrame(glideTick); }
 function startScroll(){
   if(cur<0) return;
-  if(curMode==='lyrics'){ scrolling=true; glideT=0; glideAcc=0; glideRaf=requestAnimationFrame(glideTick); syncScrollUI(); if(!lock&&!wantLock) wakeOn(); return; }
+  if(glides(curMode)){ scrolling=true; glideT=0; glideAcc=0; glideRaf=requestAnimationFrame(glideTick); syncScrollUI(); if(!lock&&!wantLock) wakeOn(); return; }
   const bpm=songBpm(); if(!bpm){ toast(tr('Set a tempo first')); openTempo(); return; }
   const lines=playLines(); if(!lines.length){ toast(tr('No chords to follow')); return; }
   if(playLine>=lines.length) playLine=0;
@@ -1494,10 +1609,10 @@ function playFrom(i){
   playTimer=setTimeout(()=>playFrom(i+1),tl[i].beats*60000/songBpm());   // tempo nudges apply from the next line
 }
 function stopScroll(){ const was=scrolling; scrolling=false; clearTimeout(playTimer); cancelAnimationFrame(glideRaf); if(was&&metro.on&&metro.byScroll) metroStop(); syncScrollUI(); }
-function syncScrollUI(){ const b=songBpm(), ly=cur>=0&&curMode==='lyrics'; $('scroller').classList.toggle('on',scrolling); $('scrollIcon').textContent=scrolling?'❚❚':'▶';
+function syncScrollUI(){ const b=songBpm(), ly=cur>=0&&glides(curMode); $('scroller').classList.toggle('on',scrolling); $('scrollIcon').textContent=scrolling?'❚❚':'▶';
   $('tempoLbl').textContent=ly?tr('Speed'):'BPM'; $('scrollSpd').textContent=ly?String(prefs.speed||10):'♩ '+(b||'–'); }
 $('scrollBtn').onclick=()=>scrolling?stopScroll():startScroll();
-$('tempoBtn').onclick=()=>{ if(cur>=0) curMode==='lyrics'?openSpeed():openTempo(); };
+$('tempoBtn').onclick=()=>{ if(cur>=0) glides(curMode)?openSpeed():openTempo(); };
 function openSpeed(){
   openSheet(tr('Scroll speed'),`<input class="bigbpm" id="spd" type="number" inputmode="numeric" min="1" max="${MAXSPD}" value="${prefs.speed||10}" aria-label="${tr('Speed')}">
     <p class="sub" style="justify-content:center">${tr('1 is slowest, {0} is fastest',MAXSPD)}</p>
@@ -1639,6 +1754,8 @@ function openSongEditor(gigId,song,opts){ opts=opts||{};
       <div class="acts" style="margin-top:8px"><button class="tbtn primary" id="fSplit">${tr('Split into chords and lyrics')}</button>${navigator.clipboard&&navigator.clipboard.readText?`<button class="tbtn" id="fClip">${tr('📋 Paste from clipboard')}</button>`:''}</div>
       <p class="hint">${tr('From Ultimate Guitar or any chords site: select the whole song, copy it, then paste it here.')}</p></div>
     <label>${tr('Lyrics')}<textarea id="fLyrics" class="lyr" placeholder="${tr('Paste or type the lyrics here')}">${esc(s.lyrics||'')}</textarea></label>
+    <label>${tr('Chords over the words')}<textarea id="fSheet" class="chart" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="[Verse]&#10;Am        F&#10;${tr('words of the song')}">${esc(s.sheet?sheetToTwoLines(s.sheet):'')}</textarea></label>
+    <p class="hint">${tr('For the Together view. A line of chords over each line of words, as on Ultimate Guitar. Pasting a song fills it for you.')}</p>
     <p class="hint">${tr('Leave an empty line between verses. Write Chorus on its own line above the chorus to mark it.')}</p>
     <div class="acts"><button class="tbtn primary" id="fSave">${tr('Save')}</button><button class="tbtn" id="fCancel">${tr('Cancel')}</button>${song?`<button class="tbtn" id="fDelete">${tr('Delete song')}</button>`:''}</div></div>`,()=>{
     $('fCancel').onclick=closeSheetQuiet;
@@ -1648,7 +1765,7 @@ function openSongEditor(gigId,song,opts){ opts=opts||{};
     $('fSplit').onclick=()=>{ const p=pasteSheet($('fPaste').value);
       if(!p.sections.length&&!p.lyrics){ toast(tr('No chords or words found')); return; }
       if((($('fChart').value.trim()&&p.sections.length)||($('fLyrics').value.trim()&&p.lyrics))&&!confirm(tr('Replace the chords and lyrics that are here?'))) return;
-      if(p.sections.length) $('fChart').value=serializeChart(p.sections); if(p.lyrics) $('fLyrics').value=p.lyrics;
+      if(p.sections.length) $('fChart').value=serializeChart(p.sections); if(p.lyrics) $('fLyrics').value=p.lyrics; if(p.sheet) $('fSheet').value=sheetToTwoLines(p.sheet);
       if(p.title&&!$('fTitle').value.trim()) $('fTitle').value=p.title; if(p.artist&&!$('fArtist').value.trim()) $('fArtist').value=p.artist;
       if(p.key&&!$('fKey').value.trim()) $('fKey').value=p.key; if(p.capo&&!$('fCapo').value) $('fCapo').value=p.capo;
       $('fPaste').value=''; $('fPasteBox').hidden=true; toast(tr('Done. Check it, then Save.')); };
@@ -1664,6 +1781,7 @@ function openSongEditor(gigId,song,opts){ opts=opts||{};
       const beats=Math.max(2,Math.min(12,parseInt($('fBeats').value)||4)); if(beats!==4) data.beats=beats; else delete data.beats;
       const dur=parseDur($('fDur').value); if(dur>=10&&dur<=3600) data.dur=dur; else delete data.dur;
       const lyr=$('fLyrics').value.replace(/\r/g,'').replace(/\s+$/,''); if(lyr.trim()) data.lyrics=lyr; else delete data.lyrics;
+      const sht=sheetFromLines($('fSheet').value.split('\n')); if(sht.trim()) data.sheet=sht; else delete data.sheet;
       let found=!song;
       const gigs=edit(sets=>{ if(song){ sets.forEach(st=>{ const i=st.songs.indexOf(song); if(i>=0){ st.songs[i]=data; found=true; } }); }
         else { if(!sets.length) sets.push({name:'',songs:[]}); sets[sets.length-1].songs.push(data); } });
@@ -1720,7 +1838,7 @@ function finishImport(incoming,mode,songs){
 }
 function importText(text,name){
   let o=null; try{ o=JSON.parse(text); }catch(e){}
-  if(!o&&typeof text==='string'&&text.trim()){ const p=pasteSheet(text); if(p.sections.length||p.lyrics){ const title=(p.title||name||tr('New song')).slice(0,80), song={title,key:p.key,capo:p.capo,sections:p.sections}; if(p.artist) song.artist=p.artist; if(p.lyrics) song.lyrics=p.lyrics;
+  if(!o&&typeof text==='string'&&text.trim()){ const p=pasteSheet(text); if(p.sections.length||p.lyrics){ const title=(p.title||name||tr('New song')).slice(0,80), song={title,key:p.key,capo:p.capo,sections:p.sections}; if(p.artist) song.artist=p.artist; if(p.lyrics) song.lyrics=p.lyrics; if(p.sheet) song.sheet=p.sheet;
       offerSheet([{title,song}],name); return; } }
   if(o&&o.kind==='lyrics-pack'){ const pack=sanitizeLyricsPack(o); if(!pack||!pack.gigs.length){ toast(tr('That isn’t a setlist file')); return; }
     const before=new Set(GIGS.map(g=>g.id));

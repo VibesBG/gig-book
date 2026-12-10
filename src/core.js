@@ -75,6 +75,7 @@ function sanitizeSong(x){
   { const d=parseInt(x.dur,10); if(d>=10&&d<=3600) y.dur=d; }
   if(x.tip&&typeof x.tip==='object') y.tip={en:str(x.tip.en),bg:str(x.tip.bg)};
   if(typeof x.lyrics==='string'&&x.lyrics.trim()) y.lyrics=x.lyrics.replace(/\r/g,'').slice(0,30000);
+  if(typeof x.sheet==='string'&&x.sheet.trim()) y.sheet=x.sheet.replace(/\r/g,'').slice(0,40000);
   return y;
 }
 function sanitizeGig(g){
@@ -415,7 +416,7 @@ function sheetSets(items){
 // One pasted song (Ultimate Guitar style, chords over words, [Verse] labels, or ChordPro) -> {title, artist, capo, sections, lyrics, key}
 const UG_JUNK=/^(difficulty|tuning|author|last update|strumming|tonality|transpose|autoscroll|font|print|report|rating|views?|added to|created|contributors?|ultimate[- ]guitar)\b|^\d[\d.,]*\s*[kKmM]?\s*(views|ratings?)$|^chords$|^(x\s*)?\d+(\.\d+)?\s*\/\s*5$|^capo\b\D*$/i;
 function pasteSheet(text){
-  const out={title:'',artist:'',capo:''}, lines=[];
+  const out={title:'',artist:'',capo:''}, lines=[], raws=[];   // raws keep the spacing, for chords over words
   // the site's own markup ([ch]G[/ch], [tab]) if the text came from its source
   text=String(text||'').replace(/\r/g,'').replace(/\[ch\]([^\[]*)\[\/ch\]/gi,'$1').replace(/\[\/?tab\]/gi,'');
   text.split('\n').forEach(raw=>{
@@ -425,15 +426,86 @@ function pasteSheet(text){
     const d=raw.trim().match(/^\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}$/i);
     if(d){ const k=d[1].toLowerCase(), v=(d[2]||'').trim();
       if(k==='title'||k==='t') out.title=v; else if(k==='artist'||k==='subtitle'||k==='st') out.artist=out.artist||v; else if(k==='capo') out.capo=(v.match(/\d/)||[''])[0];
-      else if(k==='soc'||k==='start_of_chorus') lines.push('[Chorus]'); else if(k==='sov'||k==='start_of_verse') lines.push('[Verse]'); else if(k==='c'||k==='comment') lines.push(sheetLabel(v)?v:'');
-      else if(/^eo/.test(k)) lines.push(''); return; }
+      else if(k==='soc'||k==='start_of_chorus'){ lines.push('[Chorus]'); raws.push('[Chorus]'); } else if(k==='sov'||k==='start_of_verse'){ lines.push('[Verse]'); raws.push('[Verse]'); }
+      else if(k==='c'||k==='comment'){ lines.push(sheetLabel(v)?v:''); raws.push(sheetLabel(v)?v:''); }
+      else if(/^eo/.test(k)){ lines.push(''); raws.push(''); } return; }
     const cp=capoIn(raw.trim()); if(cp&&!isChordOnly(raw)){ out.capo=cp; return; }
     // ChordPro words with [C]hords inside: chords go on their own line above the words
     const inl=[...raw.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1].trim());
-    if(inl.length&&inl.every(isChordWord)&&raw.replace(/\[[^\]]+\]/g,'').trim()){ lines.push(inl.join(' ')); lines.push(raw.replace(/\[[^\]]+\]/g,'')); return; }
+    if(inl.length&&inl.every(isChordWord)&&raw.replace(/\[[^\]]+\]/g,'').trim()){ lines.push(inl.join(' ')); lines.push(raw.replace(/\[[^\]]+\]/g,'')); raws.push(raw); return; }
+    if(!isTabLine(raw.trim())) raws.push(raw);
     lines.push(raw);
   });
-  return Object.assign(out,sheetBody(lines));
+  Object.assign(out,sheetBody(lines));
+  const sh=sheetFromLines(raws); if(sheetLines(sh).some(l=>l.k==='line'&&l.segs.some(x=>x.c))) out.sheet=sh;
+  return out;
+}
+
+/* ---------- chords over words ("Together" view) ---------- */
+// Kept as text: [Verse 1] alone on a line is a part, [Am] inside the words is a chord over the next letter, [*x2] is a note.
+const TAB_W=4, untab=t=>String(t).replace(/\r/g,'').replace(/\t/g,' '.repeat(TAB_W)).replace(/\s+$/,'');
+// A chord line's chords (and notes like x2) with the column each starts at
+function chordCols(line,german){
+  const out=[]; let m; const rx=/\S+/g;
+  while((m=rx.exec(line))){ const w=m[0]; if(SEP.test(w)) continue;
+    const c=chordOf(w,german); out.push({at:m.index,c:c||w.replace(/^[(\[]|[)\]]$/g,''),note:!c}); }
+  return out;
+}
+// UG-style lines (a chord line over each line of words) -> the kept text
+function sheetFromLines(lines){
+  lines=lines.map(untab);
+  const german=false, out=[];
+  const chordsOnly=cs=>cs.map(x=>'['+(x.note?'*':'')+x.c+']').join(' ');
+  for(let i=0;i<lines.length;i++){
+    const raw=lines[i], t=raw.trim();
+    if(!t){ out.push(''); continue; }
+    if(/\[[^\]]+\]/.test(t)&&[...t.matchAll(/\[([^\]]+)\]/g)].every(m=>isChordWord(m[1].trim())||m[1].startsWith('*'))&&t.replace(/\[[^\]]+\]/g,'').trim()){ out.push(t); continue; }   // ChordPro already
+    const lab=sheetLabel(t);
+    if(lab){ out.push('['+lab.l+']'); if(lab.rest){ if(chordLineKind(lab.rest,german)) out.push(chordsOnly(chordCols(lab.rest,german))); else out.push(lab.rest.trim()); } continue; }
+    if(chordLineKind(t,german)){
+      const cs=chordCols(raw,german), next=lines[i+1]!==undefined?lines[i+1]:'', nt=next.trim();
+      if(nt&&!chordLineKind(nt,german)&&!sheetLabel(nt)&&!isTabLine(nt)){
+        const ind=Math.min(raw.search(/\S/),next.search(/\S/));
+        let w=next.slice(ind); const at=cs.map(x=>({...x,at:x.at-ind}));
+        const end=Math.max(0,...at.map(x=>x.at)); if(w.length<end) w=w.padEnd(end);
+        for(let j=at.length-1;j>=0;j--){ const x=at[j], p=Math.max(0,x.at); w=w.slice(0,p)+'['+(x.note?'*':'')+x.c+']'+w.slice(p); }
+        out.push(w.replace(/\s+$/,'')); i++; continue;
+      }
+      out.push(chordsOnly(cs)); continue;
+    }
+    out.push(t);
+  }
+  return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+// The kept text -> what to draw: parts, lines of {c (chord), t (the words under it)}, chord-only lines, gaps
+function sheetLines(sheet){
+  return String(sheet||'').replace(/\r/g,'').split('\n').map(line=>{
+    const t=line.replace(/\s+$/,'');
+    if(!t.trim()) return {k:'blank'};
+    const lm=t.trim().match(/^\[([^\]]+)\]$/); if(lm&&!isChordWord(lm[1].trim())&&!lm[1].startsWith('*')) return {k:'label',l:lm[1].trim()};
+    const segs=[]; let last=0, m; const rx=/\[([^\]]+)\]/g;
+    while((m=rx.exec(t))){ const inner=m[1].trim(), isNote=inner.startsWith('*');
+      if(!isNote&&!isChordWord(inner)) continue;
+      const before=t.slice(last,m.index); if(segs.length) segs[segs.length-1].t+=before; else if(before) segs.push({c:'',t:before});
+      segs.push(isNote?{c:inner.slice(1).trim(),note:true,t:''}:{c:inner,t:''}); last=m.index+m[0].length; }
+    const tail=t.slice(last); if(segs.length) segs[segs.length-1].t+=tail; else segs.push({c:'',t:tail});
+    return {k:segs.some(x=>x.c)&&segs.every(x=>!x.t.trim())?'chords':'line',segs};
+  });
+}
+// The kept text -> a chord line over each line of words, for editing
+function sheetToTwoLines(sheet){
+  return sheetLines(sheet).map(L=>{
+    if(L.k==='blank') return ''; if(L.k==='label') return '['+L.l+']';
+    if(L.k==='chords') return L.segs.map(x=>(x.note?'*':'')+x.c).join(' ');
+    if(!L.segs.some(x=>x.c)) return L.segs.map(x=>x.t).join('');
+    let ch='', w='';
+    L.segs.forEach(x=>{ if(x.c){ const at=Math.max(w.length,ch.length?ch.length+1:0); ch=ch.padEnd(at)+(x.note?'*':'')+x.c; } w+=x.t; });
+    return ch+'\n'+w.replace(/\s+$/,'');
+  }).join('\n');
+}
+// The words alone (parts kept) — for the Lyrics view when only the sheet was given
+function sheetPlain(sheet){
+  return sheetLines(sheet).filter(L=>L.k!=='chords').map(L=>L.k==='blank'?'':L.k==='label'?'['+L.l+']':L.segs.map(x=>x.t).join('').replace(/\s+$/,'')).join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 
 /* ---------- chord voicings: found on the neck, not looked up ---------- */

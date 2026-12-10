@@ -428,6 +428,46 @@ run([
    W.location.hash='g7-25'; await sleep(200); W.location.hash='g7'; await sleep(250);
    ok('back from a song: that song is in view', W.scrollY>0, W.scrollY);
    ok('back from a song: tab still visible', inView()); }],
+ ['Z1 Together: chords sit over their word, follow the key, open grips; Lyrics falls back to the sheet', async()=>{
+   const g=[{id:'zz',name:'Z',sets:[{name:'',songs:[
+     {title:'Gora',key:'Am',sections:[{l:'Verse',c:['│ Am │ F │']}],sheet:'[Verse 1]\n[Am]Хубава си, [F]моя горо\n[C]миришеш на [G]младост\n\n[Chorus]\n[Dm]la la [G]la\n[D] [E]'},
+     {title:'Plain',key:'C',sections:[{l:'Verse',c:['│ C │']}]}]}]}];
+   const d=await open('#zz-1',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow;
+   const tog=()=>d.querySelector('[data-act="view"][data-v="together"]');
+   const names=()=>[...d.querySelectorAll('.together .tc[data-ch]')].map(x=>x.textContent);
+   ok('three views', d.querySelectorAll('.vsw button').length===3&&!!tog());
+   tog().click(); await sleep(150);
+   ok('Together shown', !!d.querySelector('.together')&&tog().getAttribute('aria-pressed')==='true');
+   ok('chords in order', names().join(' ')==='Am F C G Dm G D E', names().join(' '));
+   const f=d.querySelectorAll('.together .tc[data-ch]')[1], word=f.nextElementSibling;
+   ok('F is over "моя"', /^моя/.test(word.textContent), word.textContent);
+   ok('F starts where "моя" starts', Math.abs(f.getBoundingClientRect().left-word.getBoundingClientRect().left)<1.5);
+   ok('chord is above its word', f.getBoundingClientRect().bottom<=word.getBoundingClientRect().top+2);
+   ok('chorus marked', d.querySelectorAll('.tst.cho').length===1&&/Chorus/.test(d.querySelector('.tst.cho .lbl').textContent));
+   ok('chords-only line', !!d.querySelector('.tl.tco'));
+   ok('remembered', JSON.parse(localStorage.getItem('ag-prefs')).view==='together');
+   d.querySelector('[data-act="key+"]').click(); await sleep(120);
+   ok('key + moves the chords', ['Bbm F#','Bbm Gb'].includes(names().slice(0,2).join(' ')), names().slice(0,2).join(' '));
+   d.querySelector('[data-act="reset"]').click(); await sleep(120);
+   d.querySelector('.together .tc[data-ch]').click(); await sleep(120);
+   ok('tap a chord: its grip', !!d.querySelector('.dg[data-n="Am"]')); W.closeSheet();
+   d.querySelector('[data-act="view"][data-v="lyrics"]').click(); await sleep(120);
+   ok('Lyrics from the sheet, no chords', !!d.querySelector('.lyrics')&&/Хубава си, моя горо/.test(d.querySelector('.lyrics').textContent)&&!/\[|Am/.test(d.querySelector('.lyrics').textContent), d.querySelector('.lyrics')&&d.querySelector('.lyrics').textContent);
+   tog().click(); await sleep(100);
+   W.location.hash='zz-2'; await sleep(200);
+   ok('a song without a sheet opens in Chords', !d.querySelector('.together')&&!!d.querySelector('.sec'));
+   tog().click(); await sleep(100);
+   ok('and says how to get it', /Ultimate Guitar/.test(d.getElementById('toast').textContent), d.getElementById('toast').textContent); }],
+ ['Z2 editor: chords-over-words box, filled by a paste, saved', async()=>{
+   const g=[{id:'ze',name:'Z',sets:[{name:'',songs:[{title:'Gora',key:'Am',sections:[],sheet:'[C]one [G]two'}]}]}];
+   const d=await open('#ze-1',{'ag-gigs':g,'ag-seenWelcome':true});
+   d.querySelector('[data-act="edit"]').click(); await sleep(120);
+   ok('box shows a chord line over the words', d.getElementById('fSheet').value==='C   G\none two', d.getElementById('fSheet').value);
+   d.getElementById('fPasteBtn').click(); d.getElementById('fPaste').value='[Verse]\nAm    F\nla la la\n'; d.getElementById('fSplit').click(); await sleep(80);
+   ok('paste fills it', d.getElementById('fSheet').value==='[Verse]\nAm    F\nla la la', d.getElementById('fSheet').value);
+   d.getElementById('fSave').click(); await sleep(150);
+   const saved=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0];
+   ok('saved as chords inside the words', saved.sheet==='[Verse]\n[Am]la la [F]la', saved.sheet); }],
  ['G1 grips: Am7b5 gets its own grip, more grips with ‹ ›, the pick is remembered', async()=>{
    const g=[{id:'dg',name:'D',sets:[{name:'',songs:[{title:'Jazz',key:'Am',sections:[{l:'Verse',c:['│ Am7b5 │ D7 │ Gm/D │ Am │','│ Fm(maj7) │ (Am) │']}]}]}]}];
    const d=await open('#dg-1',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow;
@@ -454,8 +494,8 @@ run([
    for(const v of ['chords','lyrics']){
      if(v==='lyrics'){ d.querySelector('[data-act="view"][data-v="lyrics"]').click(); await sleep(150); }
      ok(v+': open', d.querySelector('.vsw [aria-pressed="true"]').dataset.v===v);
-     const box=d.querySelector('.vsw').getBoundingClientRect(), [a,b]=[...d.querySelectorAll('.vsw button')].map(x=>x.getBoundingClientRect());
-     ok(v+': halves equal', Math.abs(a.width-b.width)<=1, [a.width,b.width]);
+     const box=d.querySelector('.vsw').getBoundingClientRect(), all=[...d.querySelectorAll('.vsw button')].map(x=>x.getBoundingClientRect()), a=all[0], b=all[all.length-1];
+     ok(v+': parts equal', all.every(x=>Math.abs(x.width-a.width)<=1), all.map(x=>x.width));
      ok(v+': they fill the switch', box.right-b.right<=4&&a.left-box.left<=4, [box.left,a.left,b.right,box.right]);
      ok(v+': same height', Math.abs(a.height-b.height)<=1); widths.push(box.width);
    }
