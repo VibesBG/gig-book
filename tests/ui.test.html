@@ -515,6 +515,17 @@ run([
    W.openOptions(); await sleep(100);
    d.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true})); await sleep(80);
    ok('Escape closes Settings', !d.getElementById('shade')); }],
+ ['BUG5 the gig editor never overwrites a change that came from a bandmate meanwhile', async()=>{
+   const g=[{id:'ge',name:'G',sets:[{name:'Set 1',songs:[{title:'One',key:'C',sections:[]}]}]}];
+   const d=await open('#edit-ge',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow;
+   ok('editor open', !!d.getElementById('addSet'));
+   const g2=JSON.parse(localStorage.getItem('ag-gigs')); g2[0].sets[0].songs.push({title:'From the bassist',key:'G',sections:[]}); localStorage.setItem('ag-gigs',JSON.stringify(g2));
+   W.rebuild();   // a sync update arrived, the editor was not redrawn (e.g. a name field had focus)
+   d.getElementById('addSet').click(); await sleep(150);
+   const songs=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets.flatMap(s=>s.songs.map(x=>x.title));
+   ok('bandmate’s song kept', songs.includes('From the bassist'), songs);
+   ok('told to try again', /changed|промен/i.test(d.getElementById('toast').textContent), d.getElementById('toast').textContent);
+   ok('editor shows the new song', /From the bassist/.test(d.getElementById('view').textContent)); }],
  ['BUG3 hiding the example gig while one of its songs is open goes back to your gig list', async()=>{
    const g=[{id:'mine',name:'Mine',sets:[{name:'',songs:[{title:'A',key:'C',sections:[]}]}]}];
    const d=await open('#example-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{showExample:true}}); ok('in an example song', frame.contentWindow.eval('cur')===0); const W=frame.contentWindow;
