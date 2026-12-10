@@ -349,6 +349,7 @@ body{font-size:16px;letter-spacing:.005em}
 .tl.tco{display:flex;flex-wrap:wrap;gap:.2em .5em}
 .tl.tco .tc{padding:.1em .45em;border-radius:8px;background:var(--chip)}
 .vsw button{padding:0 8px}
+.vsw button.off{opacity:.42}
 @media (max-width:520px){ .vsw button{padding:0 3px;font-family:var(--f-cond);letter-spacing:0} }
 
 /* tabs in a song */
@@ -519,7 +520,7 @@ const BG={
  'The key, capo and tempo of these songs will match the sender’s.':'Тонът, капото и темпото на тези песни ще са като на изпращача.',
  'Link not working':'Линкът не работи','This link is broken or was cut off. Ask for it again, or ask for the file.':'Линкът е повреден или отрязан. Поискай го отново или поискай файла.',
  'Update your browser to open this link, or ask for the file.':'Обнови браузъра си, за да отвориш този линк, или поискай файла.',
- 'Lyrics':'Текст','Delete':'Изтрий','Back':'Назад','＋ Add a tab':'＋ Табулатура','Tab':'Табулатура','Edit the tab':'Редактирай табулатурата','New tab':'Нова табулатура','Solo':'Соло','Where':'Къде',
+ 'Lyrics':'Текст','Throw away the changes to this tab?':'Да откажа ли промените в табулатурата?','Replace the tabs in this song with the ones you pasted?':'Да заменя ли табулатурите в песента с поставените?','Cues, who starts, lyrics you forget…':'Кой започва, сигнали, думи, които забравяш…','Singers: Lyrics · two on one tablet: Together':'Певци: Текст · двама на един таблет: Заедно','Delete':'Изтрий','Back':'Назад','＋ Add a tab':'＋ Табулатура','Tab':'Табулатура','Edit the tab':'Редактирай табулатурата','New tab':'Нова табулатура','Solo':'Соло','Where':'Къде',
  'Top of the song':'В началото на песента','End of the song':'В края на песента','As text':'Като текст','As a grid':'Като решетка','Chord':'Акорд','Bar line':'Такт','Insert a space':'Вмъкни място',
  'Muted note':'Заглушена нота','Next':'Напред','Play a note first':'Първо изсвири нота','Can’t read this tab':'Не мога да прочета тази табулатура','Add some notes first':'Първо добави ноти',
  'Delete this tab?':'Да изтрия ли табулатурата?','Tab deleted':'Табулатурата е изтрита','Tabs keep their frets: Key and Capo don’t change them.':'Табулатурата пази ладовете си: Тон и Капо не я променят.',
@@ -528,7 +529,7 @@ const BG={
  'Tabs found in the paste: {0}. They are saved with the song.':'Табулатури в поставеното: {0}. Ще се запазят с песента.','new':'ново','Together':'Заедно','Chords over the words':'Акорди над текста','Merge chords and lyrics':'Слей акорди и текст','Add the lyrics first':'Първо добави текста','Add the chords first':'Първо добави акордите',
  'Replace what is in Chords over the words?':'Да заменя ли написаното в „Акорди над текста“?','Draft ready: move each chord over its word with spaces, then Save.':'Черновата е готова: премести всеки акорд над думата му с интервали и запази.','words of the song':'думите на песента',
  'For the Together view. A line of chords over each line of words, as on Ultimate Guitar. Pasting a song fills it for you.':'За изгледа „Заедно“. Ред акорди над всеки ред текст, както в Ultimate Guitar. Ако поставиш песен, се попълва само.',
- 'To see chords over the words, tap ✎ Edit and paste the song from Ultimate Guitar.':'За акорди над текста натисни ✎ Редактирай и постави песента от Ultimate Guitar.','This song has no chords over the words yet':'Тази песен още няма акорди над текста','Diagrams':'Хватки','Show':'Покажи','No lyrics yet. Tap ✎ Edit to add them.':'Още няма текст. Натисни ✎ Редактирай, за да го добавиш.','Paste or type the lyrics here':'Постави или напиши текста тук',
+ 'For chords over the words: ✎ Edit, then paste the song from Ultimate Guitar or tap “Merge chords and lyrics”.':'За акорди над текста: ✎ Редактирай, после постави песента от Ultimate Guitar или натисни „Слей акорди и текст“.','This song has no chords over the words yet':'Тази песен още няма акорди над текста','Diagrams':'Хватки','Show':'Покажи','No lyrics yet. Tap ✎ Edit to add them.':'Още няма текст. Натисни ✎ Редактирай, за да го добавиш.','Paste or type the lyrics here':'Постави или напиши текста тук',
  'Leave an empty line between verses. Write Chorus on its own line above the chorus to mark it.':'Остави празен ред между куплетите. Напиши Припев на отделен ред над припева, за да го отбележиш.',
  'Find a song or a line of lyrics':'Търси песен или ред от текста','Speed':'Скорост','Scroll speed':'Скорост на скрола','1 is slowest, {0} is fastest':'1 е най-бавно, {0} е най-бързо',
  'Sync':'Синхронизация','Same gigs on all your devices':'Едни и същи участия на всичките ти устройства','Account':'Профил','Sign in':'Вход','Sign out':'Изход',
@@ -577,48 +578,48 @@ function applyStatic(){
   $('scrollBtn').setAttribute('aria-label',tr('Auto-scroll')); $('tempoBtn').setAttribute('aria-label',tr('Tempo'));
 }
 const HELP={en:[
- ['Tabs for a solo','At the end of a song (Chords or Together) tap ＋ Add a tab. Pick where it goes, tap a string, then the fret: the cursor moves on by itself. Chord keeps it in place for notes played together; h p b / add a technique to the note you just played; | adds a bar line. ✎ on a tab edits it. “As text” lets you paste or type a tab.'],
- ['Together: chords over the words','The Together view puts every chord right over its word, big enough for two people on one tablet. Paste a song from Ultimate Guitar in ✎ Edit, or tap “Merge chords and lyrics” there for a song you already have, then move the chords into place with spaces.'],
- ['Songs from a PDF','Load a file › pick a PDF songbook or setlist. The app finds the titles, artists, chords and lyrics; tick the songs you want and make a new gig or add them to one of yours. In ✎ Edit, Paste a chord sheet splits a song copied from a chords website into chords and lyrics.'],
- ['How long it runs','Give a song its length in ✎ Edit (3:45). The gig page shows how long each set runs and the whole gig with breaks (a song with no length counts as 3:30, marked ≈). Set a start time in ✎ Edit gig and every song shows when it starts. In a song you see how long is left in the set.'],
- ['Paste a song','Copy a whole song from Ultimate Guitar or any chords site, then tap ＋ Paste a song in your gig (or 📋 Paste from clipboard). The title, artist, key, capo, chords and lyrics are filled in; check them and Save. On Android you can also use Share › Gig Book.'],
- ['Page-turner pedal','A Bluetooth page-turner pedal works like a keyboard. In Aa › Page-turner pedal choose whether it scrolls the song and then goes on to the next one, or jumps a whole song. Press the pedal in Test your pedal to check it is connected. On the song list the pedal opens the song you were on.'],
  ['Make a gig','Tap “Make your own gig” (or ＋ New gig). Give it a name, then add songs. Use ＋ Set and ＋ Break to split it into sets, and drag a song by ⠿ to change the order.'],
  ['Type a song','Write the section name on its own line, then the chords, separated by |. Add x2 at the end of a line to repeat it.<pre>Verse\nG | D | Am | C  x2\nChorus\nC | G | D | D</pre>Leave an empty line to continue a section without a new name.'],
+ ['Paste a song','Copy a whole song from Ultimate Guitar or any chords site, then tap ＋ Paste a song in your gig (or 📋 Paste from clipboard). The title, artist, key, capo, chords and lyrics are filled in; check them and Save. On Android you can also use Share › Gig Book.'],
+ ['Songs from a PDF','Load a file › pick a PDF songbook or setlist. The app finds the titles, artists, chords and lyrics; tick the songs you want and make a new gig or add them to one of yours. In ✎ Edit, Paste a chord sheet splits a song copied from a chords website into chords and lyrics.'],
  ['Key, capo and chords','Key − / + transposes the whole song. Capo − / + keeps the sound and changes the shapes. Tap any chord to see how to play it.'],
+ ['Chords and lyrics','Every song can have chords and lyrics. Switch with Chords | Together | Lyrics at the top of the song. In Lyrics, ▶ scrolls the words at the speed shown at the bottom. Singers: Aa › Open songs in › Lyrics; two people on one tablet: Together. Add or fix lyrics in ✎ Edit. Search finds any line of the lyrics too.'],
+ ['Together: chords over the words','The Together view puts every chord right over its word, big enough for two people on one tablet. Paste a song from Ultimate Guitar in ✎ Edit, or tap “Merge chords and lyrics” there for a song you already have, then move the chords into place with spaces.'],
+ ['Tabs for a solo','At the end of a song (Chords or Together) tap ＋ Add a tab. Pick where it goes, tap a string, then the fret: the cursor moves on by itself. Chord keeps it in place for notes played together; h p b / add a technique to the note you just played; | adds a bar line. ✎ on a tab edits it. “As text” lets you paste or type a tab.'],
  ['Tempo','Tap ♩ or BPM at the bottom to type the tempo or change it with −/+, tap along with “Tap tempo”, or start the metronome. “Count in 4” clicks four beats and keeps going. ▶ counts in too and clicks along with the song. Tap the dot at the top to stop the click.'],
- ['On stage','▶ counts you in with four clicks, then follows the song line by line at its tempo: the line you play stays near the top. − / + nudge the tempo. Tap a line to start from it, or to jump there while playing. Songs in 3/4 or 6/8: set Beats in ✎ Edit. Swipe left or right for the next or previous song. A Bluetooth page-turner pedal works too (arrow keys or Page Up / Page Down). Turn on “Keep screen on” in Aa.'],
- ['Chords and lyrics','Every song can have chords and lyrics. Switch with Chords | Lyrics at the top of the song. In Lyrics, ▶ scrolls the words at the speed shown at the bottom. Singers: Aa › Open songs in › Lyrics. Add or fix lyrics in ✎ Edit. Search finds any line of the lyrics too.'],
+ ['How long it runs','Give a song its length in ✎ Edit (3:45). The gig page shows how long each set runs and the whole gig with breaks (a song with no length counts as 3:30, marked ≈). Set a start time in ✎ Edit gig and every song shows when it starts. In a song you see how long is left in the set.'],
+ ['On stage','▶ counts you in with four clicks, then follows the song line by line at its tempo: the line you play stays near the top. − / + nudge the tempo. In Chords, tap a line to start from it, or to jump there while playing; in Together and Lyrics ▶ scrolls at the speed shown at the bottom (each song keeps its own). Songs in 3/4 or 6/8: set Beats in ✎ Edit. Swipe left or right for the next or previous song. A Bluetooth page-turner pedal works too (arrow keys or Page Up / Page Down). Turn on “Keep screen on” in Aa.'],
+ ['Page-turner pedal','A Bluetooth page-turner pedal works like a keyboard. In Aa › Page-turner pedal choose whether it scrolls the song and then goes on to the next one, or jumps a whole song. Press the pedal in Test your pedal to check it is connected. On the song list the pedal opens the song you were on.'],
  ['Add to Home Screen','iPhone/iPad: open in Safari, tap Share, then “Add to Home Screen”. Android: Chrome menu ⋮, then “Add to Home screen”. After the first visit it works without internet.'],
  ['Send to a bandmate','Open a gig and tap ↗ Send. Pick the songs, tap Send file, then choose Viber, WhatsApp or Messenger and the person. They save the file and open it with Load a file; the app asks whether to add the gig. Your key, capo and tempo go with it; your notes stay yours. Send it again after a change and their copy is updated.'],
  ['Back up and share','In a gig, tap “Save gig to file” to back it up or send it to a bandmate. “Load a file” puts it on another phone. Aa › My gigs › Save all makes one backup of everything.'],
  ['Sync and your band','Aa › Sync › Sign in (Google or email) on every phone, tablet and computer you use. Your gigs, lyrics, keys and notes are then the same everywhere, by themselves. No internet? Keep playing; changes go up when you are back online.\nTo share a gig with the band, open it, tap ↗ Send, then “Send invite link”. They sign in once and always have your latest version. They can only look, unless you mark them “Can edit”.'],
  ['Your data','Not signed in: your gigs, notes and changes are only on this device, so keep a backup file. Signed in: they are also kept in your account, and only you (and the band members of a gig you share) can see them.']
 ],bg:[
- ['Табулатура за соло','В края на песента (Акорди или Заедно) натисни ＋ Табулатура. Избери къде да е, натисни струна, после лада: курсорът сам минава напред. „Акорд“ го държи на място за ноти, свирени заедно; h p b / добавят техника към току-що изсвирената нота; | слага такт. ✎ на табулатурата я редактира. „Като текст“ позволява да поставиш или напишеш табулатура.'],
- ['Заедно: акорди над текста','Изгледът „Заедно“ слага всеки акорд точно над думата му, достатъчно едро за двама на един таблет. Постави песен от Ultimate Guitar в ✎ Редактирай или натисни там „Слей акорди и текст“ за песен, която вече имаш, и премести акордите на място с интервали.'],
- ['Песни от PDF','Load a file › избери PDF с песни или сетлист. Приложението намира заглавия, изпълнители, акорди и текстове; отметни песните и направи ново участие или ги добави към свое. В ✎ Редакция „Постави готови акорди“ разделя песен, копирана от сайт с акорди, на акорди и текст.'],
- ['Колко трае','Дай дължина на песента в ✎ Редакция (3:45). Страницата на участието показва колко трае всеки сет и цялото участие с почивките (песен без дължина се смята за 3:30, със знак ≈). Сложи начален час в ✎ Редакция на участие и до всяка песен пише кога започва. В песента виждаш колко остава до края на сета.'],
- ['Постави песен','Копирай цяла песен от Ultimate Guitar или друг сайт с акорди и натисни ＋ Постави песен в участието (или 📋 Постави от клипборда). Заглавието, изпълнителят, тоналността, капото, акордите и текстът се попълват; провери ги и натисни Запази. На Android може и Сподели › Gig Book.'],
- ['Педал за прелистване','Bluetooth педалът работи като клавиатура. В Aa › Педал за прелистване избери дали да скролва песента и после да минава на следващата, или да прескача цяла песен. Натисни педала при „Пробвай педала“, за да видиш дали е свързан. От списъка педалът отваря песента, на която си бил.'],
  ['Направи участие','Натисни „Направи свое участие“ (или ＋ Ново участие). Дай му име и добави песни. С ＋ Сет и ＋ Почивка го делиш на сетове, а за да смениш реда, плъзни песента за ⠿.'],
  ['Въведи песен','Напиши името на частта на отделен ред, после акордите, разделени с |. Добави x2 в края на реда, за да се повтори.<pre>Куплет\nG | D | Am | C  x2\nПрипев\nC | G | D | D</pre>Празен ред продължава частта без ново име.'],
+ ['Постави песен','Копирай цяла песен от Ultimate Guitar или друг сайт с акорди и натисни ＋ Постави песен в участието (или 📋 Постави от клипборда). Заглавието, изпълнителят, тоналността, капото, акордите и текстът се попълват; провери ги и натисни Запази. На Android може и Сподели › Gig Book.'],
+ ['Песни от PDF','Зареди файл › избери PDF с песни или сетлист. Приложението намира заглавия, изпълнители, акорди и текстове; отметни песните и направи ново участие или ги добави към свое. В ✎ Редактирай „Постави готови акорди“ разделя песен, копирана от сайт с акорди, на акорди и текст.'],
  ['Тон, капо и акорди','Тон − / + транспонира цялата песен. Капо − / + пази звученето и сменя позициите. Натисни акорд, за да видиш как се хваща.'],
+ ['Акорди и текст','Всяка песен може да има акорди и текст. Сменяй ги с Акорди | Заедно | Текст горе в песента. В Текст ▶ скролва думите със скоростта, показана долу. Певци: Aa › Отваряй песните в › Текст; двама на един таблет: Заедно. Добавяй или поправяй текста в ✎ Редактирай. Търсенето намира и ред от текста.'],
+ ['Заедно: акорди над текста','Изгледът „Заедно“ слага всеки акорд точно над думата му, достатъчно едро за двама на един таблет. Постави песен от Ultimate Guitar в ✎ Редактирай или натисни там „Слей акорди и текст“ за песен, която вече имаш, и премести акордите на място с интервали.'],
+ ['Табулатура за соло','В края на песента (Акорди или Заедно) натисни ＋ Табулатура. Избери къде да е, натисни струна, после лада: курсорът сам минава напред. „Акорд“ го държи на място за ноти, свирени заедно; h p b / добавят техника към току-що изсвирената нота; | слага такт. ✎ на табулатурата я редактира. „Като текст“ позволява да поставиш или напишеш табулатура.'],
  ['Темпо','Натисни ♩ или BPM долу, за да напишеш темпото или да го смениш с −/+, почукай с „Почукай темпо“ или пусни метронома. „Отброй 4“ брои четири удара и продължава. ▶ също отброява и щрака заедно с песента. Натисни точката горе, за да спреш метронома.'],
- ['На сцената','▶ отброява четири удара и после следва песента ред по ред в нейното темпо: редът, който свириш, стои горе. − / + леко сменят темпото. Натисни ред, за да започнеш от него или да скочиш там по време на свирене. Песни в 3/4 или 6/8: задай Удари в ✎ Редактирай. Плъзни наляво или надясно за следваща или предишна песен. Работи и Bluetooth педал за страници (стрелки или Page Up / Page Down). Включи „Екранът да не гасне“ в Aa.'],
- ['Акорди и текст','Всяка песен може да има акорди и текст. Сменяй ги с Акорди | Текст горе в песента. В Текст ▶ скролва думите със скоростта, показана долу. Певци: Aa › Отваряй песните в › Текст. Добавяй или поправяй текста в ✎ Редактирай. Търсенето намира и ред от текста.'],
+ ['Колко трае','Дай дължина на песента в ✎ Редактирай (3:45). Страницата на участието показва колко трае всеки сет и цялото участие с почивките (песен без дължина се смята за 3:30, със знак ≈). Сложи начален час в ✎ Редактирай участието и до всяка песен пише кога започва. В песента виждаш колко остава до края на сета.'],
+ ['На сцената','▶ отброява четири удара и после следва песента ред по ред в нейното темпо: редът, който свириш, стои горе. − / + леко сменят темпото. В Акорди натисни ред, за да започнеш от него или да скочиш там по време на свирене; в Заедно и Текст ▶ скролва със скоростта, показана долу (всяка песен пази своята). Песни в 3/4 или 6/8: задай Удари в ✎ Редактирай. Плъзни наляво или надясно за следваща или предишна песен. Работи и Bluetooth педал за страници (стрелки или Page Up / Page Down). Включи „Екранът да не гасне“ в Aa.'],
+ ['Педал за прелистване','Bluetooth педалът работи като клавиатура. В Aa › Педал за прелистване избери дали да скролва песента и после да минава на следващата, или да прескача цяла песен. Натисни педала при „Пробвай педала“, за да видиш дали е свързан. От списъка педалът отваря песента, на която си бил.'],
  ['Добави на началния екран','iPhone/iPad: отвори в Safari, натисни Сподели, после „Добави към началния екран“. Android: менюто ⋮ в Chrome, после „Добави към началния екран“. След първото отваряне работи и без интернет.'],
  ['Изпрати на колега','Отвори участие и натисни ↗ Изпрати. Избери песните, натисни „Изпрати файла“ и избери Viber, WhatsApp или Messenger и човека. Той запазва файла и го отваря със „Зареди файл“; приложението пита дали да добави участието. Тонът, капото и темпото отиват с него, бележките остават твои. Прати го пак след промяна и копието му се обновява.'],
  ['Резервно копие и споделяне','В участие натисни „Запази във файл“, за да го пазиш или пратиш на колега. „Зареди файл“ го слага на друг телефон. Aa › Моите участия › Запази всички прави едно копие на всичко.'],
  ['Синхронизация и групата','Aa › Синхронизация › Вход (Google или имейл) на всеки телефон, таблет и компютър. Участията, текстовете, тоновете и бележките са еднакви навсякъде, сами. Няма интернет? Продължавай да свириш; промените се качват, когато има връзка.\nЗа да споделиш участие с групата, отвори го, натисни ↗ Изпрати, после „Изпрати линк за покана“. Те влизат веднъж и винаги имат последната ти версия. Само гледат, освен ако не ги отбележиш „Може да редактира“.'],
- ['Твоите данни','Участията, бележките и промените се пазят само на това устройство. Нищо не се изпраща никъде. Ако изчистиш данните на браузъра, те се трият, затова пази резервен файл.']
+ ['Твоите данни','Без вход: участията, бележките и промените са само на това устройство, затова пази резервен файл. С вход: пазят се и в профила ти и ги виждаш само ти (и колегите от участие, което споделиш).']
 ]};
 function openHelp(){
   openSheet(tr('Help'),'<div class="help">'+(DEMO?'':'<p><a href="welcome.html">'+tr('What is Gig Book?')+'</a></p>')+(HELP[prefs.lang]||HELP.en).map(([h,b])=>`<section><h4>${esc(h)}</h4><p>${b.replace(/\n/g,'\n')}</p></section>`).join('')+'</div>');
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=2;
+const ABOUT_V=3;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -922,7 +923,10 @@ function openTabEditor(song,idx){
       if(!text){ $('tText').value=tabRender(t,clean()).join('\n'); text=true; }
       else { if(!fromText()) return; text=false; draw(); }
       $('tText').hidden=!text; $('tGrid').hidden=$('tPad').hidden=text; $('tMode').textContent=text?tr('As a grid'):tr('As text'); };
-    $('tCancel').onclick=closeSheetQuiet;
+    const start=JSON.stringify([t.l,cols]);
+    const leave=()=>{ const now=JSON.stringify([$('tName').value.trim()||t.l,text?$('tText').value:cols]);
+      if(now!==start&&clean().some(hasNote)&&!confirm(tr('Throw away the changes to this tab?'))) return; closeSheetQuiet(); };
+    $('tCancel').onclick=leave; $('sheetClose').onclick=leave;
     $('tSave').onclick=()=>{
       if(text&&!fromText()) return;
       const out=clean(); if(!out.some(hasNote)){ toast(tr('Add some notes first')); return; }
@@ -945,7 +949,7 @@ function showSong(i){
   const shapeKey=keyName(k.key,shift), soundKey=keyName(k.key,c0+st.t), flats=useFlats(shapeKey);
   const bpm=bpmOf(s), mode=curMode=modeOf(s);
   const tabs=s.tabs||[], ed=!LIST.ex&&canEdit(LIST.id), moved=!!(st.t||st.c!==c0);
-  const vsw=`<div class="vsw" role="group" aria-label="${tr('Show')}"><button data-act="view" data-v="chords" aria-pressed="${mode==='chords'}">${tr('Chords')}</button><button data-act="view" data-v="together" aria-pressed="${mode==='together'}">${tr('Together')}</button><button data-act="view" data-v="lyrics" aria-pressed="${mode==='lyrics'}">${tr('Lyrics')}</button></div>`;
+  const vsw=`<div class="vsw" role="group" aria-label="${tr('Show')}"><button data-act="view" data-v="chords" aria-pressed="${mode==='chords'}">${tr('Chords')}</button><button data-act="view" data-v="together" aria-pressed="${mode==='together'}"${s.sheet?'':' class="off" aria-disabled="true"'}>${tr('Together')}</button><button data-act="view" data-v="lyrics" aria-pressed="${mode==='lyrics'}"${s.lyrics||s.sheet?'':' class="off" aria-disabled="true"'}>${tr('Lyrics')}</button></div>`;
   $('homeBtn').hidden=false; $('dock').hidden=false; aboutBtn(false);
   $('title').innerHTML=`<span class="num">${s.no}</span>${esc(s.title)}`;
   let h=`<article class="song">
@@ -973,7 +977,7 @@ function showSong(i){
   }); h+=TB(pl.end); }
   if(mode==='chords'&&!k.sections.length) h+=`<p class="empty">${LIST.ex?'':tr('No chords yet. Tap ✎ Edit to add them.')}</p>`;
   if(mode!=='lyrics'&&ed) h+=`<div class="addtab"><button class="tbtn" data-act="tabnew">${tr('＋ Add a tab')}</button></div>`;
-  h+=`<div class="mynote"><label for="mynote">${tr('My notes')}</label><textarea id="mynote" placeholder="${tr('Cues, who starts, lyrics you forget… (saved on this device)')}">${esc(st.note)}</textarea></div></article>`;
+  h+=`<div class="mynote"><label for="mynote">${tr('My notes')}</label><textarea id="mynote" placeholder="${cloud.user?tr('Cues, who starts, lyrics you forget…'):tr('Cues, who starts, lyrics you forget… (saved on this device)')}">${esc(st.note)}</textarea></div></article>`;
   view.innerHTML=h;
   $('mynote').oninput=e=>saveS(s,{note:e.target.value});
   const p=SONGS[i-1],n=SONGS[i+1];
@@ -1022,7 +1026,7 @@ view.addEventListener('click',e=>{
     case 'tabedit': openTabEditor(s,+b.dataset.i); break;
     case 'tempo': openTempo(); break;
     case 'view': if(b.dataset.v==='lyrics'&&!s.lyrics&&!s.sheet){ toast(!LIST.ex&&canEdit(LIST.id)?tr('No lyrics yet. Tap ✎ Edit to add them.'):tr('This song has no lyrics yet')); break; }
-      if(b.dataset.v==='together'&&!s.sheet){ toast(!LIST.ex&&canEdit(LIST.id)?tr('To see chords over the words, tap ✎ Edit and paste the song from Ultimate Guitar.'):tr('This song has no chords over the words yet')); break; }
+      if(b.dataset.v==='together'&&!s.sheet){ toast(!LIST.ex&&canEdit(LIST.id)?tr('For chords over the words: ✎ Edit, then paste the song from Ultimate Guitar or tap “Merge chords and lyrics”.'):tr('This song has no chords over the words yet')); break; }
       stopScroll(); forceView=b.dataset.v; prefs.view=b.dataset.v; savePrefs(); playLine=0; showSong(cur); window.scrollTo(0,0); break;
   }
 });
@@ -1032,7 +1036,7 @@ view.addEventListener('keydown',e=>{ const ch=e.target.closest&&e.target.closest
 function openSheet(title,body,onMount){
   $('sheetHost').innerHTML=`<div class="shade" id="shade"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="sheet-h"><h3>${esc(title)}</h3><button class="tool" id="sheetClose" aria-label="${tr('Close')}">✕</button></div>${body}</div></div>`;
-  $('shade').onclick=e=>{ if(e.target.id==='shade'&&!$('fChart')) closeSheet(); };
+  $('shade').onclick=e=>{ if(e.target.id==='shade'&&!$('fChart')&&!$('tGrid')) closeSheet(); };
   $('sheetClose').onclick=closeSheet;
   if(onMount) onMount();
 }
@@ -1063,8 +1067,8 @@ function openOptions(){
     <div class="opt"><span>${tr('Language')}<small>English · Български</small></span>${segHTML('optLang',[['en','EN'],['bg','БГ']],prefs.lang)}</div>
     <div class="opt"><span>${tr('Text size')}<small id="sizeLbl">${Math.round(prefs.scale*100)}%</small></span>${segHTML('optSize',[['-','A−'],['+','A+']],'')}</div>
     <div class="opt"><span>${tr('Look')}<small>${tr('Stage is dark, Daylight for sun')}</small></span>${segHTML('optTheme',[['dark',tr('Stage')],['light',tr('Daylight')]],isDark()?'dark':'light')}</div>
-    <div class="opt"><span>${tr('Keep screen on')}<small>${tr('While this page is open')}</small></span>${segHTML('optWake',[['on',tr('On')],['off',tr('Off')]],lock?'on':'off')}</div>
-    <div class="opt"><span>${tr('Open songs in')}<small>${tr('Singers: pick Lyrics')}</small></span>${segHTML('optView',[['chords',tr('Chords')],['together',tr('Together')],['lyrics',tr('Lyrics')]],prefs.view||'chords')}</div>
+    <div class="opt"><span>${tr('Keep screen on')}<small>${tr('While this page is open')}</small></span>${segHTML('optWake',[['on',tr('On')],['off',tr('Off')]],prefs.wake||lock?'on':'off')}</div>
+    <div class="opt"><span>${tr('Open songs in')}<small>${tr('Singers: Lyrics · two on one tablet: Together')}</small></span>${segHTML('optView',[['chords',tr('Chords')],['together',tr('Together')],['lyrics',tr('Lyrics')]],prefs.view||'chords')}</div>
     <div class="opt"><span>${tr('Page-turner pedal')}<small>${tr('What the pedal does in a song')}</small></span>${segHTML('optPedal',[['scroll',tr('Scroll, then next song')],['song',tr('Next song')]],prefs.pedal==='song'?'song':'scroll')}</div>
     <div class="opt"><span>${tr('Test your pedal')}<small id="pedalTest">${tr('Press it now')}</small></span></div>
     <div class="opt"><span>${tr('Simplify chords')}<small>Am7 → Am, Cadd9 → C, D/F# → D</small></span>${segHTML('optSimple',[['1',tr('On')],['0',tr('Off')]],prefs.simple?'1':'0')}</div>
@@ -1077,7 +1081,7 @@ function openOptions(){
     const wire=(id,fn)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{fn(b.dataset.v);$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b&&id!=='optSize')))});
     wire('optSize',v=>{setScale(prefs.scale+(v==='+'?.1:-.1));$('sizeLbl').textContent=Math.round(prefs.scale*100)+'%'});
     wire('optTheme',v=>{document.documentElement.dataset.theme=v;prefs.theme=v;savePrefs()});
-    wire('optWake',v=>{ v==='on'?wakeOn():wakeOff(); });
+    wire('optWake',v=>{ prefs.wake=v==='on'; savePrefs(); v==='on'?wakeOn():wakeOff(); });
     wire('optSimple',v=>{prefs.simple=v==='1';savePrefs();refresh()});
     wire('optView',v=>{prefs.view=v;forceView=null;savePrefs();refresh()});
     wire('optAcc',v=>{prefs.acc=v;savePrefs();refresh()});
@@ -1109,6 +1113,7 @@ async function wakeOn(){
   catch(e){ lock=null; toast(tr('Screen lock not allowed here')); }
 }
 async function wakeOff(){ wantLock=false; try{ if(lock) await lock.release(); }catch(e){} lock=null; toast(tr('Screen can turn off')); }
+if(prefs.wake&&!DEMO){ wantLock=true; if('wakeLock' in navigator) grabLock().catch(()=>{}); }   // "Keep screen on" stays on between visits
 document.addEventListener('visibilitychange',async()=>{ if(document.visibilityState!=='visible') return;
   if(metro.on&&metro.ctx&&metro.next<metro.ctx.currentTime) metro.next=metro.ctx.currentTime+.05;   // no burst of missed clicks
   glideT=0;   // lyrics don't jump ahead after the screen was off
@@ -1129,7 +1134,8 @@ let glideRaf=0, glideT=0, glideAcc=0;
 // speed 1–30, 2.5 px a second per step (was 1–15 = 10–80 px/s: old values move to the same speed on the new scale)
 const MAXSPD=30;
 if(!prefs.spd2){ const old=store.get('prefs',{}).speed; if(old>=1&&old<=15) prefs.speed=Math.min(MAXSPD,2+2*old); prefs.spd2=1; savePrefs(); }
-const pxPerSec=()=>(prefs.speed||10)*2.5;
+const speedOf=()=>{ const v=cur>=0&&SONGS[cur]?+sstate(SONGS[cur]).spd:0; return v>=1&&v<=MAXSPD?v:(prefs.speed||10); };
+const pxPerSec=()=>speedOf()*2.5;
 function glideTick(t){ if(!scrolling) return;
   if(glideT){ glideAcc+=pxPerSec()*Math.min(t-glideT,100)/1000; const s=Math.floor(glideAcc); if(s){ window.scrollBy(0,s); glideAcc-=s; } }
   glideT=t;
@@ -1156,17 +1162,17 @@ function playFrom(i){
 }
 function stopScroll(){ const was=scrolling; scrolling=false; clearTimeout(playTimer); cancelAnimationFrame(glideRaf); if(was&&metro.on&&metro.byScroll) metroStop(); syncScrollUI(); }
 function syncScrollUI(){ const b=songBpm(), ly=cur>=0&&glides(curMode); $('scroller').classList.toggle('on',scrolling); $('scrollIcon').textContent=scrolling?'❚❚':'▶';
-  $('tempoLbl').textContent=ly?tr('Speed'):'BPM'; $('scrollSpd').textContent=ly?String(prefs.speed||10):'♩ '+(b||'–'); }
+  $('tempoLbl').textContent=ly?tr('Speed'):'BPM'; $('scrollSpd').textContent=ly?String(speedOf()):'♩ '+(b||'–'); }
 $('scrollBtn').onclick=()=>scrolling?stopScroll():startScroll();
 $('tempoBtn').onclick=()=>{ if(cur>=0) glides(curMode)?openSpeed():openTempo(); };
 function openSpeed(){
-  openSheet(tr('Scroll speed'),`<input class="bigbpm" id="spd" type="number" inputmode="numeric" min="1" max="${MAXSPD}" value="${prefs.speed||10}" aria-label="${tr('Speed')}">
+  openSheet(tr('Scroll speed'),`<input class="bigbpm" id="spd" type="number" inputmode="numeric" min="1" max="${MAXSPD}" value="${speedOf()}" aria-label="${tr('Speed')}">
     <p class="sub" style="justify-content:center">${tr('1 is slowest, {0} is fastest',MAXSPD)}</p>
     <div class="bpmrow"><button class="tbtn" data-s="-1">−1</button><button class="tbtn" data-s="1">+1</button></div>`,()=>{
-    const setS=(v,typing)=>{ prefs.speed=Math.min(MAXSPD,Math.max(1,Math.round(v))); if(!typing) $('spd').value=prefs.speed; savePrefs(); syncScrollUI(); };
+    const setS=(v,typing)=>{ const x=Math.min(MAXSPD,Math.max(1,Math.round(v))); prefs.speed=x; if(!typing) $('spd').value=x; savePrefs(); if(cur>=0&&SONGS[cur]) saveS(SONGS[cur],{spd:x}); syncScrollUI(); };
     $('spd').oninput=e=>{ const v=parseInt(e.target.value,10); if(v>=1&&v<=MAXSPD) setS(v,true); };
-    $('spd').onchange=e=>{ const v=parseInt(e.target.value,10); setS(v>=1?v:prefs.speed); };
-    $('sheetHost').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>setS(prefs.speed+(+b.dataset.s)));
+    $('spd').onchange=e=>{ const v=parseInt(e.target.value,10); setS(v>=1?v:speedOf()); };
+    $('sheetHost').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>setS(speedOf()+(+b.dataset.s)));
   });
 }
 syncScrollUI();
@@ -1314,7 +1320,7 @@ function openSongEditor(gigId,song,opts){ opts=opts||{};
       if(!p.sections.length&&!p.lyrics){ toast(tr('No chords or words found')); return; }
       if((($('fChart').value.trim()&&p.sections.length)||($('fLyrics').value.trim()&&p.lyrics))&&!confirm(tr('Replace the chords and lyrics that are here?'))) return;
       if(p.sections.length) $('fChart').value=serializeChart(p.sections); if(p.lyrics) $('fLyrics').value=p.lyrics; if(p.sheet) $('fSheet').value=sheetToTwoLines(p.sheet);
-      if(p.tabs){ pasteTabs=p.tabs; $('fTabsInfo').hidden=false; $('fTabsInfo').textContent=tr('Tabs found in the paste: {0}. They are saved with the song.',p.tabs.length); }
+      if(p.tabs&&!((song&&song.tabs&&song.tabs.length)&&!confirm(tr('Replace the tabs in this song with the ones you pasted?')))){ pasteTabs=p.tabs; $('fTabsInfo').hidden=false; $('fTabsInfo').textContent=tr('Tabs found in the paste: {0}. They are saved with the song.',p.tabs.length); }
       if(p.title&&!$('fTitle').value.trim()) $('fTitle').value=p.title; if(p.artist&&!$('fArtist').value.trim()) $('fArtist').value=p.artist;
       if(p.key&&!$('fKey').value.trim()) $('fKey').value=p.key; if(p.capo&&!$('fCapo').value) $('fCapo').value=p.capo;
       $('fPaste').value=''; $('fPasteBox').hidden=true; toast(tr('Done. Check it, then Save.')); };
@@ -1662,7 +1668,7 @@ function pushState(id){
   fs.setDoc(fs.doc(cloud.db,'users',cloud.user.uid,'state',k.d),{songs:JSON.stringify(songs),rev,updated:Date.now()}).catch(cloudErr);
 }
 function cleanState(v){ if(!v||typeof v!=='object') return null; const o={}, t=parseInt(v.t,10), c=parseInt(v.c,10), b=parseInt(v.bpm,10);
-  if(t>=-11&&t<=11) o.t=t; if(c>=0&&c<=9) o.c=c; if(b>=30&&b<=300) o.bpm=b; if(v.played===true) o.played=true; if(typeof v.note==='string'&&v.note) o.note=v.note.slice(0,5000);
+  if(t>=-11&&t<=11) o.t=t; if(c>=0&&c<=9) o.c=c; if(b>=30&&b<=300) o.bpm=b; if(v.played===true) o.played=true; if(typeof v.note==='string'&&v.note) o.note=v.note.slice(0,5000); { const sp=parseInt(v.spd,10); if(sp>=1&&sp<=30) o.spd=sp; }
   return Object.keys(o).length?o:null; }
 function onStates(snap){
   cloud.lastStates=snap; if(!cloud.user) return;

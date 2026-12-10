@@ -479,6 +479,50 @@ run([
    d.getElementById('fSave').click(); await sleep(150);
    const saved=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0];
    ok('saved as chords inside the words', saved.sheet==='[Verse]\n[Am]la la [F]la', saved.sheet); }],
+ ['PL1 tab editor: a stray tap outside or ✕ never throws away notes without asking', async()=>{
+   const g=[{id:'pg',name:'T',sets:[{name:'',songs:[{title:'Song',key:'Am',sections:[{l:'Solo',c:['│ Am │']}]}]}]}];
+   const d=await open('#pg-1',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow; let asked=0; W.confirm=()=>{ asked++; return false; };
+   d.querySelector('[data-act="tabnew"]').click(); await sleep(150);
+   d.getElementById('shade').click(); await sleep(50); ok('tap outside: still open', !!d.querySelector('.tgrid'));
+   d.querySelector('.tpad [data-f="5"]').click();
+   d.getElementById('sheetClose').click(); await sleep(50); ok('✕ with notes: asks, stays on No', asked===1&&!!d.querySelector('.tgrid'), asked);
+   d.getElementById('tCancel').click(); await sleep(50); ok('Cancel with notes: asks too', asked===2&&!!d.querySelector('.tgrid'), asked);
+   W.confirm=()=>true; d.getElementById('tCancel').click(); await sleep(50); ok('Yes closes', !d.querySelector('.tgrid')); }],
+ ['PL2 pasting into a song that has tabs asks before replacing them', async()=>{
+   const STD=['e','B','G','D','A','E'];
+   const g=[{id:'pp',name:'T',sets:[{name:'',songs:[{title:'Song',key:'Am',sections:[],tabs:[{l:'Mine',at:'',n:1,s:STD,cols:[['3','','','','','']]}]}]}]}];
+   const d=await open('#pp-1',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow; let q=[]; W.confirm=m=>{ q.push(m); return false; };
+   d.querySelector('[data-act="edit"]').click(); await sleep(120);
+   d.getElementById('fPasteBtn').click(); d.getElementById('fPaste').value='[Solo]\ne|---5-7---|\nB|---------|\nG|---------|\nD|---------|\nA|---------|\nE|---------|\n[Verse]\nAm\nla'; d.getElementById('fSplit').click(); await sleep(80);
+   ok('asked about the tabs', q.some(m=>/tab|табулат/i.test(m)), q);
+   d.getElementById('fSave').click(); await sleep(150);
+   const t=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].tabs;
+   ok('No keeps mine', t&&t.length===1&&t[0].l==='Mine', t); }],
+ ['PL3 views a song lacks look off; the Together hint mentions Merge', async()=>{
+   const g=[{id:'pv',name:'T',sets:[{name:'',songs:[{title:'Song',key:'C',sections:[{l:'V',c:['│ C │']}],lyrics:'la'}]}]}];
+   const d=await open('#pv-1',{'ag-gigs':g,'ag-seenWelcome':true});
+   const b=v=>d.querySelector(`.vsw [data-v="${v}"]`);
+   ok('Together looks off', b('together').classList.contains('off')&&b('together').getAttribute('aria-disabled')==='true');
+   ok('Lyrics is on', !b('lyrics').classList.contains('off'));
+   b('together').click(); await sleep(80);
+   ok('hint names both ways', /Ultimate Guitar/.test(d.getElementById('toast').textContent)&&/Merge|Слей/.test(d.getElementById('toast').textContent), d.getElementById('toast').textContent); }],
+ ['PL4 each song keeps its own scroll speed', async()=>{
+   const g=[{id:'ps',name:'T',sets:[{name:'',songs:[{title:'Slow',key:'C',sections:[],lyrics:'a'},{title:'Fast',key:'C',sections:[],lyrics:'b'}]}]}];
+   const d=await open('#ps-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{view:'lyrics',speed:10,spd2:1}}); const W=frame.contentWindow;
+   W.openSpeed(); await sleep(80); d.querySelector('[data-s="1"]').click(); d.querySelector('[data-s="1"]').click(); W.closeSheetQuiet(); await sleep(50);
+   ok('song 1 at 12', d.getElementById('scrollSpd').textContent==='12', d.getElementById('scrollSpd').textContent);
+   W.location.hash='ps-2'; await sleep(150);
+   W.openSpeed(); await sleep(80); d.querySelector('[data-s="-1"]').click(); W.closeSheetQuiet(); await sleep(50);
+   ok('song 2 at 11 (starts from the last speed you used)', d.getElementById('scrollSpd').textContent==='11', d.getElementById('scrollSpd').textContent);
+   W.location.hash='ps-1'; await sleep(150);
+   ok('song 1 still 12', d.getElementById('scrollSpd').textContent==='12', d.getElementById('scrollSpd').textContent); }],
+ ['PL5 Keep screen on is remembered', async()=>{
+   let d=await open('#example',{'ag-seenWelcome':true}); let W=frame.contentWindow;
+   W.openOptions(); await sleep(100); d.querySelector('#optWake [data-v="on"]').click(); await sleep(80);
+   const p=JSON.parse(localStorage.getItem('ag-prefs')); ok('saved', p.wake===true, p);
+   d=await open('#example',{'ag-seenWelcome':true,'ag-prefs':p}); W=frame.contentWindow;
+   W.openOptions(); await sleep(100); ok('still on after reopening', d.querySelector('#optWake [data-v="on"]').getAttribute('aria-pressed')==='true');
+   d.querySelector('#optWake [data-v="off"]').click(); await sleep(80); ok('off saved', JSON.parse(localStorage.getItem('ag-prefs')).wake===false); }],
  ['TB1 a tab shows in its part, in Chords and Together, not in Lyrics', async()=>{
    const STD=['e','B','G','D','A','E'], n5=['5','','','','',''];
    const g=[{id:'tb',name:'T',sets:[{name:'',songs:[{title:'Solo song',key:'Am',lyrics:'la',

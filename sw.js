@@ -1,6 +1,6 @@
 // Offline support. The app is saved on the first visit, so it opens at a venue with no internet.
 // Online it takes the newest version, but if the signal is weak (no answer in 3 s) it opens the saved copy.
-const CACHE='gig-book-v31';
+const CACHE='gig-book-v32';
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(k=>k.addAll(['./','welcome.html','manifest.webmanifest','pick-192.png','pick-512.png','pick-180.png'])).catch(()=>{}).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&/^(gig-book|chords-sheet|setlists)-/.test(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

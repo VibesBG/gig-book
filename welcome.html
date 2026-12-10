@@ -126,6 +126,7 @@ en:{
     gig:['The whole gig','Sets, a break and a start time. Every song shows when it starts and how long the gig runs. Tap a song to open it.']},
   newsH:'What’s new',
   news:[
+    ['2026-12-10','Small things for the stage','each song keeps its own scroll speed in Together and Lyrics; “Keep screen on” stays on between visits; the help is in a clearer order.'],
     ['2026-12-10','Tabs for solos and riffs','write a solo on your phone: tap a string, then the fret, and it lines up by itself. It shows in the song right where the solo is played. Tabs pasted from Ultimate Guitar are kept too.'],
     ['2026-12-10','Together view','chords right over the words, like on chord sites. Big enough for two people reading one tablet; two columns when the tablet lies sideways. Paste a song from Ultimate Guitar, or tap “Merge chords and lyrics” for songs you already have.'],
     ['2026-12-10','Grips for any chord','tap a chord to see how to hold it — also Am7b5, G#dim7 or Gm/D — and flip through other grips with ‹ ›. Your pick is remembered.'],
@@ -166,6 +167,7 @@ bg:{
     gig:['Цялото участие','Сетове, почивка и начален час. До всяка песен пише кога започва и колко трае цялото участие. Натисни песен, за да я отвориш.']},
   newsH:'Какво ново',
   news:[
+    ['2026-12-10','Дребни неща за сцената','всяка песен пази своята скорост на скролване в Заедно и Текст; „Екранът да не гасне“ остава включено и следващия път; помощта е в по-ясен ред.'],
     ['2026-12-10','Табулатури за сола и рифове','напиши соло на телефона: натисни струна, после лада, и всичко се подрежда само. Показва се в песента точно там, където се свири солото. Табулатурите от Ultimate Guitar също се запазват.'],
     ['2026-12-10','Изглед „Заедно“','акордите точно над думите, както в сайтовете с акорди. Достатъчно едро за двама на един таблет; две колони, когато таблетът е легнал. Постави песен от Ultimate Guitar или натисни „Слей акорди и текст“ за песните, които вече имаш.'],
     ['2026-12-10','Хватки за всеки акорд','натисни акорд и виж как се хваща — и Am7b5, G#dim7 или Gm/D — и разгледай други хватки с ‹ ›. Изборът ти се помни.'],
@@ -226,7 +228,7 @@ function go(k,scroll){
 document.querySelectorAll('#langSw button').forEach(b=>b.onclick=()=>{ if(b.dataset.l===L) return; L=b.dataset.l; try{ localStorage.setItem('gb-welcome-lang',L); }catch(e){} render(); });
 render();
 // the app's ⓘ shows a dot until this number has been seen; bump it with every new item in news
-const NEWS_V=2; try{ localStorage.setItem('gb-about-seen',String(NEWS_V)); }catch(e){}
+const NEWS_V=3; try{ localStorage.setItem('gb-about-seen',String(NEWS_V)); }catch(e){}
 </script>
 </body>
 </html>
