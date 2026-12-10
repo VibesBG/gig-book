@@ -507,6 +507,46 @@ function sheetToTwoLines(sheet){
 function sheetPlain(sheet){
   return sheetLines(sheet).filter(L=>L.k!=='chords').map(L=>L.k==='blank'?'':L.k==='label'?'['+L.l+']':L.segs.map(x=>x.t).join('').replace(/\s+$/,'')).join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
+// What kind of part a name is: verse, chorus, pre-chorus, bridge, intro, outro, solo
+function partKind(l){ l=String(l||'').toLowerCase();
+  return /pre-?\s*chorus|пре-?\s*припев/.test(l)?'p':/chorus|refrain|hook|припев|рефрен/.test(l)?'c':/verse|куплет|строф/.test(l)?'v':/bridge|бридж|мост/.test(l)?'b':
+    /intro|интро/.test(l)?'i':/outro|coda|финал|край|аутро|end/.test(l)?'o':/solo|соло|interlude|inst/.test(l)?'s':''; }
+// The bars of the chords and the stanzas of the lyrics -> a first draft of chords over the words (a chord line over each line),
+// spread evenly. Only a draft: the bars don't say on which word a chord comes, so you move them into place after.
+function mergeDraft(sections,lyrics){
+  const secs=[]; (sections||[]).forEach(s=>{ if(!s.l&&secs.length) secs[secs.length-1].c=secs[secs.length-1].c.concat(s.c); else secs.push({l:s.l||'',c:s.c.slice()}); });
+  const sts=parseLyrics(lyrics).filter(s=>s.lines.length);
+  if(!secs.length||!sts.length) return '';
+  const bars=sec=>{ const out=[]; sec.c.forEach(line=>{ const b=[]; let n=1;
+      tokens(line).forEach(t=>{ if(t.k==='ch') b.push(t.v.split(/\s+/)); else if(t.k==='rep') n=+t.v.slice(1)||1; });
+      for(let i=0;i<n;i++) out.push(...b); }); return out; };
+  const kinds=secs.map(s=>partKind(s.l)), find=k=>kinds.indexOf(k);
+  const pick=st=>{
+    if(st.label){ const ex=secs.findIndex(s=>s.l.trim().toLowerCase()===st.label.trim().toLowerCase()); if(ex>=0) return ex;
+      const k=partKind(st.label); if(k&&find(k)>=0) return find(k); }
+    if(st.rep&&find('c')>=0) return find('c');
+    if(find('v')>=0) return find('v');
+    const i=kinds.findIndex(k=>!'isoc'.includes(k)||k===''); return i>=0?i:0; };
+  const at=sts.map(pick), used=new Set(at), out=[];
+  const chips=i=>{ out.push('['+(secs[i].l||'Intro')+']'); out.push(bars(secs[i]).map(b=>b.join(' ')).join(' ')); out.push(''); };
+  let last=-1;
+  sts.forEach((st,j)=>{ const i=at[j];
+    if(i>last) for(let u=last+1;u<i;u++) if(!used.has(u)){ chips(u); used.add(u); }
+    last=Math.max(last,i);
+    const B=bars(secs[i]), N=st.lines.length;
+    out.push('['+(st.label||secs[i].l||'Verse')+']');
+    st.lines.forEach((line,r)=>{
+      let lb; if(!B.length) lb=[]; else if(B.length>=N) lb=B.slice(Math.floor(r*B.length/N),Math.floor((r+1)*B.length/N)); else lb=[B[r%B.length]];
+      let ch=[].concat(...lb).filter((c,k,a)=>k===0||c!==a[k-1]);
+      for(let p=2;p+2<=ch.length;p++) if(ch.every((c,k)=>c===ch[k%p])){ ch=ch.slice(0,p); break; }   // a cycle played twice: written once
+      if(ch.length){ const starts=[...line.matchAll(/\S+/g)].map(m=>m.index); let cl='';
+        ch.forEach((c,k)=>{ let col=starts.length?starts[Math.floor(k*starts.length/ch.length)]:0; if(cl.length) col=Math.max(col,cl.length+1); cl=cl.padEnd(col)+c; });
+        out.push(cl); }
+      out.push(line.replace(/\s+$/,'')); });
+    out.push(''); });
+  for(let u=0;u<secs.length;u++) if(!used.has(u)&&u>last){ chips(u); used.add(u); }
+  return out.join('\n').trim();
+}
 
 /* ---------- chord voicings: found on the neck, not looked up ---------- */
 // "Am7b5" -> the notes it needs. pcs are 0..11 from C. null if it isn't a chord name.

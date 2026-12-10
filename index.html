@@ -362,6 +362,7 @@ body{font-size:16px;letter-spacing:.005em}
 .tl.tco{display:flex;flex-wrap:wrap;gap:.2em .5em}
 .tl.tco .tc{padding:.1em .45em;border-radius:8px;background:var(--chip)}
 .vsw button{padding:0 8px}
+@media (max-width:520px){ .vsw button{padding:0 3px;font-family:var(--f-cond);letter-spacing:0} }
 
 /* dock */
 .dock{border-top:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
@@ -920,6 +921,46 @@ function sheetToTwoLines(sheet){
 function sheetPlain(sheet){
   return sheetLines(sheet).filter(L=>L.k!=='chords').map(L=>L.k==='blank'?'':L.k==='label'?'['+L.l+']':L.segs.map(x=>x.t).join('').replace(/\s+$/,'')).join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
+// What kind of part a name is: verse, chorus, pre-chorus, bridge, intro, outro, solo
+function partKind(l){ l=String(l||'').toLowerCase();
+  return /pre-?\s*chorus|пре-?\s*припев/.test(l)?'p':/chorus|refrain|hook|припев|рефрен/.test(l)?'c':/verse|куплет|строф/.test(l)?'v':/bridge|бридж|мост/.test(l)?'b':
+    /intro|интро/.test(l)?'i':/outro|coda|финал|край|аутро|end/.test(l)?'o':/solo|соло|interlude|inst/.test(l)?'s':''; }
+// The bars of the chords and the stanzas of the lyrics -> a first draft of chords over the words (a chord line over each line),
+// spread evenly. Only a draft: the bars don't say on which word a chord comes, so you move them into place after.
+function mergeDraft(sections,lyrics){
+  const secs=[]; (sections||[]).forEach(s=>{ if(!s.l&&secs.length) secs[secs.length-1].c=secs[secs.length-1].c.concat(s.c); else secs.push({l:s.l||'',c:s.c.slice()}); });
+  const sts=parseLyrics(lyrics).filter(s=>s.lines.length);
+  if(!secs.length||!sts.length) return '';
+  const bars=sec=>{ const out=[]; sec.c.forEach(line=>{ const b=[]; let n=1;
+      tokens(line).forEach(t=>{ if(t.k==='ch') b.push(t.v.split(/\s+/)); else if(t.k==='rep') n=+t.v.slice(1)||1; });
+      for(let i=0;i<n;i++) out.push(...b); }); return out; };
+  const kinds=secs.map(s=>partKind(s.l)), find=k=>kinds.indexOf(k);
+  const pick=st=>{
+    if(st.label){ const ex=secs.findIndex(s=>s.l.trim().toLowerCase()===st.label.trim().toLowerCase()); if(ex>=0) return ex;
+      const k=partKind(st.label); if(k&&find(k)>=0) return find(k); }
+    if(st.rep&&find('c')>=0) return find('c');
+    if(find('v')>=0) return find('v');
+    const i=kinds.findIndex(k=>!'isoc'.includes(k)||k===''); return i>=0?i:0; };
+  const at=sts.map(pick), used=new Set(at), out=[];
+  const chips=i=>{ out.push('['+(secs[i].l||'Intro')+']'); out.push(bars(secs[i]).map(b=>b.join(' ')).join(' ')); out.push(''); };
+  let last=-1;
+  sts.forEach((st,j)=>{ const i=at[j];
+    if(i>last) for(let u=last+1;u<i;u++) if(!used.has(u)){ chips(u); used.add(u); }
+    last=Math.max(last,i);
+    const B=bars(secs[i]), N=st.lines.length;
+    out.push('['+(st.label||secs[i].l||'Verse')+']');
+    st.lines.forEach((line,r)=>{
+      let lb; if(!B.length) lb=[]; else if(B.length>=N) lb=B.slice(Math.floor(r*B.length/N),Math.floor((r+1)*B.length/N)); else lb=[B[r%B.length]];
+      let ch=[].concat(...lb).filter((c,k,a)=>k===0||c!==a[k-1]);
+      for(let p=2;p+2<=ch.length;p++) if(ch.every((c,k)=>c===ch[k%p])){ ch=ch.slice(0,p); break; }   // a cycle played twice: written once
+      if(ch.length){ const starts=[...line.matchAll(/\S+/g)].map(m=>m.index); let cl='';
+        ch.forEach((c,k)=>{ let col=starts.length?starts[Math.floor(k*starts.length/ch.length)]:0; if(cl.length) col=Math.max(col,cl.length+1); cl=cl.padEnd(col)+c; });
+        out.push(cl); }
+      out.push(line.replace(/\s+$/,'')); });
+    out.push(''); });
+  for(let u=0;u<secs.length;u++) if(!used.has(u)&&u>last){ chips(u); used.add(u); }
+  return out.join('\n').trim();
+}
 
 /* ---------- chord voicings: found on the neck, not looked up ---------- */
 // "Am7b5" -> the notes it needs. pcs are 0..11 from C. null if it isn't a chord name.
@@ -1098,7 +1139,8 @@ const BG={
  'The key, capo and tempo of these songs will match the sender’s.':'Тонът, капото и темпото на тези песни ще са като на изпращача.',
  'Link not working':'Линкът не работи','This link is broken or was cut off. Ask for it again, or ask for the file.':'Линкът е повреден или отрязан. Поискай го отново или поискай файла.',
  'Update your browser to open this link, or ask for the file.':'Обнови браузъра си, за да отвориш този линк, или поискай файла.',
- 'Lyrics':'Текст','Together':'Заедно','Chords over the words':'Акорди над текста','words of the song':'думите на песента',
+ 'Lyrics':'Текст','Together':'Заедно','Chords over the words':'Акорди над текста','Merge chords and lyrics':'Слей акорди и текст','Add the lyrics first':'Първо добави текста','Add the chords first':'Първо добави акордите',
+ 'Replace what is in Chords over the words?':'Да заменя ли написаното в „Акорди над текста“?','Draft ready: move each chord over its word with spaces, then Save.':'Черновата е готова: премести всеки акорд над думата му с интервали и запази.','words of the song':'думите на песента',
  'For the Together view. A line of chords over each line of words, as on Ultimate Guitar. Pasting a song fills it for you.':'За изгледа „Заедно“. Ред акорди над всеки ред текст, както в Ultimate Guitar. Ако поставиш песен, се попълва само.',
  'To see chords over the words, tap ✎ Edit and paste the song from Ultimate Guitar.':'За акорди над текста натисни ✎ Редактирай и постави песента от Ultimate Guitar.','This song has no chords over the words yet':'Тази песен още няма акорди над текста','Diagrams':'Хватки','Show':'Покажи','No lyrics yet. Tap ✎ Edit to add them.':'Още няма текст. Натисни ✎ Редактирай, за да го добавиш.','Paste or type the lyrics here':'Постави или напиши текста тук',
  'Leave an empty line between verses. Write Chorus on its own line above the chorus to mark it.':'Остави празен ред между куплетите. Напиши Припев на отделен ред над припева, за да го отбележиш.',
@@ -1755,7 +1797,7 @@ function openSongEditor(gigId,song,opts){ opts=opts||{};
       <p class="hint">${tr('From Ultimate Guitar or any chords site: select the whole song, copy it, then paste it here.')}</p></div>
     <label>${tr('Lyrics')}<textarea id="fLyrics" class="lyr" placeholder="${tr('Paste or type the lyrics here')}">${esc(s.lyrics||'')}</textarea></label>
     <label>${tr('Chords over the words')}<textarea id="fSheet" class="chart" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="[Verse]&#10;Am        F&#10;${tr('words of the song')}">${esc(s.sheet?sheetToTwoLines(s.sheet):'')}</textarea></label>
-    <p class="hint">${tr('For the Together view. A line of chords over each line of words, as on Ultimate Guitar. Pasting a song fills it for you.')}</p>
+    <p class="hint">${tr('For the Together view. A line of chords over each line of words, as on Ultimate Guitar. Pasting a song fills it for you.')} <button class="linkbtn" id="fMerge">${tr('Merge chords and lyrics')}</button></p>
     <p class="hint">${tr('Leave an empty line between verses. Write Chorus on its own line above the chorus to mark it.')}</p>
     <div class="acts"><button class="tbtn primary" id="fSave">${tr('Save')}</button><button class="tbtn" id="fCancel">${tr('Cancel')}</button>${song?`<button class="tbtn" id="fDelete">${tr('Delete song')}</button>`:''}</div></div>`,()=>{
     $('fCancel').onclick=closeSheetQuiet;
@@ -1769,6 +1811,11 @@ function openSongEditor(gigId,song,opts){ opts=opts||{};
       if(p.title&&!$('fTitle').value.trim()) $('fTitle').value=p.title; if(p.artist&&!$('fArtist').value.trim()) $('fArtist').value=p.artist;
       if(p.key&&!$('fKey').value.trim()) $('fKey').value=p.key; if(p.capo&&!$('fCapo').value) $('fCapo').value=p.capo;
       $('fPaste').value=''; $('fPasteBox').hidden=true; toast(tr('Done. Check it, then Save.')); };
+    $('fMerge').onclick=()=>{
+      const secs=parseChart($('fChart').value), lyr=$('fLyrics').value;
+      if(!secs.length||!lyr.trim()){ toast(tr(secs.length?'Add the lyrics first':'Add the chords first')); return; }
+      if($('fSheet').value.trim()&&!confirm(tr('Replace what is in Chords over the words?'))) return;
+      $('fSheet').value=mergeDraft(secs,lyr); toast(tr('Draft ready: move each chord over its word with spaces, then Save.')); };
     $('fSample').onclick=()=>{ if(!$('fChart').value.trim()) $('fChart').value='Verse\nG | D | Am | C  x2\nChorus\nC | G | D | D'; };
     const edit=fn=>GIGS.map(g=>{ if(g.id!==gigId) return g; const sets=g.sets.map(st=>Object.assign({},st,{songs:st.songs.slice()})); fn(sets); return Object.assign({},g,{sets}); });
     $('fSave').onclick=()=>{

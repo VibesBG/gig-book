@@ -352,6 +352,7 @@ body{font-size:16px;letter-spacing:.005em}
 .tl.tco{display:flex;flex-wrap:wrap;gap:.2em .5em}
 .tl.tco .tc{padding:.1em .45em;border-radius:8px;background:var(--chip)}
 .vsw button{padding:0 8px}
+@media (max-width:520px){ .vsw button{padding:0 3px;font-family:var(--f-cond);letter-spacing:0} }
 
 /* dock */
 .dock{border-top:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
@@ -489,7 +490,8 @@ const BG={
  'The key, capo and tempo of these songs will match the sender’s.':'Тонът, капото и темпото на тези песни ще са като на изпращача.',
  'Link not working':'Линкът не работи','This link is broken or was cut off. Ask for it again, or ask for the file.':'Линкът е повреден или отрязан. Поискай го отново или поискай файла.',
  'Update your browser to open this link, or ask for the file.':'Обнови браузъра си, за да отвориш този линк, или поискай файла.',
- 'Lyrics':'Текст','Together':'Заедно','Chords over the words':'Акорди над текста','words of the song':'думите на песента',
+ 'Lyrics':'Текст','Together':'Заедно','Chords over the words':'Акорди над текста','Merge chords and lyrics':'Слей акорди и текст','Add the lyrics first':'Първо добави текста','Add the chords first':'Първо добави акордите',
+ 'Replace what is in Chords over the words?':'Да заменя ли написаното в „Акорди над текста“?','Draft ready: move each chord over its word with spaces, then Save.':'Черновата е готова: премести всеки акорд над думата му с интервали и запази.','words of the song':'думите на песента',
  'For the Together view. A line of chords over each line of words, as on Ultimate Guitar. Pasting a song fills it for you.':'За изгледа „Заедно“. Ред акорди над всеки ред текст, както в Ultimate Guitar. Ако поставиш песен, се попълва само.',
  'To see chords over the words, tap ✎ Edit and paste the song from Ultimate Guitar.':'За акорди над текста натисни ✎ Редактирай и постави песента от Ultimate Guitar.','This song has no chords over the words yet':'Тази песен още няма акорди над текста','Diagrams':'Хватки','Show':'Покажи','No lyrics yet. Tap ✎ Edit to add them.':'Още няма текст. Натисни ✎ Редактирай, за да го добавиш.','Paste or type the lyrics here':'Постави или напиши текста тук',
  'Leave an empty line between verses. Write Chorus on its own line above the chorus to mark it.':'Остави празен ред между куплетите. Напиши Припев на отделен ред над припева, за да го отбележиш.',
@@ -1146,7 +1148,7 @@ function openSongEditor(gigId,song,opts){ opts=opts||{};
       <p class="hint">${tr('From Ultimate Guitar or any chords site: select the whole song, copy it, then paste it here.')}</p></div>
     <label>${tr('Lyrics')}<textarea id="fLyrics" class="lyr" placeholder="${tr('Paste or type the lyrics here')}">${esc(s.lyrics||'')}</textarea></label>
     <label>${tr('Chords over the words')}<textarea id="fSheet" class="chart" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="[Verse]&#10;Am        F&#10;${tr('words of the song')}">${esc(s.sheet?sheetToTwoLines(s.sheet):'')}</textarea></label>
-    <p class="hint">${tr('For the Together view. A line of chords over each line of words, as on Ultimate Guitar. Pasting a song fills it for you.')}</p>
+    <p class="hint">${tr('For the Together view. A line of chords over each line of words, as on Ultimate Guitar. Pasting a song fills it for you.')} <button class="linkbtn" id="fMerge">${tr('Merge chords and lyrics')}</button></p>
     <p class="hint">${tr('Leave an empty line between verses. Write Chorus on its own line above the chorus to mark it.')}</p>
     <div class="acts"><button class="tbtn primary" id="fSave">${tr('Save')}</button><button class="tbtn" id="fCancel">${tr('Cancel')}</button>${song?`<button class="tbtn" id="fDelete">${tr('Delete song')}</button>`:''}</div></div>`,()=>{
     $('fCancel').onclick=closeSheetQuiet;
@@ -1160,6 +1162,11 @@ function openSongEditor(gigId,song,opts){ opts=opts||{};
       if(p.title&&!$('fTitle').value.trim()) $('fTitle').value=p.title; if(p.artist&&!$('fArtist').value.trim()) $('fArtist').value=p.artist;
       if(p.key&&!$('fKey').value.trim()) $('fKey').value=p.key; if(p.capo&&!$('fCapo').value) $('fCapo').value=p.capo;
       $('fPaste').value=''; $('fPasteBox').hidden=true; toast(tr('Done. Check it, then Save.')); };
+    $('fMerge').onclick=()=>{
+      const secs=parseChart($('fChart').value), lyr=$('fLyrics').value;
+      if(!secs.length||!lyr.trim()){ toast(tr(secs.length?'Add the lyrics first':'Add the chords first')); return; }
+      if($('fSheet').value.trim()&&!confirm(tr('Replace what is in Chords over the words?'))) return;
+      $('fSheet').value=mergeDraft(secs,lyr); toast(tr('Draft ready: move each chord over its word with spaces, then Save.')); };
     $('fSample').onclick=()=>{ if(!$('fChart').value.trim()) $('fChart').value='Verse\nG | D | Am | C  x2\nChorus\nC | G | D | D'; };
     const edit=fn=>GIGS.map(g=>{ if(g.id!==gigId) return g; const sets=g.sets.map(st=>Object.assign({},st,{songs:st.songs.slice()})); fn(sets); return Object.assign({},g,{sets}); });
     $('fSave').onclick=()=>{

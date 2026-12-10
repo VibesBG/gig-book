@@ -468,6 +468,21 @@ run([
    d.getElementById('fSave').click(); await sleep(150);
    const saved=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0];
    ok('saved as chords inside the words', saved.sheet==='[Verse]\n[Am]la la [F]la', saved.sheet); }],
+ ['Z3 editor: merge the chords and lyrics you already have into a draft', async()=>{
+   const g=[{id:'zm',name:'Z',sets:[{name:'',songs:[{title:'Gora',key:'Am',sections:[{l:'Verse',c:['│ Am │ F │']}],lyrics:'Verse\none two'},{title:'Bare',key:'C',sections:[{l:'Verse',c:['│ C │']}]}]}]}];
+   const d=await open('#zm-1',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow;
+   d.querySelector('[data-act="edit"]').click(); await sleep(120);
+   ok('merge button', !!d.getElementById('fMerge'));
+   d.getElementById('fMerge').click(); await sleep(60);
+   ok('draft in the box', d.getElementById('fSheet').value==='[Verse]\nAm  F\none two', d.getElementById('fSheet').value);
+   let asked=0; W.confirm=()=>{ asked++; return false; };
+   d.getElementById('fSheet').value='mine'; d.getElementById('fMerge').click(); await sleep(60);
+   ok('asks before replacing, keeps yours on No', asked===1&&d.getElementById('fSheet').value==='mine');
+   d.getElementById('fSheet').value='[Verse]\nAm  F\none two'; d.getElementById('fSave').click(); await sleep(150);
+   ok('saved', JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].sheet==='[Verse]\n[Am]one [F]two');
+   W.location.hash='zm-2'; await sleep(200); d.querySelector('[data-act="edit"]').click(); await sleep(120);
+   d.getElementById('fMerge').click(); await sleep(60);
+   ok('no lyrics: says so', d.getElementById('fSheet').value===''&&/lyrics|текст/i.test(d.getElementById('toast').textContent), d.getElementById('toast').textContent); }],
  ['G1 grips: Am7b5 gets its own grip, more grips with ‹ ›, the pick is remembered', async()=>{
    const g=[{id:'dg',name:'D',sets:[{name:'',songs:[{title:'Jazz',key:'Am',sections:[{l:'Verse',c:['│ Am7b5 │ D7 │ Gm/D │ Am │','│ Fm(maj7) │ (Am) │']}]}]}]}];
    const d=await open('#dg-1',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow;
@@ -488,6 +503,15 @@ run([
    am2.querySelector('.dgv[data-d="-1"]').click(); await sleep(50);   // back to 1
    card('Am7b5').querySelector('.dgv[data-d="-1"]').click(); await sleep(50);
    ok('‹ from the first goes round to the last', (()=>{ const t=card('Am7b5').querySelector('.dgnav small').textContent.split('/'); return t[0]===t[1]; })(), card('Am7b5').querySelector('.dgnav small').textContent); }],
+ ['S4 the three view names fit on a narrow phone, in both languages and views', async()=>{
+   const g=[{id:'vn',name:'V',sets:[{name:'',songs:[{title:'Song',key:'C',lyrics:'La la la',sheet:'[C]la',sections:[{l:'Verse',c:['│ C │ G │']}]}]}]}];
+   frame.style.width='360px';
+   try{ for(const lang of ['en','bg']) for(const v of ['chords','together','lyrics']){
+     const d=await open('#vn-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{lang,view:v}});
+     const bs=[...d.querySelectorAll('.vsw button')];
+     ok(lang+' '+v+': open', d.querySelector('.vsw [aria-pressed="true"]').dataset.v===v);
+     ok(lang+' '+v+': no name cut off', bs.every(b=>b.scrollWidth<=b.clientWidth+1), bs.map(b=>b.textContent+' '+b.scrollWidth+'/'+b.clientWidth).join(', ')); } }
+   finally{ frame.style.width='500px'; } }],
  ['S3 Chords / Lyrics switch: two equal halves that fill it, in both views', async()=>{
    const g=[{id:'vs',name:'V',sets:[{name:'',songs:[{title:'Song',key:'C',lyrics:'La la la',sections:[{l:'Verse',c:['│ C │ G │']}]}]}]}];
    const d=await open('#vs-1',{'ag-gigs':g,'ag-seenWelcome':true}); const widths=[];

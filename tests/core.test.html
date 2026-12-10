@@ -14,6 +14,21 @@ eq('round trip tokens', ()=>parseChart(serializeChart(owner)).map(s=>[s.l,s.c.ma
 eq('two slash chords in one bar stay chords', ()=>tokens('│ Gm/Eb Gm/D │'), [{k:'ch',v:'Gm/Eb Gm/D'}]);
 eq('two slash chords then a note', ()=>tokens('│ C/E G/B │  /тихо/'), [{k:'ch',v:'C/E G/B'},{k:'loud',v:'тихо'}]);
 eq('a note after chords still a note', ()=>tokens('│ Dm │  /SLOW DOWN/'), [{k:'ch',v:'Dm'},{k:'loud',v:'SLOW DOWN'}]);
+// merge the bars and the lyrics into a first draft of chords over words
+const SV=(l,...c)=>({l,c});
+eq('merge: bars spread over the lines and words', ()=>mergeDraft([SV('Verse','│ Am │ F │','│ C │ G │')],'Verse\none two three\nfour five six'),
+   '[Verse]\nAm  F\none two three\nC    G\nfour five six');
+eq('merge: unlabeled verse, chorus found by its name', ()=>mergeDraft([SV('Verse','│ Am │'),SV('Chorus','│ C │')],'a b\n\nПрипев\nc d'),
+   '[Verse]\nAm\na b\n\n[Припев]\nC\nc d');
+eq('merge: a repeated stanza is the chorus', ()=>mergeDraft([SV('Verse','│ Am │'),SV('Chorus','│ C │')],'x y\n\nla la\n\nz w\n\nla la').split('\n\n')[3], '[Chorus]\nC\nla la');
+eq('merge: repeats are played out', ()=>mergeDraft([SV('Verse','│ Am │ F │  /x2/')],'a\nb\nc\nd'), '[Verse]\nAm\na\nF\nb\nAm\nc\nF\nd');
+eq('merge: intro before, solo between, as chips', ()=>mergeDraft([SV('Intro','│ G │ D │'),SV('Verse','│ Am │'),SV('Solo','│ E │'),SV('Chorus','│ C │')],'Verse\na\n\nChorus\nb'),
+   '[Intro]\nG D\n\n[Verse]\nAm\na\n\n[Solo]\nE\n\n[Chorus]\nC\nb');
+eq('merge: a verse sung again reuses its chords', ()=>mergeDraft([SV('Verse','│ Am │'),SV('Chorus','│ C │')],'Verse 1\na\n\nChorus\nb\n\nVerse 2\nc').split('\n\n')[2], '[Verse 2]\nAm\nc');
+eq('merge: more chords than words do not collide', ()=>mergeDraft([SV('Verse','│ Am │ F │ C │ G │')],'Verse\nhey'), '[Verse]\nAm F C G\nhey');
+eq('merge: then read as chords over words', ()=>sheetFromLines(mergeDraft([SV('Verse','│ Am │ F │')],'Verse\none two').split('\n')), '[Verse]\n[Am]one [F]two');
+eq('merge: a cycle played twice over one line is written once', ()=>mergeDraft([SV('Verse','│ Dm7 Am7 │ Gm7 Am7 │ Dm7 Am7 │ Gm7 Am7 │ Dm7 Am7 │')],'Verse\nDiamond life, lover boy'), '[Verse]\nDm7     Am7   Gm7   Am7\nDiamond life, lover boy');
+eq('merge: nothing to merge', ()=>[mergeDraft([],'a'),mergeDraft([SV('V','│ C │')],'')], ['','']);
 // chords over words ("Together"): [Chord]s inside the words, labels as [Verse] on their own line
 eq('align: chord line over words', ()=>sheetFromLines(['C   G','one two']), '[C]one [G]two');
 eq('align: chord past the end of the words', ()=>sheetFromLines(['C   G   x2','one two']), '[C]one [G]two [*x2]');
