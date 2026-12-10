@@ -11,6 +11,9 @@ eq('continuation after blank', ()=>parseChart('Verse\nG | C\n\nAm | F').length, 
 eq('no label first', ()=>parseChart('G | C')[0].l, '');
 const owner=[{l:'Interlude',c:['│ G │ Cadd9 │ Am7 │ D │ G-D/F# │  kick-kick']},{l:'',c:['│ Em │ Am7 │ D7 │  /x2/']},{l:'Outro',c:['│ G │  /LAST TIME SLOW/']}];
 eq('round trip tokens', ()=>parseChart(serializeChart(owner)).map(s=>[s.l,s.c.map(l=>tokens(l))]), owner.map(s=>[s.l,s.c.map(l=>tokens(l))]));
+eq('two slash chords in one bar stay chords', ()=>tokens('│ Gm/Eb Gm/D │'), [{k:'ch',v:'Gm/Eb Gm/D'}]);
+eq('two slash chords then a note', ()=>tokens('│ C/E G/B │  /тихо/'), [{k:'ch',v:'C/E G/B'},{k:'loud',v:'тихо'}]);
+eq('a note after chords still a note', ()=>tokens('│ Dm │  /SLOW DOWN/'), [{k:'ch',v:'Dm'},{k:'loud',v:'SLOW DOWN'}]);
 eq('slash chord before repeat', ()=>tokens(parseChart('Am Am/G  x2')[0].c[0]), [{k:'ch',v:'Am Am/G'},{k:'rep',v:'×2'}]);
 eq('slash chord before repeat round trip', ()=>{const s=[{l:'Chorus',c:['│ F │ C C/B │ Am Am/G │  /x2/']}]; return parseChart(serializeChart(s)).map(x=>x.c.map(tokens))}, [[[{k:'ch',v:'F'},{k:'ch',v:'C C/B'},{k:'ch',v:'Am Am/G'},{k:'rep',v:'×2'}]]]);
 eq('serialize readable', ()=>serializeChart([{l:'Verse',c:['│ G │ C │  /x2/']}]), 'Verse\nG | C  x2');

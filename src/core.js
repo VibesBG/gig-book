@@ -5,7 +5,8 @@ function tokens(line){
   const out=[];
   line.split('│').forEach(seg=>{
     seg=seg.trim(); if(!seg) return;
-    seg.split(/(\/[^\/]+\/)/).forEach(part=>{
+    // a /note/ starts and ends at a space or the edge, so "Gm/Eb Gm/D" stays two slash chords
+    seg.split(/(?<!\S)(\/[^\/]+\/)(?!\S)/).forEach(part=>{
       part=part.trim(); if(!part) return;
       let m=part.match(/^\/x(\d+)\/$/);
       if(m){out.push({k:'rep',v:'×'+m[1]});return}
