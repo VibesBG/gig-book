@@ -43,12 +43,6 @@ button,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .wrap{max-width:980px;margin:0 auto}
 
-/* live: who leads the band */
-.live{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:8px 12px;border-radius:12px;background:var(--accent-soft);border:1px solid var(--accent)}
-.live span{flex:1;min-width:150px;font-weight:600}
-.live .tbtn{height:38px}
-.live[hidden]{display:none}
-.tbtn.lead[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 /* top bar */
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);
   display:flex;align-items:center;gap:8px;padding-block:10px;border-bottom:1px solid var(--line)}
@@ -393,7 +387,6 @@ body{font-size:16px;letter-spacing:.005em}
     <span class="beat" id="beat" hidden></span>
     <button class="tool" id="optBtn" aria-label="Display settings">Aa</button>
   </header>
-  <div class="live" id="liveBar" hidden></div>
   <main id="view"></main>
 </div>
 <nav class="dock" id="dock" hidden>
@@ -1177,10 +1170,10 @@ const BG={
  'Added {0} songs':'Добавени песни: {0}','Added {0} songs ({1} were already there)':'Добавени песни: {0} ({1} вече ги имаше)','Added':'Добавени','New song':'Нова песен',
  'Paste a chord sheet':'Постави готови акорди','Paste the whole song: chords over the words, [Verse] labels or ChordPro':'Постави цялата песен: акорди над текста, [Verse] надписи или ChordPro',
  'Split into chords and lyrics':'Раздели на акорди и текст','No chords or words found':'Не намерих акорди или текст','Replace the chords and lyrics that are here?':'Да заменя ли акордите и текста, които са тук?',
- 'Done. Check it, then Save.':'Готово. Провери и натисни Запази.','📡 Lead':'📡 Водя','{0} is leading now':'Сега води {0}','The leader stopped':'Водещият спря','Someone':'Някой',
- 'You stopped leading':'Спря да водиш','Leading: the band sees the song you open':'Водиш: групата вижда песента, която отвориш',
- 'You’re leading. Everyone who follows sees the song you open.':'Ти водиш. Всеки, който те следва, вижда песента, която отвориш.','Stop':'Спри',
- 'Following {0}':'Следваш {0}','Stop following':'Не следвай','{0} is leading':'{0} води','Follow':'Следвай','Brought back chords and songs that were only on this device':'Върнах акорди и песни, които бяха само на това устройство','Open songs in':'Отваряй песните в','Singers: pick Lyrics':'Певци: изберете Текст','Lyrics loaded':'Текстовете са заредени','Your lyrics are here now too':'Текстовете ти вече са и тук'
+ 'Done. Check it, then Save.':'Готово. Провери и натисни Запази.','Someone':'Някой',
+ 
+ 'Stop':'Спри',
+ 'Brought back chords and songs that were only on this device':'Върнах акорди и песни, които бяха само на това устройство','Open songs in':'Отваряй песните в','Singers: pick Lyrics':'Певци: изберете Текст','Lyrics loaded':'Текстовете са заредени','Your lyrics are here now too':'Текстовете ти вече са и тук'
 };
 function tr(s,...a){ let r=(prefs.lang==='bg'&&BG[s])||s; a.forEach((v,i)=>{ r=r.split('{'+i+'}').join(v); }); return r; }
 const songsN=n=>n===1?tr('1 song'):tr('{0} songs',n);
@@ -1191,7 +1184,6 @@ function applyStatic(){
   $('scrollBtn').setAttribute('aria-label',tr('Auto-scroll')); $('tempoBtn').setAttribute('aria-label',tr('Tempo'));
 }
 const HELP={en:[
- ['Lead the band','In a gig you share with your band, tap 📡 Lead. Everyone who taps Follow sees the song you open, right away. Tap Stop when the gig is over.'],
  ['Songs from a PDF','Load a file › pick a PDF songbook or setlist. The app finds the titles, artists, chords and lyrics; tick the songs you want and make a new gig or add them to one of yours. In ✎ Edit, Paste a chord sheet splits a song copied from a chords website into chords and lyrics.'],
  ['How long it runs','Give a song its length in ✎ Edit (3:45). The gig page shows how long each set runs and the whole gig with breaks (a song with no length counts as 3:30, marked ≈). Set a start time in ✎ Edit gig and every song shows when it starts. In a song you see how long is left in the set.'],
  ['Paste a song','Copy a whole song from Ultimate Guitar or any chords site, then tap ＋ Paste a song in your gig (or 📋 Paste from clipboard). The title, artist, key, capo, chords and lyrics are filled in; check them and Save. On Android you can also use Share › Gig Book.'],
@@ -1208,7 +1200,6 @@ const HELP={en:[
  ['Sync and your band','Aa › Sync › Sign in (Google or email) on every phone, tablet and computer you use. Your gigs, lyrics, keys and notes are then the same everywhere, by themselves. No internet? Keep playing; changes go up when you are back online.\nTo share a gig with the band, open it, tap ↗ Send, then “Send invite link”. They sign in once and always have your latest version. They can only look, unless you mark them “Can edit”.'],
  ['Your data','Not signed in: your gigs, notes and changes are only on this device, so keep a backup file. Signed in: they are also kept in your account, and only you (and the band members of a gig you share) can see them.']
 ],bg:[
- ['Води групата','В участие, което делиш с групата, натисни 📡 Водя. Всеки, който натисне Следвай, вижда веднага песента, която отвориш. Натисни Спри, когато участието свърши.'],
  ['Песни от PDF','Load a file › избери PDF с песни или сетлист. Приложението намира заглавия, изпълнители, акорди и текстове; отметни песните и направи ново участие или ги добави към свое. В ✎ Редакция „Постави готови акорди“ разделя песен, копирана от сайт с акорди, на акорди и текст.'],
  ['Колко трае','Дай дължина на песента в ✎ Редакция (3:45). Страницата на участието показва колко трае всеки сет и цялото участие с почивките (песен без дължина се смята за 3:30, със знак ≈). Сложи начален час в ✎ Редакция на участие и до всяка песен пише кога започва. В песента виждаш колко остава до края на сета.'],
  ['Постави песен','Копирай цяла песен от Ultimate Guitar или друг сайт с акорди и натисни ＋ Постави песен в участието (или 📋 Постави от клипборда). Заглавието, изпълнителят, тоналността, капото, акордите и текстът се попълват; провери ги и натисни Запази. На Android може и Сподели › Gig Book.'],
@@ -1372,7 +1363,7 @@ function showList(){
     <div class="acts"><button class="tbtn primary" data-act="newgig">${tr('Make my gig')}</button><button class="tbtn" data-act="loadfile">${tr('Load a file')}</button><button class="tbtn" id="wHelp">${tr('Help')}</button><a class="tbtn" href="welcome.html">${tr('What is Gig Book?')}</a><button class="tbtn" id="wGot">${tr('Got it')}</button></div></div>`
     :GIGS.length?'':`<div class="card" id="emptyCard"><h2>${tr('Make it yours')}</h2><p>${tr('This is an example gig. Make your own gig and type your songs in, or load a gig file someone sent you.')}</p>
     <div class="acts"><button class="tbtn primary" data-act="newgig">${tr('Make your own gig')}</button><button class="tbtn" data-act="loadfile">${tr('Load a file')}</button></div></div>`;
-  const acts=GIGS.length?`<div class="acts listacts"><button class="tbtn" data-act="newgig">${tr('＋ New gig')}</button>${LIST.ex?'':(canEdit(LIST.id)?`<button class="tbtn" data-act="editgig">${tr('✎ Edit gig')}</button>`:'')+`<button class="tbtn" data-act="sendgig">${tr('↗ Send')}</button>`+(canEdit(LIST.id)?`<button class="tbtn" data-act="pastesong">${tr('＋ Paste a song')}</button>`:'')+(liveCan(LIST.id)?`<button class="tbtn lead" data-act="lead" aria-pressed="${live.lead===LIST.id}">${tr('📡 Lead')}</button>`:'')}<button class="tbtn" data-act="loadfile">${tr('Load a file')}</button></div>`:'';
+  const acts=GIGS.length?`<div class="acts listacts"><button class="tbtn" data-act="newgig">${tr('＋ New gig')}</button>${LIST.ex?'':(canEdit(LIST.id)?`<button class="tbtn" data-act="editgig">${tr('✎ Edit gig')}</button>`:'')+`<button class="tbtn" data-act="sendgig">${tr('↗ Send')}</button>`+(canEdit(LIST.id)?`<button class="tbtn" data-act="pastesong">${tr('＋ Paste a song')}</button>`:'')}<button class="tbtn" data-act="loadfile">${tr('Load a file')}</button></div>`:'';
   const unsaved=!DEMO&&GIGS.length&&!cloud.user&&store.get('dirty',0)>store.get('saved',0)?`<div class="backup"><span>${tr('Your changes are only on this phone. Save them to a file so you never lose them.')}</span><button class="tbtn primary" id="bkSave">${tr('Save all')}</button></div>`:'';
   const about=DEMO?'':`<p class="about"><a href="welcome.html">ℹ ${tr('What is Gig Book?')}</a></p>`;
   view.innerHTML='<div class="list">'+sw+empty+acts+unsaved+find+'<div id="listBody"></div>'+about+'</div>';
@@ -1388,7 +1379,6 @@ function showList(){
   // a gig you just picked opens at the top; coming back from a song shows that song
   const c=view.querySelector('.row.current');
   if(switchedGig){ switchedGig=false; window.scrollTo(0,0); } else if(c&&!query) c.scrollIntoView({block:'center'});
-  liveBar();
 }
 function renderListBody(){
   const q=query.trim().toLowerCase(); let html;
@@ -1456,12 +1446,12 @@ function showSong(i){
   $('title').innerHTML=`<span class="num">${s.no}</span>${esc(s.title)}`;
   let h=`<article class="song">
    <div class="tb">${vsw}${mode==='lyrics'?`
-     ${LIST.ex||!canEdit(LIST.id)?'':`<button class="tbtn" data-act="edit">${tr('✎ Edit')}</button>`}${liveCan(LIST.id)?`<button class="tbtn lead" data-act="lead" aria-pressed="${live.lead===LIST.id}">${tr('📡 Lead')}</button>`:''}`:`
+     ${LIST.ex||!canEdit(LIST.id)?'':`<button class="tbtn" data-act="edit">${tr('✎ Edit')}</button>`}`:`
      <div class="step${st.t?' moved':''}"><button data-act="key-" aria-label="${tr('Key down a semitone')}">−</button><span class="v"><small>${tr('Key')}</small><b>${esc(shapeKey)}</b></span><button data-act="key+" aria-label="${tr('Key up a semitone')}">+</button></div>
      <div class="step${st.c!==c0?' moved':''}"><button data-act="capo-" aria-label="${tr('Capo down')}">−</button><span class="v"><small>${tr('Capo')}</small><b>${st.c||'–'}</b></span><button data-act="capo+" aria-label="${tr('Capo up')}">+</button></div>
      <button class="tbtn" data-act="tempo">♩ ${bpm?bpm:'–'} <small>BPM</small></button>
      <button class="tbtn" data-act="chords">${tr('Diagrams')}</button>
-     ${LIST.ex||!canEdit(LIST.id)?'':`<button class="tbtn" data-act="edit">${tr('✎ Edit')}</button>`}${liveCan(LIST.id)?`<button class="tbtn lead" data-act="lead" aria-pressed="${live.lead===LIST.id}">${tr('📡 Lead')}</button>`:''}`}
+     ${LIST.ex||!canEdit(LIST.id)?'':`<button class="tbtn" data-act="edit">${tr('✎ Edit')}</button>`}`}
    </div>
    <p class="sub">${s.artist?`<span><b>${esc(s.artist)}</b></span>`:''}${mode!=='lyrics'&&st.c?`<span>${tr('Sounds in')} <b>${esc(soundKey)}</b></span>`:''}${mode!=='lyrics'&&(st.t||st.c!==c0)?`<span>${tr('Original:')} <b>${esc(k.key)}${c0?' '+tr('capo')+' '+c0:''}</b> <button class="tbtn" style="height:30px;padding:0 10px" data-act="reset">${tr('Reset')}</button></span>`:''}<span>${esc(LIST.name)} · ${esc(s.set)} · ${tr('{0} of {1}',s.idx+1,SONGS.length)}</span>${setLeft(s)}${mode==='chords'&&k!==s?`<span>${tr('Chords from {0}',esc(k.list.name))}</span>`:''}</p>${s.tip?`<p class="tip">${esc(s.tip[prefs.lang]||s.tip.en||'')}</p>`:''}`;
   if(mode==='lyrics') h+=s.lyrics||s.sheet?`<div class="lyrics">${lyricsHTML(s.lyrics||sheetPlain(s.sheet))}</div>`:`<p class="empty">${LIST.ex?'':tr('No lyrics yet. Tap ✎ Edit to add them.')}</p>`;
@@ -1482,8 +1472,7 @@ function showSong(i){
   $('nextBtn').disabled=!n; $('nextT').textContent=n?n.title:tr('End of setlist');
   if(metro.on&&metro.song!==s) metroStop();
   syncScrollUI(); if(scrolling) markLine(playLine,false);
-  if(live.lead===LIST.id) liveSend(LIST.id,i);
-  liveBar(); fitVsw();
+  fitVsw();
 }
 // The view names must never be cut off: phones with bigger system text or narrow screens get a smaller size, just enough to fit
 function fitVsw(){ const bs=[...view.querySelectorAll('.vsw button')]; if(!bs.length) return;
@@ -1503,7 +1492,7 @@ function rerender(){ const y=window.scrollY; showSong(cur); window.scrollTo(0,y)
 
 view.addEventListener('click',e=>{
   if(cur<0){ const a=e.target.closest('[data-act]'); if(!a||editing) return;
-    if(a.dataset.act==='newgig') newGig(); else if(a.dataset.act==='sendgig') openSend(LIST.id); else if(a.dataset.act==='editgig') location.hash='edit-'+LIST.id; else if(a.dataset.act==='loadfile'&&typeof pickFile==='function') pickFile(); else if(a.dataset.act==='lead') liveToggle(LIST.id); else if(a.dataset.act==='pastesong') openSongEditor(LIST.id,null,{paste:true});
+    if(a.dataset.act==='newgig') newGig(); else if(a.dataset.act==='sendgig') openSend(LIST.id); else if(a.dataset.act==='editgig') location.hash='edit-'+LIST.id; else if(a.dataset.act==='loadfile'&&typeof pickFile==='function') pickFile(); else if(a.dataset.act==='pastesong') openSongEditor(LIST.id,null,{paste:true});
     return; }
   const s=SONGS[cur];
   const ch=e.target.closest('.ch,.tc[data-ch]');
@@ -1520,7 +1509,6 @@ view.addEventListener('click',e=>{
     case 'reset': saveS(s,{t:0,c:c0}); rerender(); toast(tr('Back to original key')); break;
     case 'chords': openSongChords(); break;
     case 'edit': openSongEditor(LIST.id,s); break;
-    case 'lead': liveToggle(LIST.id); break;
     case 'tempo': openTempo(); break;
     case 'view': if(b.dataset.v==='lyrics'&&!s.lyrics&&!s.sheet){ toast(!LIST.ex&&canEdit(LIST.id)?tr('No lyrics yet. Tap ✎ Edit to add them.'):tr('This song has no lyrics yet')); break; }
       if(b.dataset.v==='together'&&!s.sheet){ toast(!LIST.ex&&canEdit(LIST.id)?tr('To see chords over the words, tap ✎ Edit and paste the song from Ultimate Guitar.'):tr('This song has no chords over the words yet')); break; }
@@ -2082,7 +2070,7 @@ function cloudStart(){
   const j=store.get('join',null); if(j){ store.del('join'); cloudJoin(j.d,j.k); }
   cloudRefresh();
 }
-function cloudStop(){ cloud.unsub.forEach(f=>{ try{ f(); }catch(e){} }); cloud.unsub=[]; liveOff(); cloud.roles={}; cloud.rk=''; cloud.lastStates=null; }
+function cloudStop(){ cloud.unsub.forEach(f=>{ try{ f(); }catch(e){} }); cloud.unsub=[]; cloud.roles={}; cloud.rk=''; cloud.lastStates=null; }
 // Right after signing in, the database can still see the old (signed-out) you for a moment and say no: try again.
 function listenErr(e){ if(cloud.user&&/permission-denied|unauthenticated/.test((e&&e.code)||'')&&cloud.tries<6){ cloud.tries++; const u=cloud.user.uid;
   setTimeout(()=>{ if(cloud.user&&cloud.user.uid===u) cloudStart(); },800*cloud.tries); } else cloudErr(e); }
@@ -2113,7 +2101,7 @@ function onGigs(snap){
     const i=gigs.findIndex(x=>x.id===id); if(i>=0) gigs[i]=g; else gigs.push(g);
     m.g[id].rev=r.rev; touched=true;
   });
-  cloud.roles=roles; liveSync();
+  cloud.roles=roles;
   const server=!snap.metadata.fromCache; if(server) cloud.tries=0;
   if(server) Object.keys(m.g).forEach(id=>{ if(!seen.has(m.g[id].d)){   // gone: the owner deleted it, or you left or were taken off
     delete m.g[id]; delete m.s[id]; if(has(id)){ gigs=gigs.filter(g=>g.id!==id); touched=true; } } });
@@ -2130,57 +2118,6 @@ function onGigs(snap){
   }
   const rk=JSON.stringify(Object.keys(roles).map(k=>[k,roles[k].edit]));
   if(touched||rk!==cloud.rk){ cloud.rk=rk; cloudRefresh(); }
-}
-/* ---------- live: the leader's song opens on everyone's phone ----------
-   gigs/{doc}/live/now = {on, idx, title, by, name, at}. The owner and editors can lead; every member can follow. */
-const live={lead:null,follow:null,subs:{},data:{},t:null};
-const LIVE_OLD=4*3600e3;   // a leader who never pressed Stop: forget them after 4 hours
-const liveCan=id=>!DEMO&&!!(cloud.user&&cloud.roles[id]&&cloud.roles[id].edit);
-const liveOther=id=>{ const d=live.data[id]; return d&&d.on&&cloud.user&&d.by!==cloud.user.uid&&Date.now()-(+d.at||0)<LIVE_OLD?d:null; };
-function liveSync(){
-  const {fs}=cloud.fb, want=cloud.user?cloud.roles:{};
-  Object.keys(live.subs).forEach(id=>{ if(!want[id]||want[id].d!==live.subs[id].d){ live.subs[id].off(); delete live.subs[id]; delete live.data[id]; } });
-  Object.keys(want).forEach(id=>{ if(live.subs[id]) return; const d=want[id].d;
-    live.subs[id]={d,off:fs.onSnapshot(fs.doc(cloud.db,'gigs',d,'live','now'),snap=>onLive(id,snap.exists()?snap.data():null),
-      e=>{ if(!/permission-denied|cancelled/.test((e&&e.code)||'')) console.warn(e); })}; });
-  if(live.lead&&!liveCan(live.lead)) live.lead=null;
-  if(live.follow&&!want[live.follow]) live.follow=null;
-  liveBar();
-}
-function liveOff(){ Object.values(live.subs).forEach(x=>{ try{ x.off(); }catch(e){} }); live.subs={}; live.data={}; live.lead=live.follow=null; liveBar(); }
-function onLive(id,d){
-  live.data[id]=d; const uid=cloud.user&&cloud.user.uid;
-  if(live.lead===id&&d&&d.on&&d.by!==uid){ live.lead=null; toast(tr('{0} is leading now',d.name||'?')); if(cur>=0&&LIST.id===id) rerender(); }
-  if(live.follow===id){ const o=liveOther(id); if(!o){ live.follow=null; toast(tr('The leader stopped')); } else liveJump(id,o); }
-  liveBar();
-}
-function liveJump(id,d){
-  const L=LISTS.find(l=>l.id===id); if(!L) return;
-  let i=+d.idx; if(!(i>=0&&L.songs[i]&&L.songs[i].title===d.title)) i=L.songs.findIndex(x=>x.title===d.title);
-  if(editing||(sheetOpen()&&$('fChart'))) return;   // never pull someone out of the song they're typing
-  const h='#'+id+(i>=0?'-'+(i+1):'');
-  if(location.hash!==h) location.hash=h;
-}
-function liveSend(id,i,on){
-  const r=cloud.roles[id]; if(!r||!cloud.user) return; const {fs}=cloud.fb, L=LISTS.find(l=>l.id===id), s=L&&L.songs[i];
-  const v={on:on!==false,idx:s?i:-1,title:s?s.title:'',by:cloud.user.uid,name:myName()||tr('Someone'),at:Date.now()};
-  clearTimeout(live.t); live.t=setTimeout(()=>fs.setDoc(fs.doc(cloud.db,'gigs',r.d,'live','now'),v).catch(cloudErr),on===false?0:250);
-}
-function liveToggle(id){
-  if(live.lead===id){ live.lead=null; liveSend(id,-1,false); toast(tr('You stopped leading')); }
-  else { live.lead=id; live.follow=null; liveSend(id,cur>=0&&LIST.id===id?cur:-1); toast(tr('Leading: the band sees the song you open')); }
-  if(cur>=0) rerender(); else liveBar();
-}
-function liveBar(){
-  const b=$('liveBar'); if(!b) return; const id=LIST&&LIST.id, o=id&&liveOther(id);
-  let h='';
-  if(id&&live.lead===id) h=`<span>📡 ${tr('You’re leading. Everyone who follows sees the song you open.')}</span><button class="tbtn" id="liveStop">${tr('Stop')}</button>`;
-  else if(id&&live.follow===id&&o) h=`<span>📡 ${tr('Following {0}',esc(o.name||''))}</span><button class="tbtn" id="liveUnfollow">${tr('Stop following')}</button>`;
-  else if(o) h=`<span>📡 ${tr('{0} is leading',esc(o.name||''))}</span><button class="tbtn primary" id="liveFollow">${tr('Follow')}</button>`;
-  b.innerHTML=h; b.hidden=!h;
-  if($('liveStop')) $('liveStop').onclick=()=>liveToggle(id);
-  if($('liveUnfollow')) $('liveUnfollow').onclick=()=>{ live.follow=null; liveBar(); };
-  if($('liveFollow')) $('liveFollow').onclick=()=>{ live.follow=id; if(live.lead===id) live.lead=null; liveJump(id,o); liveBar(); };
 }
 function pushGig(g){
   if(!cloud.user) return; const {fs}=cloud.fb, uid=cloud.user.uid, m=syncMap(), rev=secret().slice(0,12), k=m.g[g.id];

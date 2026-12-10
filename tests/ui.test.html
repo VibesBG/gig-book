@@ -9,7 +9,7 @@ run([
  ['T2 owner state survives (keys unchanged)', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-song:mybar:Tune A':{t:2}});
    const pill=d.querySelector('.row .pill'); ok('transposed pill B', pill&&pill.textContent==='B', pill&&pill.textContent);
    ok('no empty card with gigs', !d.getElementById('emptyCard')); }],
- ['T2 live bar hidden when nobody leads', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR}); ok('not shown', getComputedStyle(d.getElementById('liveBar')).display==='none'); }],
+ ['T2 no Lead: no live bar, no 📡 button', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR}); ok('no bar', !d.getElementById('liveBar')); ok('no button', !d.querySelector('[data-act="lead"]')&&!/📡/.test(d.body.textContent)); }],
  ['T2 example gone once you have your own gig', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR});
    ok('example hidden', !d.querySelector('.sw[data-gig="example"]')); }],
  ['T2 alnum gig id routes', async()=>{ const d=await open('#u1abc-1',{'ag-gigs':[Object.assign({},BAR[0],{id:'u1abc',name:'Mine'})]});
