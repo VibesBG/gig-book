@@ -622,7 +622,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=4;
+const ABOUT_V=5;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }

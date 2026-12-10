@@ -1,5 +1,5 @@
 /* Pure logic shared by the app and the tests. No DOM access here. */
-const CHORD=/^[A-G](#|b)?(maj13|maj11|maj9|maj7|maj|M7|min|m7b5|m11|m9|m7|m6|m|dim7|dim|°7|°|ø7|ø|aug|\+|sus2|sus4|sus|add2|add4|add9|add11|6\/9|b5|#5|b9|#9|#11|b13|5|6|7|9|11|13|\((maj7|\+oct|[#b]?\d+)\))*(\/[A-G](#|b)?)?$/;
+const CHORD=/^[A-G](#|b)?(maj13|maj11|maj9|maj7|maj|M7|min|m7b5|m11|m9|m7|m6|m|dim7|dim|°7|°|ø7|ø|aug|\+|sus2|sus4|sus|add2|add4|add9|add11|6\/9|b5|#5|b9|#9|#11|b13|2|4|5|6|7|9|11|13|\((maj7|\+oct|add\d+|[#b]?\d+)\))*(\/[A-G](#|b)?)?$/;
 const isChordWord=w=>{const p=w.split(/-|→|\.\.\./).filter(Boolean);return p.length>0&&p.every(x=>CHORD.test(x))};
 function tokens(line){
   const out=[];
@@ -63,7 +63,7 @@ function sanitizeSong(x){
   if(typeof x.break==='string') return {break:x.break};
   const title=str(x.title).trim(); if(!title) return null;
   const capo=str(x.capo).trim();
-  const hasChords=Array.isArray(x.sections)&&x.sections.length>0;
+  const hasChords=Array.isArray(x.sections)&&x.sections.some(s=>s&&typeof s==='object');
   const y={title,key:str(x.key).trim()||(hasChords?'C':''),capo:/^[0-9]$/.test(capo)&&capo!=='0'?capo:'',
     sections:(Array.isArray(x.sections)?x.sections:[]).filter(s=>s&&typeof s==='object').map(s=>({l:str(s.l),c:(Array.isArray(s.c)?s.c:[]).filter(l=>typeof l==='string')}))};
   if(str(x.artist)) y.artist=str(x.artist);
@@ -86,6 +86,7 @@ function sanitizeTab(t){
   if(!cols.length) return null;
   const y={l:str(t.l).trim().slice(0,40),at:str(t.at).trim().slice(0,40),n:Math.max(1,Math.min(50,parseInt(t.n,10)||1)),s,cols};
   if(str(t.after).trim()){ y.after=str(t.after).trim().slice(0,40); y.an=Math.max(1,Math.min(50,parseInt(t.an,10)||1)); }
+  else if(t.after==='') y.after='';
   return y;
 }
 function sanitizeGig(g){
@@ -311,9 +312,11 @@ function chordOf(w,german){
 }
 const sheetWords=t=>String(t).match(/\([^)]*\)|\[[^\]]*\]|\S+/g)||[];
 // Is this a line of chords? Words in brackets are notes; a few words after the chords are a note too.
+// Chords written the German way (H for B, B for Bb)?
+const isGerman=lines=>lines.some(l=>/(^|[\s\[(|])[HН](?=$|[\s\])|\/,]|m|maj|sus|dim|add|aug|\d)/.test(l)&&(chordLineKind(l)||!!sheetLabel(l)));
 function chordLineKind(t,german){
   let chords=0, words=0, first=null;
-  sheetWords(markReps(t)).forEach(w=>{ if(SEP.test(w)||/^\/x\d+\/$/.test(w)||/^N\.?C\.?$/i.test(w)) return;
+  sheetWords(markReps(t)).forEach(w=>{ if(SEP.test(w)||/^\/x\d+\/$/.test(w)||/^N\.?C\.?$/i.test(w)||/^\*\S/.test(w)) return;
     const c=chordOf(w,german); if(first===null) first=!!c||/^[(\[]/.test(w);
     if(c) chords++; else if(!/^[(\[]/.test(w)) words++; });
   return chords>=1&&words===0||(chords>=2&&first&&chords/(chords+words)>=0.7);
@@ -346,11 +349,11 @@ function sheetLabel(t){
   if(m) return {l:m[1].trim(),rest:m[2]};
   return null;
 }
-const isTabLine=t=>/^[A-Ga-g][#b]?\s*[|:]/.test(t)&&(t.match(/-/g)||[]).length>=4&&/^[A-Ga-g][#b]?\s*[|:][-–\d|hpbrsxvt\/\\~()\s.^*]+$/i.test(t);
+const isTabLine=t=>/^[A-Ga-g][#b]?\s*[|:]/.test(t)&&(t.match(/-/g)||[]).length>=4&&/^[A-Ga-g][#b]?\s*[|:][-–\d|:hpbrsxvt\/\\~()\s.^*]+$/i.test(t);
 // Lines of one song (no title) -> {sections, lyrics, key, bpm}. A label starts a part; chord lines are its chords; the rest are the words.
 function sheetBody(lines){
   lines=lines.map(x=>String(x).replace(/\s+/g,' ').trim());
-  const german=lines.some(l=>/(^|[\s\[(|])[HН](?=$|[\s\])|\/,]|m|maj|sus|dim|add|aug|\d)/.test(l)&&(chordLineKind(l)||!!sheetLabel(l)));
+  const german=isGerman(lines);
   const sections=[], stanzas=[]; let sec=null, st=null, blank=false, keyHint='', bpm=0;
   const verse=l=>{ st={l,lines:[]}; stanzas.push(st); };
   lines.forEach(t=>{
@@ -425,16 +428,18 @@ function sheetSets(items){
 }
 // One pasted song (Ultimate Guitar style, chords over words, [Verse] labels, or ChordPro) -> {title, artist, capo, sections, lyrics, key}
 const UG_JUNK=/^(difficulty|tuning|author|last update|strumming|tonality|transpose|autoscroll|font|print|report|rating|views?|added to|created|contributors?|ultimate[- ]guitar)\b|^\d[\d.,]*\s*[kKmM]?\s*(views|ratings?)$|^chords$|^(x\s*)?\d+(\.\d+)?\s*\/\s*5$|^capo\b\D*$/i;
+const UG_JUNK_LATE=/^(difficulty|tuning|author|last update|strumming|tonality|transpose|autoscroll|font|report|rating|views?|added to|created|contributors?)\s*:|^\d[\d.,]*\s*[kKmM]?\s*(views|ratings?)$|^(x\s*)?\d+(\.\d+)?\s*\/\s*5$|^(print|report|font|autoscroll|transpose|chords)$/i;
 function pasteSheet(text){
   const out={title:'',artist:'',capo:''}, lines=[], raws=[];   // raws keep the spacing, for chords over words
   // tabs are kept apart, each with the part it was under (and the part before, in case that part has no chords)
-  const tabG=[], cnt={}, lab={cur:'',prev:''}, lk=x=>x.trim().toLowerCase(); let seen=false;
+  const tabG=[], cnt={}, lab={cur:'',prev:''}, lk=x=>x.trim().toLowerCase(); let seen=false, begun=false;
   // the site's own markup ([ch]G[/ch], [tab]) if the text came from its source
   text=String(text||'').replace(/\r/g,'').replace(/\[ch\]([^\[]*)\[\/ch\]/gi,'$1').replace(/\[\/?tab\]/gi,'');
   text.split('\n').forEach(raw=>{
     const head=raw.trim().match(/^(.+?)\s+(?:chords|tabs?|ukulele(?: chords)?|bass(?: tabs?)?|official|акорди)\s+(?:by|от)\s+(.+?)(?:\s*[|@–-]\s*ultimate[- ]guitar.*)?$/i);
     if(head&&!out.title){ out.title=head[1].trim(); out.artist=out.artist||head[2].trim(); return; }
-    if(UG_JUNK.test(raw.trim())&&!sheetLabel(raw.trim())) return;
+    if(!begun&&raw.trim()&&(sheetLabel(raw.trim())||chordLineKind(raw.trim()))) begun=true;   // the page's own lines end where the song starts
+    if((begun?UG_JUNK_LATE:UG_JUNK).test(raw.trim())&&!sheetLabel(raw.trim())) return;
     const tt=raw.trim();
     if(isTabLine(tt)){ const k=lab.cur+'#'+(cnt[lk(lab.cur)]||0); let g=tabG[tabG.length-1];
       if(!g||g.k!==k){ g={k,l:lab.cur||'Tab',at:lab.cur||(seen?'':'^'),n:cnt[lk(lab.cur)]||1,after:lab.prev,an:lab.prev?cnt[lk(lab.prev)]||1:0,lines:[]}; tabG.push(g); }
@@ -467,13 +472,15 @@ const TAB_W=4, untab=t=>String(t).replace(/\r/g,'').replace(/\t/g,' '.repeat(TAB
 function chordCols(line,german){
   const out=[]; let m; const rx=/\S+/g;
   while((m=rx.exec(line))){ const w=m[0]; if(SEP.test(w)) continue;
-    const c=chordOf(w,german); out.push({at:m.index,c:c||w.replace(/^[(\[]|[)\]]$/g,''),note:!c}); }
-  return out;
+    const c=chordOf(w,german), last=out[out.length-1];
+    if(!c&&last&&last.note&&m.index-last.end<=3){ last.c=line.slice(last.at,m.index+w.length); last.end=m.index+w.length; continue; }   // "(slow down)" is one note
+    out.push({at:m.index,end:m.index+w.length,c:c||w,note:!c}); }
+  return out.map(x=>({at:x.at,c:x.note?x.c.replace(/^\*/,'').replace(/^\[(.*)\]$/,'$1').replace(/[\[\]]/g,''):x.c,note:x.note}));
 }
 // UG-style lines (a chord line over each line of words) -> the kept text
 function sheetFromLines(lines){
   lines=lines.map(untab);
-  const german=false, out=[];
+  const german=isGerman(lines.map(x=>x.replace(/\s+/g,' ').trim())), out=[];
   const chordsOnly=cs=>cs.map(x=>'['+(x.note?'*':'')+x.c+']').join(' ');
   for(let i=0;i<lines.length;i++){
     const raw=lines[i], t=raw.trim();
@@ -536,9 +543,9 @@ function mergeDraft(sections,lyrics){
   const secs=[]; (sections||[]).forEach(s=>{ if(!s.l&&secs.length) secs[secs.length-1].c=secs[secs.length-1].c.concat(s.c); else secs.push({l:s.l||'',c:s.c.slice()}); });
   const sts=parseLyrics(lyrics).filter(s=>s.lines.length);
   if(!secs.length||!sts.length) return '';
-  const bars=sec=>{ const out=[]; sec.c.forEach(line=>{ const b=[]; let n=1;
-      tokens(line).forEach(t=>{ if(t.k==='ch') b.push(t.v.split(/\s+/)); else if(t.k==='rep') n=+t.v.slice(1)||1; });
-      for(let i=0;i<n;i++) out.push(...b); }); return out; };
+  const bars=sec=>{ const out=[]; sec.c.forEach(line=>{ let b=[];
+      tokens(line).forEach(t=>{ if(t.k==='ch') b.push(t.v.split(/\s+/)); else if(t.k==='rep'){ const n=+t.v.slice(1)||1; for(let i=0;i<n;i++) out.push(...b); b=[]; } });
+      out.push(...b); }); return out; };
   const kinds=secs.map(s=>partKind(s.l)), find=k=>kinds.indexOf(k);
   const pick=st=>{
     if(st.label){ const ex=secs.findIndex(s=>s.l.trim().toLowerCase()===st.label.trim().toLowerCase()); if(ex>=0) return ex;
@@ -578,7 +585,7 @@ function tabParse(lines){
   const flush=()=>{ if(cur.length>=4) systems.push(cur); cur=[]; };
   lines.forEach(raw=>{ const t=String(raw).replace(/\t/g,'    ').replace(/\s+$/,''), m=t.match(TAB_RX);
     if(!m||!/-/.test(m[2])||!/^[-–\d|hpbrsxvt\/\\~()\s.^*:]+$/i.test(m[2])){ flush(); return; }
-    if(cur.length>=4&&m[1]===cur[0][1]) flush();   // the next system starts without a gap
+    if(cur.length>=4&&m[1]===cur[0][1]&&!(cur.length===5&&/^e$/i.test(m[1]))) flush();   // the next system starts without a gap (but E…E is one guitar)
     cur.push(m); });
   flush();
   if(!systems.length) return null;
@@ -645,7 +652,7 @@ function placeTabs(tabs,parts){
 // "Am7b5" -> the notes it needs. pcs are 0..11 from C. null if it isn't a chord name.
 const NPC={C:0,'B#':0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,Fb:4,'E#':5,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11,Cb:11};
 function chordTones(name){
-  const m=String(name).trim().match(/^([A-G][#b]?)([^\/]*)(?:\/([A-G][#b]?))?$/); if(!m) return null;
+  const m=String(name).trim().match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/); if(!m) return null;
   const root=NPC[m[1]]; let q=m[2].replace(/[()\s]/g,'').replace(/^min(?!or)/,'m').replace(/^-/,'m').replace(/Δ|M7|ma7/,'maj7').replace(/ø7?/,'m7b5').replace(/°7/,'dim7').replace(/°/,'dim');
   // 3rd, 5th and the 7th / 6th
   let third=4, fifth=7, seventh=null, sixth=false, rest=q;
@@ -665,6 +672,7 @@ function chordTones(name){
   if(take(/^5/)&&!rest&&third!==3) third=null;               // power chord
   const req=new Set(), opt=new Set();
   if(take(/sus2/)) third=2; else if(take(/sus4?/)) third=5;
+  if(take(/^2$/)) req.add(2); else if(take(/^4$/)) third=5;   // C2 = C with the 9th, C4 = Csus4
   if(take(/add9|add2/)) req.add(2);
   if(take(/add11|add4/)) req.add(5);
   const alt=[]; let r; while((r=take(/[b#](5|9|11|13)/))){ alt.push(r[0]); }

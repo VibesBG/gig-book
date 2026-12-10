@@ -14,6 +14,23 @@ eq('round trip tokens', ()=>parseChart(serializeChart(owner)).map(s=>[s.l,s.c.ma
 eq('two slash chords in one bar stay chords', ()=>tokens('│ Gm/Eb Gm/D │'), [{k:'ch',v:'Gm/Eb Gm/D'}]);
 eq('two slash chords then a note', ()=>tokens('│ C/E G/B │  /тихо/'), [{k:'ch',v:'C/E G/B'},{k:'loud',v:'тихо'}]);
 eq('a note after chords still a note', ()=>tokens('│ Dm │  /SLOW DOWN/'), [{k:'ch',v:'Dm'},{k:'loud',v:'SLOW DOWN'}]);
+// found in review (2026-12-10)
+const SVx=(l,...c)=>({l,c});
+eq('R1 a note survives the two-line editor', ()=>sheetFromLines(sheetToTwoLines('[C]one [G]two [*x2]').split('\n')), '[C]one [G]two [*x2]');
+eq('R1 chords-only line with a note survives', ()=>sheetFromLines(sheetToTwoLines('[G] [*x2]').split('\n')), '[G] [*x2]');
+eq('R2 C2, D2, A4, C(add9) are chords', ()=>['C2','D2','A4','C(add9)','Cadd9','G6/9'].map(isChordWord), [true,true,true,true,true,true]);
+eq('R2 a line of them is a chord line', ()=>pasteSheet('[Verse]\nC2   G   D\nhello there you').sections.length, 1);
+eq('R3 C6/9 and C(add9) get grips', ()=>['C6/9','C(add9)','C2'].map(n=>voicings(n).length>0), [true,true,true]);
+eq('R4 German H/B in chords over words too', ()=>pasteSheet('[Verse]\nF        B\nla la la la la\nH7    E\nla la la').sheet, '[Verse]\n[F]la la la [Bb]la la\n[B7]la la [E]la');
+eq('R5 a tab with both E strings written as E keeps six strings', ()=>{ const p=tabParse(['E|---0---|','B|---1---|','G|---0---|','D|---2---|','A|---3---|','E|-------|']); return [p.s.length,p.cols.length]; }, [6,1]);
+eq('R5 bass systems back to back still split', ()=>tabParse(['G|--2--|','D|-----|','A|-----|','E|-----|','G|--4--|','D|-----|','A|-----|','E|-----|']).cols.length, 3);
+eq('R6 repeat signs are tab lines', ()=>{ const p=pasteSheet('[Riff]\ne|-:--5--:|\nB|-:-----:|\nG|-:-----:|\nD|-:-----:|\nA|-:-----:|\nE|-:-----:|\n[Verse]\nC\nla'); return [!!p.tabs,/e\|/.test(p.lyrics||'')]; }, [true,false]);
+eq('R7 a tab at the top stays at the top after saving', ()=>{ const t=sanitizeSong({title:'a',tabs:[{l:'Intro',at:'Intro',n:1,after:'',s:['e','B','G','D','A','E'],cols:[['1','','','','','']]}]}).tabs; return placeTabs(t,['Verse','Chorus']).start; }, [0]);
+eq('R8 lyric lines that start like page words stay', ()=>pasteSheet('Song Chords by Band\nDifficulty: novice\n[Verse]\nC          G\nPrint my name on the wall\nAm         F\nCreated by you and me').lyrics, '[Verse]\nPrint my name on the wall\nCreated by you and me');
+eq('R8 junk at the end still goes', ()=>pasteSheet('[Verse]\nC\nla la\n\nLast update: May 2, 2020\n1,234 views').lyrics, '[Verse]\nla la');
+eq('R9 merge plays a mid-line repeat like the bars do', ()=>mergeDraft([SVx('Verse','│ C │ G │ /x3/ │ D │')],'Verse\na\nb\nc\nd\ne\nf\ng').split('\n').filter((l,i)=>i%2===1).join(' '), 'C G C G C G D');
+eq('R10 a note with spaces stays one note', ()=>sheetFromLines(['G  D   (slow down)','la la']), '[G]la [D]la  [*(slow down)]');
+eq('R12 empty sections do not get a key', ()=>sanitizeSong({title:'a',sections:[null]}).key, '');
 // tablature: columns <-> ASCII, wrapping, placement, paste, sanitize
 const STD=['e','B','G','D','A','E'], col=(...c)=>c, E6=['','','','','',''];
 const TX=['e|-----5-7-|-8-|','B|---8-----|---|','G|-7-------|---|','D|---------|---|','A|---------|---|','E|---------|---|'];
