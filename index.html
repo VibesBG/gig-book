@@ -361,6 +361,38 @@ body{font-size:16px;letter-spacing:.005em}
 .vsw button{padding:0 8px}
 @media (max-width:520px){ .vsw button{padding:0 3px;font-family:var(--f-cond);letter-spacing:0} }
 
+/* tabs in a song */
+.tab{margin:4px 0 18px;padding:10px 12px 12px;border-radius:14px;background:var(--panel);break-inside:avoid}
+.tab-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.tab-h .lbl{font-family:var(--f-display);font-weight:800;font-size:calc(20px*var(--scale));color:var(--accent)}
+.tab-h .tool{min-width:40px;height:40px}
+.tabpre{margin:0;font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;font-weight:500;font-size:calc(15px*var(--scale));line-height:1.35;white-space:pre;overflow-x:auto;color:var(--fg)}
+@media (min-width:760px){ .tabpre{font-size:calc(18px*var(--scale))} }
+.tabnote{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.addtab{margin:6px 0 4px}
+.together .tab{font-size:initial}
+/* tab editor */
+.tw{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form select{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font:inherit;font-size:16px;color:var(--fg)}
+.tgrid{display:flex;align-items:flex-start;overflow-x:auto;border-radius:12px;background:var(--bg);padding:8px 0;font-family:'IBM Plex Mono',ui-monospace,monospace;font-weight:600;font-size:18px;scrollbar-width:thin}
+.tgrid[hidden],.tpad[hidden]{display:none}
+.tcol{display:flex;flex-direction:column;flex:none;border-radius:8px}
+.tcol.curcol{background:var(--accent-soft)}
+.tnames{position:sticky;left:0;z-index:1;background:var(--bg);padding:0 4px 0 8px;color:var(--muted)}
+.tcell{box-sizing:border-box;height:38px;min-height:0;margin:0;line-height:1;min-width:34px;padding:0 3px;display:flex;align-items:center;justify-content:center;border:0;color:var(--fg);font:inherit;cursor:pointer;
+  background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}
+.tnames .tcell{background:none;min-width:18px;cursor:default}
+.tcell span:not(:empty){background:var(--bg);padding:0 3px;border-radius:4px}
+.tcol.curcol .tcell span:not(:empty){background:var(--chip)}
+.tcell.cur{outline:2px solid var(--accent);outline-offset:-3px;border-radius:9px}
+.tcol.tbar .tcell{min-width:14px;background:linear-gradient(var(--muted),var(--muted)) center/2px 100% no-repeat}
+.tpad{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.tpad button{height:46px;min-width:0;border-radius:10px;border:0;background:var(--chip);color:var(--fg);font:700 17px var(--f-cond);cursor:pointer;padding:0}
+.tpad .fr{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:18px}
+.tpad .tech{color:var(--accent);font-family:'IBM Plex Mono',ui-monospace,monospace}
+.tpad button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.tabtext{min-height:180px;font-family:'IBM Plex Mono',ui-monospace,monospace;white-space:pre;overflow-x:auto}
+
 /* dock */
 .dock{border-top:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .nav,.scroller{border-color:transparent;background:var(--chip);border-radius:14px}
@@ -487,6 +519,16 @@ function sanitizeSong(x){
   if(x.tip&&typeof x.tip==='object') y.tip={en:str(x.tip.en),bg:str(x.tip.bg)};
   if(typeof x.lyrics==='string'&&x.lyrics.trim()) y.lyrics=x.lyrics.replace(/\r/g,'').slice(0,30000);
   if(typeof x.sheet==='string'&&x.sheet.trim()) y.sheet=x.sheet.replace(/\r/g,'').slice(0,40000);
+  if(Array.isArray(x.tabs)){ const t=x.tabs.map(sanitizeTab).filter(Boolean).slice(0,20); if(t.length) y.tabs=t; }
+  return y;
+}
+function sanitizeTab(t){
+  if(!t||typeof t!=='object'||!Array.isArray(t.s)||!Array.isArray(t.cols)) return null;
+  const s=t.s.slice(0,8).map(v=>str(v).trim().slice(0,3)||'?'); if(s.length<4) return null;
+  const cols=t.cols.slice(0,4000).map(c=>c==='|'?'|':Array.isArray(c)?s.map((_,i)=>str(c[i]).replace(/[\s|\-]/g,'').slice(0,8)):null).filter(Boolean);
+  if(!cols.length) return null;
+  const y={l:str(t.l).trim().slice(0,40),at:str(t.at).trim().slice(0,40),n:Math.max(1,Math.min(50,parseInt(t.n,10)||1)),s,cols};
+  if(str(t.after).trim()){ y.after=str(t.after).trim().slice(0,40); y.an=Math.max(1,Math.min(50,parseInt(t.an,10)||1)); }
   return y;
 }
 function sanitizeGig(g){
@@ -828,12 +870,19 @@ function sheetSets(items){
 const UG_JUNK=/^(difficulty|tuning|author|last update|strumming|tonality|transpose|autoscroll|font|print|report|rating|views?|added to|created|contributors?|ultimate[- ]guitar)\b|^\d[\d.,]*\s*[kKmM]?\s*(views|ratings?)$|^chords$|^(x\s*)?\d+(\.\d+)?\s*\/\s*5$|^capo\b\D*$/i;
 function pasteSheet(text){
   const out={title:'',artist:'',capo:''}, lines=[], raws=[];   // raws keep the spacing, for chords over words
+  // tabs are kept apart, each with the part it was under (and the part before, in case that part has no chords)
+  const tabG=[], cnt={}, lab={cur:'',prev:''}, lk=x=>x.trim().toLowerCase(); let seen=false;
   // the site's own markup ([ch]G[/ch], [tab]) if the text came from its source
   text=String(text||'').replace(/\r/g,'').replace(/\[ch\]([^\[]*)\[\/ch\]/gi,'$1').replace(/\[\/?tab\]/gi,'');
   text.split('\n').forEach(raw=>{
     const head=raw.trim().match(/^(.+?)\s+(?:chords|tabs?|ukulele(?: chords)?|bass(?: tabs?)?|official|акорди)\s+(?:by|от)\s+(.+?)(?:\s*[|@–-]\s*ultimate[- ]guitar.*)?$/i);
     if(head&&!out.title){ out.title=head[1].trim(); out.artist=out.artist||head[2].trim(); return; }
     if(UG_JUNK.test(raw.trim())&&!sheetLabel(raw.trim())) return;
+    const tt=raw.trim();
+    if(isTabLine(tt)){ const k=lab.cur+'#'+(cnt[lk(lab.cur)]||0); let g=tabG[tabG.length-1];
+      if(!g||g.k!==k){ g={k,l:lab.cur||'Tab',at:lab.cur||(seen?'':'^'),n:cnt[lk(lab.cur)]||1,after:lab.prev,an:lab.prev?cnt[lk(lab.prev)]||1:0,lines:[]}; tabG.push(g); }
+      g.lines.push(raw); return; }
+    if(tt){ const sl=sheetLabel(tt); if(sl){ lab.prev=lab.cur; lab.cur=sl.l; cnt[lk(sl.l)]=(cnt[lk(sl.l)]||0)+1; } else seen=true; }
     const d=raw.trim().match(/^\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}$/i);
     if(d){ const k=d[1].toLowerCase(), v=(d[2]||'').trim();
       if(k==='title'||k==='t') out.title=v; else if(k==='artist'||k==='subtitle'||k==='st') out.artist=out.artist||v; else if(k==='capo') out.capo=(v.match(/\d/)||[''])[0];
@@ -844,10 +893,12 @@ function pasteSheet(text){
     // ChordPro words with [C]hords inside: chords go on their own line above the words
     const inl=[...raw.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1].trim());
     if(inl.length&&inl.every(isChordWord)&&raw.replace(/\[[^\]]+\]/g,'').trim()){ lines.push(inl.join(' ')); lines.push(raw.replace(/\[[^\]]+\]/g,'')); raws.push(raw); return; }
-    if(!isTabLine(raw.trim())) raws.push(raw);
+    raws.push(raw);
     lines.push(raw);
   });
   Object.assign(out,sheetBody(lines));
+  const tabs=tabG.map(g=>{ const p=tabParse(g.lines); return p&&p.cols.length?{l:g.l,at:g.at,n:g.n,after:g.after,an:g.an,s:p.s,cols:p.cols}:null; }).filter(Boolean);
+  if(tabs.length) out.tabs=tabs;
   const sh=sheetFromLines(raws); if(sheetLines(sh).some(l=>l.k==='line'&&l.segs.some(x=>x.c))) out.sheet=sh;
   return out;
 }
@@ -957,6 +1008,80 @@ function mergeDraft(sections,lyrics){
     out.push(''); });
   for(let u=0;u<secs.length;u++) if(!used.has(u)&&u>last){ chips(u); used.add(u); }
   return out.join('\n').trim();
+}
+
+/* ---------- tablature: a song's solos and riffs ----------
+   A tab is {l, at, n, after, an, s, cols}: s = string names (top line first), cols = columns in time,
+   each a cell per string ('5', '7h9', '' = nothing) or '|' for a bar line. Shown as ASCII tab. */
+const TAB_STD=['e','B','G','D','A','E'];
+const TAB_RX=/^\s*([A-Ga-g][#b]?)\s*[|:](.*)$/;
+// ASCII tab lines (one or more systems, blank lines between them allowed) -> {s, cols}; null if there's no tab
+function tabParse(lines){
+  const systems=[]; let cur=[];
+  const flush=()=>{ if(cur.length>=4) systems.push(cur); cur=[]; };
+  lines.forEach(raw=>{ const t=String(raw).replace(/\t/g,'    ').replace(/\s+$/,''), m=t.match(TAB_RX);
+    if(!m||!/-/.test(m[2])||!/^[-–\d|hpbrsxvt\/\\~()\s.^*:]+$/i.test(m[2])){ flush(); return; }
+    if(cur.length>=4&&m[1]===cur[0][1]) flush();   // the next system starts without a gap
+    cur.push(m); });
+  flush();
+  if(!systems.length) return null;
+  const s=systems[0].map(m=>m[1]), n=s.length, cols=[];
+  systems.forEach(sys=>{ if(sys.length!==n) return;
+    const b=sys.map(m=>m[2]), W=Math.max(...b.map(x=>x.length)), at=(x,q)=>x[q]===undefined?'-':x[q];
+    const isNote=c=>c!=='-'&&c!=='|'&&c!==':'&&c!==' ';
+    if(cols.length) cols.push('|');
+    let p=0;
+    while(p<W){
+      const ch=b.map(x=>at(x,p));
+      if(ch.every(c=>c==='-'||c===' ')){ p++; continue; }
+      if(ch.every(c=>c==='|'||c===':')){ cols.push('|'); p++; continue; }
+      if(!ch.some(isNote)){ p++; continue; }
+      // the notes that start here (or within the widest one): one column
+      let w=1; const read=(x,q)=>{ let t=''; while(q<x.length&&isNote(x[q])){ t+=x[q]; q++; } return t; };
+      b.forEach(x=>{ if(isNote(at(x,p))) w=Math.max(w,read(x,p).length); });
+      const cells=b.map(x=>{ for(let q=p;q<p+w;q++) if(isNote(at(x,q))&&(q===p||!isNote(at(x,q-1)))){ const t=read(x,q); w=Math.max(w,q-p+t.length); return t; } return ''; });
+      cols.push(cells); p+=w;
+    }
+  });
+  while(cols[0]==='|') cols.shift(); while(cols[cols.length-1]==='|') cols.pop();
+  for(let i=cols.length-1;i>0;i--) if(cols[i]==='|'&&cols[i-1]==='|') cols.splice(i,1);
+  return {s,cols};
+}
+const tabColW=c=>c==='|'?2:Math.max(1,...c.map(x=>(x||'').length))+1;
+// {s, cols} -> ASCII lines
+function tabRender(t,cols){ cols=cols||t.cols; const nw=Math.max(...t.s.map(x=>x.length));
+  return t.s.map((name,i)=>name.padEnd(nw)+'|-'+cols.map(c=>c==='|'?'|-':(c[i]||'').padEnd(tabColW(c)-1,'-')+'-').join('')+'|'); }
+// Split the columns into lines that fit maxChars, breaking at a bar line when one is in reach
+function tabSystems(t,maxChars){
+  const nw=Math.max(...t.s.map(x=>x.length)), room=Math.max(8,maxChars-nw-3), out=[];
+  let cur=[], w=0;
+  t.cols.forEach(c=>{
+    const cw=tabColW(c);
+    if(w+cw>room&&cur.some(x=>x!=='|')){
+      const b=cur.lastIndexOf('|');
+      if(c==='|'){ out.push(cur); cur=[]; w=0; return; }
+      if(b>0){ out.push(cur.slice(0,b)); cur=cur.slice(b+1); } else { out.push(cur); cur=[]; }
+      w=cur.reduce((a,x)=>a+tabColW(x),0);
+    }
+    if(c==='|'&&!cur.length) return;
+    cur.push(c); w+=cw;
+  });
+  if(cur.some(x=>x!=='|')) out.push(cur.filter((x,i,a)=>!(x==='|'&&i===a.length-1)));
+  return out;
+}
+// Where each tab goes among the parts shown (part names in order): {start:[i], end:[i], at:{partIndex:[i]}}
+function placeTabs(tabs,parts){
+  const key=x=>String(x||'').trim().toLowerCase(), out={start:[],end:[],at:{}};
+  const nth=(name,n)=>{ let k=0; for(let i=0;i<parts.length;i++) if(key(parts[i])===key(name)&&++k===(n||1)) return i; return -1; };
+  (tabs||[]).forEach((t,i)=>{
+    if(t.at==='^'){ out.start.push(i); return; }
+    let p=t.at?nth(t.at,t.n):-1;
+    if(p<0&&t.after) p=nth(t.after,t.an);
+    if(p<0&&t.after===''&&t.at&&parts.length) { out.start.push(i); return; }
+    if(p<0){ out.end.push(i); return; }
+    (out.at[p]=out.at[p]||[]).push(i);
+  });
+  return out;
 }
 
 /* ---------- chord voicings: found on the neck, not looked up ---------- */
@@ -1136,7 +1261,13 @@ const BG={
  'The key, capo and tempo of these songs will match the sender’s.':'Тонът, капото и темпото на тези песни ще са като на изпращача.',
  'Link not working':'Линкът не работи','This link is broken or was cut off. Ask for it again, or ask for the file.':'Линкът е повреден или отрязан. Поискай го отново или поискай файла.',
  'Update your browser to open this link, or ask for the file.':'Обнови браузъра си, за да отвориш този линк, или поискай файла.',
- 'Lyrics':'Текст','new':'ново','Together':'Заедно','Chords over the words':'Акорди над текста','Merge chords and lyrics':'Слей акорди и текст','Add the lyrics first':'Първо добави текста','Add the chords first':'Първо добави акордите',
+ 'Lyrics':'Текст','Delete':'Изтрий','Back':'Назад','＋ Add a tab':'＋ Табулатура','Tab':'Табулатура','Edit the tab':'Редактирай табулатурата','New tab':'Нова табулатура','Solo':'Соло','Where':'Къде',
+ 'Top of the song':'В началото на песента','End of the song':'В края на песента','As text':'Като текст','As a grid':'Като решетка','Chord':'Акорд','Bar line':'Такт','Insert a space':'Вмъкни място',
+ 'Muted note':'Заглушена нота','Next':'Напред','Play a note first':'Първо изсвири нота','Can’t read this tab':'Не мога да прочета тази табулатура','Add some notes first':'Първо добави ноти',
+ 'Delete this tab?':'Да изтрия ли табулатурата?','Tab deleted':'Табулатурата е изтрита','Tabs keep their frets: Key and Capo don’t change them.':'Табулатурата пази ладовете си: Тон и Капо не я променят.',
+ 'Tap a string, then the fret. The cursor moves on by itself; Chord keeps it in place for notes played together.':'Натисни струна, после лада. Курсорът сам минава напред; „Акорд“ го държи на място за ноти, свирени заедно.',
+ 'Tabs in this song: {0}. Edit them in the song with ✎ on each tab.':'Табулатури в песента: {0}. Редактират се в самата песен с ✎ на всяка.',
+ 'Tabs found in the paste: {0}. They are saved with the song.':'Табулатури в поставеното: {0}. Ще се запазят с песента.','new':'ново','Together':'Заедно','Chords over the words':'Акорди над текста','Merge chords and lyrics':'Слей акорди и текст','Add the lyrics first':'Първо добави текста','Add the chords first':'Първо добави акордите',
  'Replace what is in Chords over the words?':'Да заменя ли написаното в „Акорди над текста“?','Draft ready: move each chord over its word with spaces, then Save.':'Черновата е готова: премести всеки акорд над думата му с интервали и запази.','words of the song':'думите на песента',
  'For the Together view. A line of chords over each line of words, as on Ultimate Guitar. Pasting a song fills it for you.':'За изгледа „Заедно“. Ред акорди над всеки ред текст, както в Ultimate Guitar. Ако поставиш песен, се попълва само.',
  'To see chords over the words, tap ✎ Edit and paste the song from Ultimate Guitar.':'За акорди над текста натисни ✎ Редактирай и постави песента от Ultimate Guitar.','This song has no chords over the words yet':'Тази песен още няма акорди над текста','Diagrams':'Хватки','Show':'Покажи','No lyrics yet. Tap ✎ Edit to add them.':'Още няма текст. Натисни ✎ Редактирай, за да го добавиш.','Paste or type the lyrics here':'Постави или напиши текста тук',
@@ -1188,6 +1319,8 @@ function applyStatic(){
   $('scrollBtn').setAttribute('aria-label',tr('Auto-scroll')); $('tempoBtn').setAttribute('aria-label',tr('Tempo'));
 }
 const HELP={en:[
+ ['Tabs for a solo','At the end of a song (Chords or Together) tap ＋ Add a tab. Pick where it goes, tap a string, then the fret: the cursor moves on by itself. Chord keeps it in place for notes played together; h p b / add a technique to the note you just played; | adds a bar line. ✎ on a tab edits it. “As text” lets you paste or type a tab.'],
+ ['Together: chords over the words','The Together view puts every chord right over its word, big enough for two people on one tablet. Paste a song from Ultimate Guitar in ✎ Edit, or tap “Merge chords and lyrics” there for a song you already have, then move the chords into place with spaces.'],
  ['Songs from a PDF','Load a file › pick a PDF songbook or setlist. The app finds the titles, artists, chords and lyrics; tick the songs you want and make a new gig or add them to one of yours. In ✎ Edit, Paste a chord sheet splits a song copied from a chords website into chords and lyrics.'],
  ['How long it runs','Give a song its length in ✎ Edit (3:45). The gig page shows how long each set runs and the whole gig with breaks (a song with no length counts as 3:30, marked ≈). Set a start time in ✎ Edit gig and every song shows when it starts. In a song you see how long is left in the set.'],
  ['Paste a song','Copy a whole song from Ultimate Guitar or any chords site, then tap ＋ Paste a song in your gig (or 📋 Paste from clipboard). The title, artist, key, capo, chords and lyrics are filled in; check them and Save. On Android you can also use Share › Gig Book.'],
@@ -1204,6 +1337,8 @@ const HELP={en:[
  ['Sync and your band','Aa › Sync › Sign in (Google or email) on every phone, tablet and computer you use. Your gigs, lyrics, keys and notes are then the same everywhere, by themselves. No internet? Keep playing; changes go up when you are back online.\nTo share a gig with the band, open it, tap ↗ Send, then “Send invite link”. They sign in once and always have your latest version. They can only look, unless you mark them “Can edit”.'],
  ['Your data','Not signed in: your gigs, notes and changes are only on this device, so keep a backup file. Signed in: they are also kept in your account, and only you (and the band members of a gig you share) can see them.']
 ],bg:[
+ ['Табулатура за соло','В края на песента (Акорди или Заедно) натисни ＋ Табулатура. Избери къде да е, натисни струна, после лада: курсорът сам минава напред. „Акорд“ го държи на място за ноти, свирени заедно; h p b / добавят техника към току-що изсвирената нота; | слага такт. ✎ на табулатурата я редактира. „Като текст“ позволява да поставиш или напишеш табулатура.'],
+ ['Заедно: акорди над текста','Изгледът „Заедно“ слага всеки акорд точно над думата му, достатъчно едро за двама на един таблет. Постави песен от Ultimate Guitar в ✎ Редактирай или натисни там „Слей акорди и текст“ за песен, която вече имаш, и премести акордите на място с интервали.'],
  ['Песни от PDF','Load a file › избери PDF с песни или сетлист. Приложението намира заглавия, изпълнители, акорди и текстове; отметни песните и направи ново участие или ги добави към свое. В ✎ Редакция „Постави готови акорди“ разделя песен, копирана от сайт с акорди, на акорди и текст.'],
  ['Колко трае','Дай дължина на песента в ✎ Редакция (3:45). Страницата на участието показва колко трае всеки сет и цялото участие с почивките (песен без дължина се смята за 3:30, със знак ≈). Сложи начален час в ✎ Редакция на участие и до всяка песен пише кога започва. В песента виждаш колко остава до края на сета.'],
  ['Постави песен','Копирай цяла песен от Ultimate Guitar или друг сайт с акорди и натисни ＋ Постави песен в участието (или 📋 Постави от клипборда). Заглавието, изпълнителят, тоналността, капото, акордите и текстът се попълват; провери ги и натисни Запази. На Android може и Сподели › Gig Book.'],
@@ -1225,7 +1360,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=1;
+const ABOUT_V=2;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -1425,13 +1560,15 @@ function modeOf(s){ const hasT=!!s.sheet, hasL=!!(s.lyrics||s.sheet), hasC=C(s).
 const glides=m=>m==='lyrics'||m==='together';   // views that scroll smoothly (not line by line)
 const CHO_RX=/^(chorus|refrain|hook|припев|рефрен)/i;
 // Chords over the words: each chord sits over the letter it lands on; a line wraps between words, never inside one
-function togetherHTML(sheet,shift,flats){
-  let h='<div class="together">', open=false;
+function togetherHTML(sheet,shift,flats,tabs,ed,moved){
+  let h='<div class="together">', open=false, part=-1;
+  const lines=sheetLines(sheet), pl=placeTabs(tabs||[],lines.filter(L=>L.k==='label').map(L=>L.l)), TB=l=>(l||[]).map(j=>tabHTML(tabs[j],j,ed,moved,true)).join('');
+  h+=TB(pl.start);
   const close=()=>{ if(open){ h+='</div>'; open=false; } }, start=lbl=>{ close(); h+=`<div class="tst${lbl&&CHO_RX.test(lbl)?' cho':''}">`+(lbl?`<span class="lbl">${esc(lbl)}</span>`:''); open=true; };
   const chord=x=>x.note?`<b class="tc note">${esc(x.c)}</b>`:(v=>`<b class="tc" role="button" tabindex="0" data-ch="${esc(v)}">${esc(v)}</b>`)(xform(x.c,shift,flats));
-  sheetLines(sheet).forEach(L=>{
+  lines.forEach(L=>{
     if(L.k==='blank'){ close(); return; }
-    if(L.k==='label'){ start(L.l); return; }
+    if(L.k==='label'){ close(); h+=TB(pl.at[part]); part++; start(L.l); return; }
     if(!open) start('');
     if(L.k==='chords'){ h+='<div class="tl tco">'+L.segs.map(chord).join('')+'</div>'; return; }
     if(!L.segs.some(x=>x.c)){ h+=`<div class="tl">${esc(L.segs.map(x=>x.t).join(''))}</div>`; return; }
@@ -1440,7 +1577,106 @@ function togetherHTML(sheet,shift,flats){
       return `<span class="tu">${x.c?chord(x):'<b class="tn"></b>'}<span>${esc(head)||'&nbsp;'}</span></span>`+rest.map(w=>`<span class="tu"><b class="tn"></b><span>${esc(w)}</span></span>`).join('');
     }).join('')+'</div>';
   });
-  close(); return h+'</div>';
+  close(); h+=TB(pl.at[part])+TB(pl.end); return h+'</div>';
+}
+// A tab in the song: wrapped to the screen (at bar lines when it can), ✎ to edit
+const tabCW={};
+function tabChars(together){
+  const px=(innerWidth>=760?18:15)*(prefs.scale||1);
+  if(!tabCW[px]){ let w=0; try{ const c=document.createElement('canvas').getContext('2d'); c.font=`500 ${px}px "IBM Plex Mono", monospace`; w=c.measureText('0').width; }catch(e){} tabCW[px]=w||px*.6; }
+  let room=(view.clientWidth||innerWidth)-40; if(together&&matchMedia('(min-width:980px) and (orientation:landscape)').matches) room=(room-56)/2-24;
+  return Math.max(16,Math.floor(room/tabCW[px]));
+}
+function tabHTML(t,i,ed,moved,together){
+  const text=tabSystems(t,tabChars(together)).map(c=>tabRender(t,c).join('\n')).join('\n\n');
+  return `<div class="tab"><div class="tab-h"><span class="lbl">${esc(t.l||tr('Tab'))}</span>${ed?`<button class="tool" data-act="tabedit" data-i="${i}" aria-label="${tr('Edit the tab')}">✎</button>`:''}</div>`+
+    `<pre class="tabpre">${esc(text)}</pre>${moved?`<p class="tabnote">${tr('Tabs keep their frets: Key and Capo don’t change them.')}</p>`:''}</div>`;
+}
+// Save a changed song straight into its gig (like ✎ Edit does)
+function putSong(song,data){
+  let found=false;
+  const gigs=GIGS.map(g=>{ if(g.id!==LIST.id) return g; const sets=g.sets.map(st=>Object.assign({},st,{songs:st.songs.map(x=>x===song?(found=true,data):x)})); return Object.assign({},g,{sets}); });
+  if(!found||!saveGigs(gigs)){ toast(tr(SAVE_FAIL)); return false; }
+  rebuild(); return true;
+}
+// The tab editor: tap a string, tap frets; the cursor moves on by itself
+function openTabEditor(song,idx){
+  const k=C(song), all=[], cnt={};
+  const addPart=l=>{ if(!l) return; const key=l.trim().toLowerCase(); cnt[key]=(cnt[key]||0)+1; all.push({l,n:cnt[key]}); };
+  k.sections.forEach(x=>addPart(x.l));
+  if(song.sheet){ const seen={}; sheetLines(song.sheet).filter(L=>L.k==='label').forEach(L=>{ const key=L.l.trim().toLowerCase(); seen[key]=(seen[key]||0)+1; if(seen[key]>(cnt[key]||0)) addPart(L.l); }); }
+  const old=idx>=0?song.tabs[idx]:null;
+  const solo=all.find(p=>/^(solo|соло|riff|риф)/i.test(p.l));
+  const t={l:old?old.l:(solo?solo.l:tr('Solo')),at:old?old.at:(solo?solo.l:''),n:old?old.n:(solo?solo.n:1),s:(old?old.s:TAB_STD).slice()};
+  if(old&&old.after){ t.after=old.after; t.an=old.an; }
+  const N=t.s.length, E=()=>Array(N).fill('');
+  let cols=old?old.cols.map(c=>c==='|'?'|':c.slice()):[], c=0, r=0, high=false, stack=false, text=false;
+  const hasNote=x=>Array.isArray(x)&&x.some(Boolean);
+  const tail=()=>{ const l=cols[cols.length-1]; if(!cols.length||l==='|'||hasNote(l)) cols.push(E()); c=Math.max(0,Math.min(c,cols.length-1)); };
+  tail(); if(old) c=cols.length-1;
+  const opts=[...all.map(p=>({v:p.l+'\u0001'+p.n,t:p.l+(cnt[p.l.trim().toLowerCase()]>1?' ('+p.n+')':'')})),{v:'^\u00011',t:tr('Top of the song')},{v:'\u00011',t:tr('End of the song')}];
+  const cur=t.at==='^'?'^\u00011':t.at+'\u0001'+t.n, has=opts.some(o=>o.v===cur);
+  if(!has&&t.at) opts.unshift({v:cur,t:t.at+(t.n>1?' ('+t.n+')':'')});
+  openSheet(old?tr('Edit the tab'):tr('New tab'),`<div class="form tabed">
+    <div class="tw"><label>${tr('Title')}<input id="tName" value="${esc(t.l)}" maxlength="40" autocomplete="off"></label>
+      <label>${tr('Where')}<select id="tWhere">${opts.map(o=>`<option value="${esc(o.v)}"${o.v===cur?' selected':''}>${esc(o.t)}</option>`).join('')}</select></label></div>
+    <p class="hint">${tr('Tap a string, then the fret. The cursor moves on by itself; Chord keeps it in place for notes played together.')}</p>
+    <div class="tgrid" id="tGrid"></div>
+    <textarea id="tText" class="chart tabtext" hidden autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <div class="tpad" id="tPad"></div>
+    <div class="acts"><button class="tbtn primary" id="tSave">${tr('Save')}</button><button class="tbtn" id="tCancel">${tr('Cancel')}</button>${old?`<button class="tbtn" id="tDelete">${tr('Delete')}</button>`:''}<button class="linkbtn" id="tMode">${tr('As text')}</button></div></div>`,()=>{
+    const draw=()=>{
+      $('tGrid').innerHTML=`<div class="tcol tnames">${t.s.map(x=>`<span class="tcell">${esc(x)}</span>`).join('')}</div>`+cols.map((x,ci)=>x==='|'
+        ?`<div class="tcol tbar${ci===c?' curcol':''}">${t.s.map((_,ri)=>`<button class="tcell${ci===c&&ri===r?' cur':''}" data-c="${ci}" data-r="${ri}" aria-label="${tr('Bar line')}"></button>`).join('')}</div>`
+        :`<div class="tcol${ci===c?' curcol':''}">${x.map((v,ri)=>`<button class="tcell${ci===c&&ri===r?' cur':''}" data-c="${ci}" data-r="${ri}"><span>${esc(v)}</span></button>`).join('')}</div>`).join('');
+      const frets=high?[13,14,15,16,17,18,19,20,21,22,23,24]:[0,1,2,3,4,5,6,7,8,9,10,11,12];
+      $('tPad').innerHTML=frets.map(f=>`<button class="fr" data-f="${f}">${f}</button>`).join('')+
+        `<button data-a="high" aria-pressed="${high}">${high?'0–12':'13–24'}</button>`+(high?'<button class="fr" data-f="12">12</button>':'')+
+        ['h','p','b','r','/','\\','~'].map(x=>`<button class="tech" data-t="${esc(x)}">${esc(x)}</button>`).join('')+
+        `<button class="fr" data-f="x" aria-label="${tr('Muted note')}">x</button><button data-a="bar" aria-label="${tr('Bar line')}">|</button><button data-a="left" aria-label="${tr('Back')}">←</button><button data-a="right" aria-label="${tr('Next')}">→</button>`+
+        `<button data-a="space" aria-label="${tr('Insert a space')}">⎵</button><button data-a="back" aria-label="${tr('Delete')}">⌫</button><button data-a="stack" aria-pressed="${stack}">${tr('Chord')}</button>`;
+      const el=$('tGrid').querySelector('.tcell.cur'); if(el) el.scrollIntoView({block:'nearest',inline:'nearest'});
+    };
+    const fret=v=>{ if(cols[c]==='|'){ cols.splice(c+1,0,E()); c++; } cols[c][r]=String(v); if(!stack) c++; tail(); draw(); };
+    const tech=x=>{ const put=col=>{ cols[col][r]=(cols[col][r]+x).slice(0,8); };
+      if(Array.isArray(cols[c])&&cols[c][r]) put(c); else if(c>0&&Array.isArray(cols[c-1])&&cols[c-1][r]) put(c-1); else { toast(tr('Play a note first')); return; } draw(); };
+    const act=a=>{
+      if(a==='high') high=!high;
+      else if(a==='stack'){ stack=!stack; if(!stack&&hasNote(cols[c])){ c++; tail(); } }
+      else if(a==='bar'){ cols.splice(c,0,'|'); c++; tail(); }
+      else if(a==='left') c=Math.max(0,c-1);
+      else if(a==='right'){ c=Math.min(cols.length-1,c+1); }
+      else if(a==='space'){ cols.splice(c,0,E()); }
+      else if(a==='back'){
+        if(cols[c]==='|'){ cols.splice(c,1); }
+        else if(cols[c][r]) cols[c][r]='';
+        else if(!hasNote(cols[c])&&c<cols.length-1) cols.splice(c,1);
+        else if(c>0){ c--; if(cols[c]==='|') cols.splice(c,1); else cols[c][r]=''; }
+        tail(); }
+      draw(); };
+    const fromText=()=>{ const v=$('tText').value; if(!v.trim()){ cols=[]; tail(); return true; }
+      const p=tabParse(v.split('\n')); if(!p){ toast(tr('Can’t read this tab')); return false; }
+      t.s=p.s; cols=p.cols; c=cols.length; tail(); return true; };
+    const clean=()=>{ const out=cols.slice(); while(out.length&&(out[out.length-1]==='|'||!hasNote(out[out.length-1]))) out.pop(); while(out.length&&out[0]==='|') out.shift(); return out; };
+    $('tGrid').onclick=e=>{ const b=e.target.closest('.tcell[data-c]'); if(!b) return; c=+b.dataset.c; if(cols[c]!=='|') r=+b.dataset.r; draw(); };
+    $('tPad').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.f!==undefined) fret(b.dataset.f); else if(b.dataset.t) tech(b.dataset.t); else if(b.dataset.a) act(b.dataset.a); };
+    $('tMode').onclick=()=>{
+      if(!text){ $('tText').value=tabRender(t,clean()).join('\n'); text=true; }
+      else { if(!fromText()) return; text=false; draw(); }
+      $('tText').hidden=!text; $('tGrid').hidden=$('tPad').hidden=text; $('tMode').textContent=text?tr('As a grid'):tr('As text'); };
+    $('tCancel').onclick=closeSheetQuiet;
+    $('tSave').onclick=()=>{
+      if(text&&!fromText()) return;
+      const out=clean(); if(!out.some(hasNote)){ toast(tr('Add some notes first')); return; }
+      const [at,n]=$('tWhere').value.split('\u0001');
+      const tab={l:$('tName').value.trim()||tr('Tab'),at,n:+n||1,s:t.s,cols:out}; if(t.after&&at===t.at){ tab.after=t.after; tab.an=t.an; }
+      const list=(song.tabs||[]).slice(); if(idx>=0) list[idx]=tab; else list.push(tab);
+      if(putSong(song,Object.assign(plainSong(song),{tabs:list}))){ closeSheetQuiet(); route(); toast(tr('Saved')); } };
+    if($('tDelete')) $('tDelete').onclick=()=>{ if(!confirm(tr('Delete this tab?'))) return;
+      const list=song.tabs.filter((_,j)=>j!==idx), data=plainSong(song); if(list.length) data.tabs=list; else delete data.tabs;
+      if(putSong(song,data)){ closeSheetQuiet(); route(); toast(tr('Tab deleted')); } };
+    draw();
+  });
 }
 const lyricsHTML=text=>parseLyrics(text).map(s=>`<p class="st${s.rep?' cho':''}">${s.label?`<span class="lbl">${esc(s.label)}</span>`:''}${s.lines.map(l=>`<span class="l">${esc(l)}</span>`).join('')}</p>`).join('');
 function showSong(i){
@@ -1450,6 +1686,7 @@ function showSong(i){
   const shift=st.t-(st.c-c0);
   const shapeKey=keyName(k.key,shift), soundKey=keyName(k.key,c0+st.t), flats=useFlats(shapeKey);
   const bpm=bpmOf(s), mode=curMode=modeOf(s);
+  const tabs=s.tabs||[], ed=!LIST.ex&&canEdit(LIST.id), moved=!!(st.t||st.c!==c0);
   const vsw=`<div class="vsw" role="group" aria-label="${tr('Show')}"><button data-act="view" data-v="chords" aria-pressed="${mode==='chords'}">${tr('Chords')}</button><button data-act="view" data-v="together" aria-pressed="${mode==='together'}">${tr('Together')}</button><button data-act="view" data-v="lyrics" aria-pressed="${mode==='lyrics'}">${tr('Lyrics')}</button></div>`;
   $('homeBtn').hidden=false; $('dock').hidden=false; aboutBtn(false);
   $('title').innerHTML=`<span class="num">${s.no}</span>${esc(s.title)}`;
@@ -1464,15 +1701,20 @@ function showSong(i){
    </div>
    <p class="sub">${s.artist?`<span><b>${esc(s.artist)}</b></span>`:''}${mode!=='lyrics'&&st.c?`<span>${tr('Sounds in')} <b>${esc(soundKey)}</b></span>`:''}${mode!=='lyrics'&&(st.t||st.c!==c0)?`<span>${tr('Original:')} <b>${esc(k.key)}${c0?' '+tr('capo')+' '+c0:''}</b> <button class="tbtn" style="height:30px;padding:0 10px" data-act="reset">${tr('Reset')}</button></span>`:''}<span>${esc(LIST.name)} · ${esc(s.set)} · ${tr('{0} of {1}',s.idx+1,SONGS.length)}</span>${setLeft(s)}${mode==='chords'&&k!==s?`<span>${tr('Chords from {0}',esc(k.list.name))}</span>`:''}</p>${s.tip?`<p class="tip">${esc(s.tip[prefs.lang]||s.tip.en||'')}</p>`:''}`;
   if(mode==='lyrics') h+=s.lyrics||s.sheet?`<div class="lyrics">${lyricsHTML(s.lyrics||sheetPlain(s.sheet))}</div>`:`<p class="empty">${LIST.ex?'':tr('No lyrics yet. Tap ✎ Edit to add them.')}</p>`;
-  else if(mode==='together') h+=togetherHTML(s.sheet,shift,flats);
-  else k.sections.forEach(sec=>{
+  else if(mode==='together') h+=togetherHTML(s.sheet,shift,flats,tabs,ed,moved);
+  else { const parts=[], secPart=[]; k.sections.forEach(sec=>{ if(sec.l||!parts.length) parts.push(sec.l); secPart.push(parts.length-1); });
+    const pl=placeTabs(tabs,parts), TB=l=>(l||[]).map(j=>tabHTML(tabs[j],j,ed,moved,false)).join('');
+    h+=TB(pl.start);
+    k.sections.forEach((sec,si)=>{
     h+=`<div class="sec${sec.l?'':' cont'}${/^(chorus|refrain|hook|припев|рефрен)/i.test(sec.l||'')?' cho':''}"><div class="sec-l">${esc(sec.l)}</div><div class="sec-b">`+
       sec.c.map(l=>'<div class="ln">'+tokens(l).map(t=>{
         if(t.k==='ch'){const v=xform(t.v,shift,flats);return `<span class="ch" role="button" tabindex="0" data-ch="${esc(v)}">${esc(v)}</span>`}
         return `<span class="${t.k==='rep'?'rep':t.k==='loud'?'note loud':'note'}">${esc(t.v)}</span>`;
       }).join('')+'</div>').join('')+'</div></div>';
-  });
+    if(secPart[si+1]!==secPart[si]) h+=TB(pl.at[secPart[si]]);
+  }); h+=TB(pl.end); }
   if(mode==='chords'&&!k.sections.length) h+=`<p class="empty">${LIST.ex?'':tr('No chords yet. Tap ✎ Edit to add them.')}</p>`;
+  if(mode!=='lyrics'&&ed) h+=`<div class="addtab"><button class="tbtn" data-act="tabnew">${tr('＋ Add a tab')}</button></div>`;
   h+=`<div class="mynote"><label for="mynote">${tr('My notes')}</label><textarea id="mynote" placeholder="${tr('Cues, who starts, lyrics you forget… (saved on this device)')}">${esc(st.note)}</textarea></div></article>`;
   view.innerHTML=h;
   $('mynote').oninput=e=>saveS(s,{note:e.target.value});
@@ -1487,7 +1729,7 @@ function showSong(i){
 function fitVsw(){ const bs=[...view.querySelectorAll('.vsw button')]; if(!bs.length) return;
   bs.forEach(b=>b.style.fontSize=''); let f=parseFloat(getComputedStyle(bs[0]).fontSize), n=0;
   while(bs.some(b=>b.scrollWidth>b.clientWidth+1)&&f>9&&n++<30){ f-=.5; bs.forEach(b=>b.style.fontSize=f+'px'); } }
-{ let t; addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(fitVsw,60); }); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitVsw); }
+{ let t, lastW=innerWidth; addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(()=>{ fitVsw(); if(innerWidth!==lastW){ lastW=innerWidth; if(cur>=0&&view.querySelector('.tab')&&!sheetOpen()) rerender(); } },60); }); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitVsw); }
 // "≈ 24 min left in this set" (this song included)
 function setLeft(s){
   const tl=gigTimeline(LIST); let out='';
@@ -1518,6 +1760,8 @@ view.addEventListener('click',e=>{
     case 'reset': saveS(s,{t:0,c:c0}); rerender(); toast(tr('Back to original key')); break;
     case 'chords': openSongChords(); break;
     case 'edit': openSongEditor(LIST.id,s); break;
+    case 'tabnew': openTabEditor(s,-1); break;
+    case 'tabedit': openTabEditor(s,+b.dataset.i); break;
     case 'tempo': openTempo(); break;
     case 'view': if(b.dataset.v==='lyrics'&&!s.lyrics&&!s.sheet){ toast(!LIST.ex&&canEdit(LIST.id)?tr('No lyrics yet. Tap ✎ Edit to add them.'):tr('This song has no lyrics yet')); break; }
       if(b.dataset.v==='together'&&!s.sheet){ toast(!LIST.ex&&canEdit(LIST.id)?tr('To see chords over the words, tap ✎ Edit and paste the song from Ultimate Guitar.'):tr('This song has no chords over the words yet')); break; }
@@ -1801,15 +2045,18 @@ function openSongEditor(gigId,song,opts){ opts=opts||{};
     <label>${tr('Chords over the words')}<textarea id="fSheet" class="chart" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="[Verse]&#10;Am        F&#10;${tr('words of the song')}">${esc(s.sheet?sheetToTwoLines(s.sheet):'')}</textarea></label>
     <p class="hint">${tr('For the Together view. A line of chords over each line of words, as on Ultimate Guitar. Pasting a song fills it for you.')} <button class="linkbtn" id="fMerge">${tr('Merge chords and lyrics')}</button></p>
     <p class="hint">${tr('Leave an empty line between verses. Write Chorus on its own line above the chorus to mark it.')}</p>
+    <p class="hint" id="fTabsInfo"${(s.tabs||[]).length?'':' hidden'}>${tr('Tabs in this song: {0}. Edit them in the song with ✎ on each tab.',(s.tabs||[]).length)}</p>
     <div class="acts"><button class="tbtn primary" id="fSave">${tr('Save')}</button><button class="tbtn" id="fCancel">${tr('Cancel')}</button>${song?`<button class="tbtn" id="fDelete">${tr('Delete song')}</button>`:''}</div></div>`,()=>{
     $('fCancel').onclick=closeSheetQuiet;
     $('fPasteBtn').onclick=()=>{ $('fPasteBox').hidden=false; $('fPaste').focus(); };
     if($('fClip')) $('fClip').onclick=()=>navigator.clipboard.readText().then(t=>{ if(!t.trim()){ toast(tr('The clipboard is empty')); return; } $('fPaste').value=t; $('fSplit').click(); },()=>{ toast(tr('Paste it into the box (long-press › Paste)')); $('fPaste').focus(); });
     if(opts.paste||opts.text){ $('fPasteBox').hidden=false; if(opts.text){ $('fPaste').value=opts.text; setTimeout(()=>$('fSplit').click(),0); } else setTimeout(()=>$('fPaste').focus(),50); }
+    let pasteTabs=null;
     $('fSplit').onclick=()=>{ const p=pasteSheet($('fPaste').value);
       if(!p.sections.length&&!p.lyrics){ toast(tr('No chords or words found')); return; }
       if((($('fChart').value.trim()&&p.sections.length)||($('fLyrics').value.trim()&&p.lyrics))&&!confirm(tr('Replace the chords and lyrics that are here?'))) return;
       if(p.sections.length) $('fChart').value=serializeChart(p.sections); if(p.lyrics) $('fLyrics').value=p.lyrics; if(p.sheet) $('fSheet').value=sheetToTwoLines(p.sheet);
+      if(p.tabs){ pasteTabs=p.tabs; $('fTabsInfo').hidden=false; $('fTabsInfo').textContent=tr('Tabs found in the paste: {0}. They are saved with the song.',p.tabs.length); }
       if(p.title&&!$('fTitle').value.trim()) $('fTitle').value=p.title; if(p.artist&&!$('fArtist').value.trim()) $('fArtist').value=p.artist;
       if(p.key&&!$('fKey').value.trim()) $('fKey').value=p.key; if(p.capo&&!$('fCapo').value) $('fCapo').value=p.capo;
       $('fPaste').value=''; $('fPasteBox').hidden=true; toast(tr('Done. Check it, then Save.')); };
@@ -1831,6 +2078,7 @@ function openSongEditor(gigId,song,opts){ opts=opts||{};
       const dur=parseDur($('fDur').value); if(dur>=10&&dur<=3600) data.dur=dur; else delete data.dur;
       const lyr=$('fLyrics').value.replace(/\r/g,'').replace(/\s+$/,''); if(lyr.trim()) data.lyrics=lyr; else delete data.lyrics;
       const sht=sheetFromLines($('fSheet').value.split('\n')); if(sht.trim()) data.sheet=sht; else delete data.sheet;
+      if(pasteTabs) data.tabs=pasteTabs;
       let found=!song;
       const gigs=edit(sets=>{ if(song){ sets.forEach(st=>{ const i=st.songs.indexOf(song); if(i>=0){ st.songs[i]=data; found=true; } }); }
         else { if(!sets.length) sets.push({name:'',songs:[]}); sets[sets.length-1].songs.push(data); } });
@@ -1887,7 +2135,7 @@ function finishImport(incoming,mode,songs){
 }
 function importText(text,name){
   let o=null; try{ o=JSON.parse(text); }catch(e){}
-  if(!o&&typeof text==='string'&&text.trim()){ const p=pasteSheet(text); if(p.sections.length||p.lyrics){ const title=(p.title||name||tr('New song')).slice(0,80), song={title,key:p.key,capo:p.capo,sections:p.sections}; if(p.artist) song.artist=p.artist; if(p.lyrics) song.lyrics=p.lyrics; if(p.sheet) song.sheet=p.sheet;
+  if(!o&&typeof text==='string'&&text.trim()){ const p=pasteSheet(text); if(p.sections.length||p.lyrics){ const title=(p.title||name||tr('New song')).slice(0,80), song={title,key:p.key,capo:p.capo,sections:p.sections}; if(p.artist) song.artist=p.artist; if(p.lyrics) song.lyrics=p.lyrics; if(p.sheet) song.sheet=p.sheet; if(p.tabs) song.tabs=p.tabs;
       offerSheet([{title,song}],name); return; } }
   if(o&&o.kind==='lyrics-pack'){ const pack=sanitizeLyricsPack(o); if(!pack||!pack.gigs.length){ toast(tr('That isn’t a setlist file')); return; }
     const before=new Set(GIGS.map(g=>g.id));

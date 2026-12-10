@@ -479,6 +479,65 @@ run([
    d.getElementById('fSave').click(); await sleep(150);
    const saved=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0];
    ok('saved as chords inside the words', saved.sheet==='[Verse]\n[Am]la la [F]la', saved.sheet); }],
+ ['TB1 a tab shows in its part, in Chords and Together, not in Lyrics', async()=>{
+   const STD=['e','B','G','D','A','E'], n5=['5','','','','',''];
+   const g=[{id:'tb',name:'T',sets:[{name:'',songs:[{title:'Solo song',key:'Am',lyrics:'la',
+     sections:[{l:'Verse',c:['│ Am │ F │']},{l:'Solo',c:['│ Am │ G │']},{l:'Chorus',c:['│ C │ G │']}],
+     sheet:'[Verse]\n[Am]la la\n\n[Solo]\n[Am] [G]\n\n[Chorus]\n[C]hey',
+     tabs:[{l:'Solo',at:'Solo',n:1,s:STD,cols:[n5,['7','','','','',''],'|',['','8','','','','']]}]}]}]}];
+   const d=await open('#tb-1',{'ag-gigs':g,'ag-seenWelcome':true});
+   const order=()=>[...d.querySelectorAll('.sec-l,.tst .lbl,.tab .lbl')].map(x=>x.textContent.trim().toLowerCase()+(x.closest('.tab')?'*':''));
+   ok('chords: tab right after the Solo part', order().join(' ')==='verse solo solo* chorus', order());
+   const pre=d.querySelector('.tab .tabpre').textContent;
+   ok('drawn as a tab', /^e\|-5-7-\|-/m.test(pre)&&/^B\|-----\|-8-/m.test(pre), pre);
+   ok('can edit', !!d.querySelector('.tab [data-act="tabedit"]')&&!!d.querySelector('[data-act="tabnew"]'));
+   ok('no "not transposed" note at the original key', !d.querySelector('.tabnote'));
+   d.querySelector('[data-act="key+"]').click(); await sleep(120);
+   ok('frets stay, a note says so', /5-7/.test(d.querySelector('.tabpre').textContent)&&!!d.querySelector('.tabnote'));
+   d.querySelector('[data-act="reset"]').click(); await sleep(100);
+   d.querySelector('[data-v="together"]').click(); await sleep(150);
+   ok('together: after the Solo part too', order().join(' ')==='verse solo solo* chorus', order());
+   d.querySelector('[data-v="lyrics"]').click(); await sleep(150);
+   ok('lyrics: no tab', !d.querySelector('.tab'));
+   const W=frame.contentWindow; W.location.hash='example-1'; }],
+ ['TB2 tab editor: tap a string and frets, techniques, bar, chord mode, save, edit, delete', async()=>{
+   const g=[{id:'te',name:'T',sets:[{name:'',songs:[{title:'Song',key:'Am',sections:[{l:'Verse',c:['│ Am │']},{l:'Solo',c:['│ Am │']}]}]}]}];
+   const d=await open('#te-1',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow; W.confirm=()=>true;
+   d.querySelector('[data-act="tabnew"]').click(); await sleep(150);
+   const P=sel=>d.querySelector('.tpad '+sel), cell=(c,r)=>d.querySelector(`.tgrid .tcell[data-c="${c}"][data-r="${r}"]`);
+   ok('editor open', !!d.querySelector('.tgrid')&&!!P('[data-f="5"]'));
+   ok('goes to the Solo part', d.getElementById('tWhere').selectedOptions[0].textContent.trim()==='Solo');
+   cell(0,2).click(); P('[data-f="5"]').click(); P('[data-f="7"]').click(); P('[data-t="h"]').click();
+   ok('h goes on the note just played', cell(1,2).textContent.trim()==='7h', cell(1,2).textContent);
+   P('[data-a="bar"]').click(); P('[data-a="stack"]').click(); P('[data-f="0"]').click(); cell(3,1).click(); P('[data-f="1"]').click(); P('[data-a="stack"]').click();
+   P('[data-a="high"]').click(); P('[data-f="15"]').click();
+   ok('cursor moves on', d.querySelector('.tgrid .tcell.cur').dataset.c==='5', d.querySelector('.tgrid .tcell.cur').dataset.c);
+   P('[data-a="back"]').click(); P('[data-a="back"]').click();
+   ok('⌫ clears the last note', !cell(4,1)||cell(4,1).textContent.trim()==='', cell(4,1)&&cell(4,1).textContent);
+   P('[data-a="high"]').click(); P('[data-f="12"]').click();
+   d.getElementById('tSave').click(); await sleep(200);
+   let t=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].tabs;
+   ok('saved', t&&t.length===1&&t[0].at==='Solo', t);
+   ok('columns', JSON.stringify(t[0].cols)===JSON.stringify([['','','5','','',''],['','','7h','','',''],'|',['','1','0','','',''],['','12','','','','']]), t&&t[0].cols);
+   ok('shown in the song', /\|-5-7h-\|-/.test(d.querySelector('.tabpre').textContent), d.querySelector('.tabpre')&&d.querySelector('.tabpre').textContent);
+   d.querySelector('[data-act="tabedit"]').click(); await sleep(150);
+   ok('edit opens it', d.getElementById('tName').value==='Solo'&&cell(0,2).textContent.trim()==='5');
+   d.getElementById('tMode').click(); await sleep(50);
+   ok('as text', /^G\|-5-7h-\|-0----\|$/m.test(d.getElementById('tText').value)&&/^B\|------\|-1-12-\|$/m.test(d.getElementById('tText').value), d.getElementById('tText').value);
+   d.getElementById('tText').value=d.getElementById('tText').value.replace('-12-|','-14-|'); d.getElementById('tMode').click(); await sleep(50);
+   ok('text read back', cell(4,1).textContent.trim()==='14', cell(4,1)&&cell(4,1).textContent);
+   d.getElementById('tDelete').click(); await sleep(200);
+   t=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].tabs;
+   ok('deleted', !t&&!d.querySelector('.tab'), t); }],
+ ['TB3 pasting a song with a tab in ✎ Edit keeps the tab', async()=>{
+   const g=[{id:'tp',name:'T',sets:[{name:'',songs:[{title:'Song',key:'Am',sections:[]}]}]}];
+   const d=await open('#tp-1',{'ag-gigs':g,'ag-seenWelcome':true});
+   d.querySelector('[data-act="edit"]').click(); await sleep(120);
+   d.getElementById('fPasteBtn').click(); d.getElementById('fPaste').value='[Verse]\nAm   F\nla la\n\n[Solo]\ne|---5-7---|\nB|---------|\nG|---------|\nD|---------|\nA|---------|\nE|---------|\n'; d.getElementById('fSplit').click(); await sleep(80);
+   ok('says a tab came too', /1/.test((d.getElementById('fTabsInfo')||{}).textContent||''), d.getElementById('fTabsInfo')&&d.getElementById('fTabsInfo').textContent);
+   d.getElementById('fSave').click(); await sleep(150);
+   const t=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].tabs;
+   ok('saved with the song', t&&t.length===1&&t[0].l==='Solo', t); }],
  ['Z3 editor: merge the chords and lyrics you already have into a draft', async()=>{
    const g=[{id:'zm',name:'Z',sets:[{name:'',songs:[{title:'Gora',key:'Am',sections:[{l:'Verse',c:['│ Am │ F │']}],lyrics:'Verse\none two'},{title:'Bare',key:'C',sections:[{l:'Verse',c:['│ C │']}]}]}]}];
    const d=await open('#zm-1',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow;

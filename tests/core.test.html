@@ -14,6 +14,29 @@ eq('round trip tokens', ()=>parseChart(serializeChart(owner)).map(s=>[s.l,s.c.ma
 eq('two slash chords in one bar stay chords', ()=>tokens('│ Gm/Eb Gm/D │'), [{k:'ch',v:'Gm/Eb Gm/D'}]);
 eq('two slash chords then a note', ()=>tokens('│ C/E G/B │  /тихо/'), [{k:'ch',v:'C/E G/B'},{k:'loud',v:'тихо'}]);
 eq('a note after chords still a note', ()=>tokens('│ Dm │  /SLOW DOWN/'), [{k:'ch',v:'Dm'},{k:'loud',v:'SLOW DOWN'}]);
+// tablature: columns <-> ASCII, wrapping, placement, paste, sanitize
+const STD=['e','B','G','D','A','E'], col=(...c)=>c, E6=['','','','','',''];
+const TX=['e|-----5-7-|-8-|','B|---8-----|---|','G|-7-------|---|','D|---------|---|','A|---------|---|','E|---------|---|'];
+eq('tab: parse columns and bars', ()=>tabParse(TX), {s:STD,cols:[col('','','7','','',''),col('','8','','','',''),col('5','','','','',''),col('7','','','','',''),'|',col('8','','','','','')]});
+eq('tab: render back', ()=>tabRender({s:STD,cols:tabParse(TX).cols}), TX);
+eq('tab: two-digit frets and techniques', ()=>tabParse(['e|-12h14-|','B|--5----|','G|-------|','D|-------|','A|-------|','E|-------|']).cols,
+   [col('12h14','5','','','','')]);
+eq('tab: a short note under a wide one stays in its column', ()=>tabParse(['e|-12-|','B|--5-|','G|----|','D|----|','A|----|','E|----|']).cols, [col('12','5','','','','')]);
+eq('tab: two systems in a row become one, with a bar', ()=>tabParse(['e|-1-|','B|---|','G|---|','D|---|','A|---|','E|---|','','e|-3-|','B|---|','G|---|','D|---|','A|---|','E|---|']).cols,
+   [col('1','','','','',''),'|',col('3','','','','','')]);
+eq('tab: 4-string bass', ()=>tabParse(['G|---|','D|-2-|','A|---|','E|-0-|']).s, ['G','D','A','E']);
+eq('tab: not a tab', ()=>tabParse(['just words']), null);
+eq('tab: wraps at a bar line to fit', ()=>{ const t={s:STD,cols:[...Array(6).fill(col('5','','','','','')),'|',...Array(6).fill(col('7','','','','',''))]}; return tabSystems(t,20).map(c=>c.length); }, [6,6]);
+eq('tab: wraps mid-bar only when it must', ()=>tabSystems({s:STD,cols:Array(20).fill(col('5','','','','',''))},20).map(c=>c.length), [8,8,4]);
+eq('place: part, nth part, fallback, top, end', ()=>placeTabs([{at:'Solo',n:1},{at:'Chorus',n:2},{at:'Bridge',n:1,after:'Verse',an:1},{at:'^'},{at:'Gone',n:1}],['Verse','Chorus','Solo','Chorus']),
+   {start:[3],end:[4],at:{0:[2],2:[0],3:[1]}});
+eq('place: names ignore case and spaces', ()=>placeTabs([{at:' solo ',n:1}],['Verse','SOLO']).at, {1:[0]});
+eq('paste keeps a tab in its part', ()=>{ const p=pasteSheet('[Verse]\nAm  F\nla la\n\n[Solo]\ne|---5-7---|\nB|---------|\nG|---------|\nD|---------|\nA|---------|\nE|---------|\n\n[Chorus]\nC G\nhey'); return p.tabs.map(t=>[t.l,t.at,t.n,t.after,t.an,t.cols.length]); },
+   [['Solo','Solo',1,'Verse',1,2]]);
+eq('paste: tab lines never leak into chords or words', ()=>{ const p=pasteSheet('[Intro]\ne|---5---|\nB|-------|\nG|-------|\nD|-------|\nA|-------|\nE|-------|\n[Verse]\nC\nla'); return [JSON.stringify(p.sections).includes('|-5'),/e\|/.test(p.lyrics||''),p.tabs[0].at,p.tabs[0].after]; }, [false,false,'Intro','']);
+eq('sanitize keeps tabs, cleans cells', ()=>sanitizeSong({title:'a',tabs:[{l:'Solo',at:'Solo',n:1,s:STD,cols:[['5 -|','','','','',''],'|',['x','','','','','','extra']]},{junk:1}]}).tabs,
+   [{l:'Solo',at:'Solo',n:1,s:STD,cols:[['5','','','','',''],'|',['x','','','','','']]}]);
+eq('sanitize: no tabs field when empty', ()=>'tabs' in sanitizeSong({title:'a',tabs:[]}), false);
 // merge the bars and the lyrics into a first draft of chords over words
 const SV=(l,...c)=>({l,c});
 eq('merge: bars spread over the lines and words', ()=>mergeDraft([SV('Verse','│ Am │ F │','│ C │ G │')],'Verse\none two three\nfour five six'),

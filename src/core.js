@@ -76,6 +76,16 @@ function sanitizeSong(x){
   if(x.tip&&typeof x.tip==='object') y.tip={en:str(x.tip.en),bg:str(x.tip.bg)};
   if(typeof x.lyrics==='string'&&x.lyrics.trim()) y.lyrics=x.lyrics.replace(/\r/g,'').slice(0,30000);
   if(typeof x.sheet==='string'&&x.sheet.trim()) y.sheet=x.sheet.replace(/\r/g,'').slice(0,40000);
+  if(Array.isArray(x.tabs)){ const t=x.tabs.map(sanitizeTab).filter(Boolean).slice(0,20); if(t.length) y.tabs=t; }
+  return y;
+}
+function sanitizeTab(t){
+  if(!t||typeof t!=='object'||!Array.isArray(t.s)||!Array.isArray(t.cols)) return null;
+  const s=t.s.slice(0,8).map(v=>str(v).trim().slice(0,3)||'?'); if(s.length<4) return null;
+  const cols=t.cols.slice(0,4000).map(c=>c==='|'?'|':Array.isArray(c)?s.map((_,i)=>str(c[i]).replace(/[\s|\-]/g,'').slice(0,8)):null).filter(Boolean);
+  if(!cols.length) return null;
+  const y={l:str(t.l).trim().slice(0,40),at:str(t.at).trim().slice(0,40),n:Math.max(1,Math.min(50,parseInt(t.n,10)||1)),s,cols};
+  if(str(t.after).trim()){ y.after=str(t.after).trim().slice(0,40); y.an=Math.max(1,Math.min(50,parseInt(t.an,10)||1)); }
   return y;
 }
 function sanitizeGig(g){
@@ -417,12 +427,19 @@ function sheetSets(items){
 const UG_JUNK=/^(difficulty|tuning|author|last update|strumming|tonality|transpose|autoscroll|font|print|report|rating|views?|added to|created|contributors?|ultimate[- ]guitar)\b|^\d[\d.,]*\s*[kKmM]?\s*(views|ratings?)$|^chords$|^(x\s*)?\d+(\.\d+)?\s*\/\s*5$|^capo\b\D*$/i;
 function pasteSheet(text){
   const out={title:'',artist:'',capo:''}, lines=[], raws=[];   // raws keep the spacing, for chords over words
+  // tabs are kept apart, each with the part it was under (and the part before, in case that part has no chords)
+  const tabG=[], cnt={}, lab={cur:'',prev:''}, lk=x=>x.trim().toLowerCase(); let seen=false;
   // the site's own markup ([ch]G[/ch], [tab]) if the text came from its source
   text=String(text||'').replace(/\r/g,'').replace(/\[ch\]([^\[]*)\[\/ch\]/gi,'$1').replace(/\[\/?tab\]/gi,'');
   text.split('\n').forEach(raw=>{
     const head=raw.trim().match(/^(.+?)\s+(?:chords|tabs?|ukulele(?: chords)?|bass(?: tabs?)?|official|акорди)\s+(?:by|от)\s+(.+?)(?:\s*[|@–-]\s*ultimate[- ]guitar.*)?$/i);
     if(head&&!out.title){ out.title=head[1].trim(); out.artist=out.artist||head[2].trim(); return; }
     if(UG_JUNK.test(raw.trim())&&!sheetLabel(raw.trim())) return;
+    const tt=raw.trim();
+    if(isTabLine(tt)){ const k=lab.cur+'#'+(cnt[lk(lab.cur)]||0); let g=tabG[tabG.length-1];
+      if(!g||g.k!==k){ g={k,l:lab.cur||'Tab',at:lab.cur||(seen?'':'^'),n:cnt[lk(lab.cur)]||1,after:lab.prev,an:lab.prev?cnt[lk(lab.prev)]||1:0,lines:[]}; tabG.push(g); }
+      g.lines.push(raw); return; }
+    if(tt){ const sl=sheetLabel(tt); if(sl){ lab.prev=lab.cur; lab.cur=sl.l; cnt[lk(sl.l)]=(cnt[lk(sl.l)]||0)+1; } else seen=true; }
     const d=raw.trim().match(/^\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}$/i);
     if(d){ const k=d[1].toLowerCase(), v=(d[2]||'').trim();
       if(k==='title'||k==='t') out.title=v; else if(k==='artist'||k==='subtitle'||k==='st') out.artist=out.artist||v; else if(k==='capo') out.capo=(v.match(/\d/)||[''])[0];
@@ -433,10 +450,12 @@ function pasteSheet(text){
     // ChordPro words with [C]hords inside: chords go on their own line above the words
     const inl=[...raw.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1].trim());
     if(inl.length&&inl.every(isChordWord)&&raw.replace(/\[[^\]]+\]/g,'').trim()){ lines.push(inl.join(' ')); lines.push(raw.replace(/\[[^\]]+\]/g,'')); raws.push(raw); return; }
-    if(!isTabLine(raw.trim())) raws.push(raw);
+    raws.push(raw);
     lines.push(raw);
   });
   Object.assign(out,sheetBody(lines));
+  const tabs=tabG.map(g=>{ const p=tabParse(g.lines); return p&&p.cols.length?{l:g.l,at:g.at,n:g.n,after:g.after,an:g.an,s:p.s,cols:p.cols}:null; }).filter(Boolean);
+  if(tabs.length) out.tabs=tabs;
   const sh=sheetFromLines(raws); if(sheetLines(sh).some(l=>l.k==='line'&&l.segs.some(x=>x.c))) out.sheet=sh;
   return out;
 }
@@ -546,6 +565,80 @@ function mergeDraft(sections,lyrics){
     out.push(''); });
   for(let u=0;u<secs.length;u++) if(!used.has(u)&&u>last){ chips(u); used.add(u); }
   return out.join('\n').trim();
+}
+
+/* ---------- tablature: a song's solos and riffs ----------
+   A tab is {l, at, n, after, an, s, cols}: s = string names (top line first), cols = columns in time,
+   each a cell per string ('5', '7h9', '' = nothing) or '|' for a bar line. Shown as ASCII tab. */
+const TAB_STD=['e','B','G','D','A','E'];
+const TAB_RX=/^\s*([A-Ga-g][#b]?)\s*[|:](.*)$/;
+// ASCII tab lines (one or more systems, blank lines between them allowed) -> {s, cols}; null if there's no tab
+function tabParse(lines){
+  const systems=[]; let cur=[];
+  const flush=()=>{ if(cur.length>=4) systems.push(cur); cur=[]; };
+  lines.forEach(raw=>{ const t=String(raw).replace(/\t/g,'    ').replace(/\s+$/,''), m=t.match(TAB_RX);
+    if(!m||!/-/.test(m[2])||!/^[-–\d|hpbrsxvt\/\\~()\s.^*:]+$/i.test(m[2])){ flush(); return; }
+    if(cur.length>=4&&m[1]===cur[0][1]) flush();   // the next system starts without a gap
+    cur.push(m); });
+  flush();
+  if(!systems.length) return null;
+  const s=systems[0].map(m=>m[1]), n=s.length, cols=[];
+  systems.forEach(sys=>{ if(sys.length!==n) return;
+    const b=sys.map(m=>m[2]), W=Math.max(...b.map(x=>x.length)), at=(x,q)=>x[q]===undefined?'-':x[q];
+    const isNote=c=>c!=='-'&&c!=='|'&&c!==':'&&c!==' ';
+    if(cols.length) cols.push('|');
+    let p=0;
+    while(p<W){
+      const ch=b.map(x=>at(x,p));
+      if(ch.every(c=>c==='-'||c===' ')){ p++; continue; }
+      if(ch.every(c=>c==='|'||c===':')){ cols.push('|'); p++; continue; }
+      if(!ch.some(isNote)){ p++; continue; }
+      // the notes that start here (or within the widest one): one column
+      let w=1; const read=(x,q)=>{ let t=''; while(q<x.length&&isNote(x[q])){ t+=x[q]; q++; } return t; };
+      b.forEach(x=>{ if(isNote(at(x,p))) w=Math.max(w,read(x,p).length); });
+      const cells=b.map(x=>{ for(let q=p;q<p+w;q++) if(isNote(at(x,q))&&(q===p||!isNote(at(x,q-1)))){ const t=read(x,q); w=Math.max(w,q-p+t.length); return t; } return ''; });
+      cols.push(cells); p+=w;
+    }
+  });
+  while(cols[0]==='|') cols.shift(); while(cols[cols.length-1]==='|') cols.pop();
+  for(let i=cols.length-1;i>0;i--) if(cols[i]==='|'&&cols[i-1]==='|') cols.splice(i,1);
+  return {s,cols};
+}
+const tabColW=c=>c==='|'?2:Math.max(1,...c.map(x=>(x||'').length))+1;
+// {s, cols} -> ASCII lines
+function tabRender(t,cols){ cols=cols||t.cols; const nw=Math.max(...t.s.map(x=>x.length));
+  return t.s.map((name,i)=>name.padEnd(nw)+'|-'+cols.map(c=>c==='|'?'|-':(c[i]||'').padEnd(tabColW(c)-1,'-')+'-').join('')+'|'); }
+// Split the columns into lines that fit maxChars, breaking at a bar line when one is in reach
+function tabSystems(t,maxChars){
+  const nw=Math.max(...t.s.map(x=>x.length)), room=Math.max(8,maxChars-nw-3), out=[];
+  let cur=[], w=0;
+  t.cols.forEach(c=>{
+    const cw=tabColW(c);
+    if(w+cw>room&&cur.some(x=>x!=='|')){
+      const b=cur.lastIndexOf('|');
+      if(c==='|'){ out.push(cur); cur=[]; w=0; return; }
+      if(b>0){ out.push(cur.slice(0,b)); cur=cur.slice(b+1); } else { out.push(cur); cur=[]; }
+      w=cur.reduce((a,x)=>a+tabColW(x),0);
+    }
+    if(c==='|'&&!cur.length) return;
+    cur.push(c); w+=cw;
+  });
+  if(cur.some(x=>x!=='|')) out.push(cur.filter((x,i,a)=>!(x==='|'&&i===a.length-1)));
+  return out;
+}
+// Where each tab goes among the parts shown (part names in order): {start:[i], end:[i], at:{partIndex:[i]}}
+function placeTabs(tabs,parts){
+  const key=x=>String(x||'').trim().toLowerCase(), out={start:[],end:[],at:{}};
+  const nth=(name,n)=>{ let k=0; for(let i=0;i<parts.length;i++) if(key(parts[i])===key(name)&&++k===(n||1)) return i; return -1; };
+  (tabs||[]).forEach((t,i)=>{
+    if(t.at==='^'){ out.start.push(i); return; }
+    let p=t.at?nth(t.at,t.n):-1;
+    if(p<0&&t.after) p=nth(t.after,t.an);
+    if(p<0&&t.after===''&&t.at&&parts.length) { out.start.push(i); return; }
+    if(p<0){ out.end.push(i); return; }
+    (out.at[p]=out.at[p]||[]).push(i);
+  });
+  return out;
 }
 
 /* ---------- chord voicings: found on the neck, not looked up ---------- */
