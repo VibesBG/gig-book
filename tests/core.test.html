@@ -14,6 +14,24 @@ eq('round trip tokens', ()=>parseChart(serializeChart(owner)).map(s=>[s.l,s.c.ma
 eq('two slash chords in one bar stay chords', ()=>tokens('│ Gm/Eb Gm/D │'), [{k:'ch',v:'Gm/Eb Gm/D'}]);
 eq('two slash chords then a note', ()=>tokens('│ C/E G/B │  /тихо/'), [{k:'ch',v:'C/E G/B'},{k:'loud',v:'тихо'}]);
 eq('a note after chords still a note', ()=>tokens('│ Dm │  /SLOW DOWN/'), [{k:'ch',v:'Dm'},{k:'loud',v:'SLOW DOWN'}]);
+// chord diagrams: tones and generated voicings (frets low E -> high e, null = muted)
+const vs=n=>voicings(n).map(v=>v.f.map(x=>x===null?'x':x>9?'('+x+')':x).join(''));
+eq('tones Am7b5', ()=>chordTones('Am7b5').all.slice().sort((a,b)=>a-b), [0,3,7,9]);
+eq('tones C7#9', ()=>chordTones('C7#9').all.slice().sort((a,b)=>a-b), [0,3,4,7,10]);
+eq('tones Fm(maj7)', ()=>chordTones('Fm(maj7)').all.slice().sort((a,b)=>a-b), [0,4,5,8]);
+eq('tones slash bass', ()=>chordTones('Gm/D').bass, 2);
+eq('not a chord', ()=>voicings('Hello').length, 0);
+eq('C first is the open C', ()=>vs('C')[0], 'x32010');
+eq('Am first is the open Am', ()=>vs('Am')[0], 'x02210');
+eq('G first is an open G', ()=>['320003','320033'].includes(vs('G')[0]), true);
+eq('F has the barre F', ()=>vs('F').includes('133211'), true);
+eq('Bm has the barre Bm', ()=>vs('Bm').includes('x24432'), true);
+eq('Am7b5 has the open shape and 5x554x', ()=>(vs('Am7b5').includes('x0101x')||vs('Am7b5').includes('x01013'))&&vs('Am7b5').includes('5x554x'), true);
+eq('Am7b5 is not just Am', ()=>vs('Am7b5').includes('x02210'), false);
+eq('D/F# starts on F#', ()=>voicings('D/F#')[0].f[0], 2);
+eq('every voicing uses only chord tones, bass lowest', ()=>['Cmaj7','E7#9','Gm/D','Bdim','Caug','A9','Fm(maj7)','C6','G13'].every(n=>{ const t=chordTones(n); return voicings(n).length>0&&voicings(n).every(v=>{ const ps=v.f.map((x,i)=>x===null?null:[40,45,50,55,59,64][i]+x).filter(x=>x!==null); return ps.every(p=>t.all.includes(p%12))&&Math.min(...ps)%12===t.bass; }); }), true);
+eq('several variants, at most 4 fingers', ()=>voicings('Am7').length>=3&&voicings('Am7').every(v=>v.fingers<=4), true);
+eq('main grip (as on all-guitar-chords.com) is in our first 3 for 42+ of 47 chords', ()=>{ const R={"C": "x32010", "G": "320003", "D": "xx0232", "Am": "x02210", "Em": "022000", "F": "133211", "Bm": "x24432", "B7": "x21202", "Cmaj7": "x32000", "Fmaj7": "xx3210", "Am7": "x02010", "Dm7": "xx0211", "Em7": "022030", "G7": "320001", "D7": "xx0212", "E7": "020100", "A7": "x02020", "Cadd9": "x32033", "Dsus4": "xx0233", "Asus2": "x02200", "Am7b5": "x01213", "Bm7b5": "x20201", "F#m7b5": "2x2210", "Edim7": "012020", "Bdim": "x2343x", "Caug": "x32110", "Gm7": "353333", "Cm7": "x35343", "Fm7": "131111", "Bb": "x13331", "Eb": "xx1343", "Ab": "466544", "C#m": "x46654", "F#m": "244222", "G#m": "466444", "Ebm": "xx1342", "A9": "x02423", "D9": "x54530", "E9": "020102", "Gmaj9": "300202", "Cm9": "x3133x", "C6": "x32210", "Am6": "x02212", "G13": "303200", "E7#9": "020133", "C7b9": "x32320", "Fm(maj7)": "132111"}; const fm=s=>(s.includes('-')?s.split('-'):s.split('')).map(x=>x==='x'?null:+x).join(); return Object.entries(R).filter(([n,g])=>voicings(n,8).slice(0,3).some(v=>v.f.join()===fm(g))).length>=42; }, true);
 eq('slash chord before repeat', ()=>tokens(parseChart('Am Am/G  x2')[0].c[0]), [{k:'ch',v:'Am Am/G'},{k:'rep',v:'×2'}]);
 eq('slash chord before repeat round trip', ()=>{const s=[{l:'Chorus',c:['│ F │ C C/B │ Am Am/G │  /x2/']}]; return parseChart(serializeChart(s)).map(x=>x.c.map(tokens))}, [[[{k:'ch',v:'F'},{k:'ch',v:'C C/B'},{k:'ch',v:'Am Am/G'},{k:'rep',v:'×2'}]]]);
 eq('serialize readable', ()=>serializeChart([{l:'Verse',c:['│ G │ C │  /x2/']}]), 'Verse\nG | C  x2');

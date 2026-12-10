@@ -435,3 +435,92 @@ function pasteSheet(text){
   });
   return Object.assign(out,sheetBody(lines));
 }
+
+/* ---------- chord voicings: found on the neck, not looked up ---------- */
+// "Am7b5" -> the notes it needs. pcs are 0..11 from C. null if it isn't a chord name.
+const NPC={C:0,'B#':0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,Fb:4,'E#':5,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11,Cb:11};
+function chordTones(name){
+  const m=String(name).trim().match(/^([A-G][#b]?)([^\/]*)(?:\/([A-G][#b]?))?$/); if(!m) return null;
+  const root=NPC[m[1]]; let q=m[2].replace(/[()\s]/g,'').replace(/^min(?!or)/,'m').replace(/^-/,'m').replace(/Δ|M7|ma7/,'maj7').replace(/ø7?/,'m7b5').replace(/°7/,'dim7').replace(/°/,'dim');
+  // 3rd, 5th and the 7th / 6th
+  let third=4, fifth=7, seventh=null, sixth=false, rest=q;
+  const take=re=>{ const r=rest.match(re); if(r){ rest=rest.slice(0,r.index)+rest.slice(r.index+r[0].length); return r; } return null; };
+  if(take(/^m7b5/)){ third=3; fifth=6; seventh=10; }
+  else if(take(/^dim7/)){ third=3; fifth=6; seventh=9; }
+  else if(take(/^dim/)){ third=3; fifth=6; }
+  else if(take(/^(aug|\+)/)){ fifth=8; }
+  else if(take(/^m(?!aj)/)){ third=3; }
+  if(take(/^maj(7|9|11|13)?/)) seventh=11;
+  if(take(/^(maj|M)/)) seventh=11;
+  const ext=take(/^(13|11|9|7)/); let top=null;
+  if(ext){ if(seventh===null) seventh=10; top=+ext[1]; }
+  else if(take(/^6\/?9/)){ sixth=true; top=69; }
+  else if(take(/^6/)){ sixth=true; }
+  if(q.match(/^m?maj(9|11|13)/)) top=+q.match(/maj(9|11|13)/)[1];
+  if(take(/^5/)&&!rest&&third!==3) third=null;               // power chord
+  const req=new Set(), opt=new Set();
+  if(take(/sus2/)) third=2; else if(take(/sus4?/)) third=5;
+  if(take(/add9|add2/)) req.add(2);
+  if(take(/add11|add4/)) req.add(5);
+  const alt=[]; let r; while((r=take(/[b#](5|9|11|13)/))){ alt.push(r[0]); }
+  if(rest&&!/^(\d|[b#])*$/.test(rest)) return null;             // something we can't read
+  req.add(0);
+  if(third!==null) (top===11?opt:req).add(third);
+  if(seventh!==null) req.add(seventh);
+  if(sixth) req.add(9);
+  if(top===69) req.add(2);
+  if(top===9) req.add(2);
+  if(top===11){ req.add(5); opt.add(2); }
+  if(top===13){ req.add(9); opt.add(2); }
+  let fifthAlt=false;
+  alt.forEach(a=>{ const n={b5:6,'#5':8,b9:1,'#9':3,'#11':6,b13:8}[a]; req.add(n); if(a==='b5'||a==='#5'){ fifthAlt=true; } });
+  if(fifth!==7) req.add(fifth); else if(!fifthAlt) opt.add(7);
+  const all=[...new Set([...req,...opt])].map(i=>(root+i)%12);
+  const bass=m[3]?NPC[m[3]]:root;
+  if(!all.includes(bass)) all.push(bass);
+  return {root, bass, req:[...req].map(i=>(root+i)%12), all};
+}
+// Every playable way to hold it in standard tuning, easiest first.
+// v.f = frets low E -> high e (null = muted), v.barre = {fret,from,to} or null, v.fingers = fingers needed.
+const OPEN_PC=[4,9,2,7,11,4], vCache=new Map();
+function voicings(name,max){
+  max=max||8; const key=name+'|'+max; if(vCache.has(key)) return vCache.get(key);
+  const t=chordTones(name); if(!t){ vCache.set(key,[]); return []; }
+  const ok=new Set(t.all), out=[], seen=new Set();
+  for(let lo=1;lo<=12;lo++){
+    const opts=OPEN_PC.map((p,s)=>{ const o=[null]; if(lo<=3&&ok.has(p)) o.push(0); for(let f=lo;f<lo+4;f++) if(ok.has((p+f)%12)) o.push(f); return o; });
+    const cur=[null,null,null,null,null,null];
+    (function walk(s){
+      if(s<6){ for(const f of opts[s]){ cur[s]=f; walk(s+1); } return; }
+      const f=cur, played=[]; for(let i=0;i<6;i++) if(f[i]!==null) played.push(i);
+      if(played.length<3) return;
+      const fr=played.filter(i=>f[i]>0).map(i=>f[i]);
+      if(fr.length&&Math.min(...fr)!==lo) return;                 // each shape is counted at its own lowest fret
+      if(!fr.length&&lo>1) return;
+      const low=played[0]; if((OPEN_PC[low]+f[low])%12!==t.bass) return;
+      const has=new Set(played.map(i=>(OPEN_PC[i]+f[i])%12)); if(!t.req.every(p=>has.has(p))) return;
+      const sig=f.join(','); if(seen.has(sig)) return;
+      // fingers: a barre at the lowest fret if it is used on 2+ strings and nothing in between is lower
+      let barre=null, fingers=fr.length;
+      const atLo=played.filter(i=>f[i]===lo&&lo>0);
+      if(atLo.length>=2){ const a=atLo[0], b=atLo[atLo.length-1];
+        if(played.filter(i=>i>=a&&i<=b).every(i=>f[i]>=lo)){ barre={fret:lo,from:a,to:b}; fingers=1+fr.filter(x=>x>lo).length; } }
+      if(fingers>4) return;
+      const inner=played[played.length-1]-played[0]+1-played.length;
+      if(inner>1) return;
+      seen.add(sig);
+      const score=lo*1.2+fingers*0.9+inner*2.5+(6-played.length)*0.8+(played.length<4?3:0)+(barre?1.2:0)
+        +(has.has((t.root+7)%12)||!t.all.includes((t.root+7)%12)?0:0.6)+(fr.length?Math.max(...fr)-lo:0)*0.4
+        +played.filter(i=>f[i]===0&&i!==played[0]).length*(!fr.length||Math.max(...fr)<=3?-0.3:1.5)   // open strings help in first position, are odd higher up (an open bass is fine)
+        -(barre&&barre.from===played[0]&&barre.to===5?1.5:0);    // a full barre (F, Bm shapes) is a standard grip
+      out.push({f:f.slice(),barre,fingers,score});
+    })(0);
+  }
+  out.sort((a,b)=>a.score-b.score);
+  // drop a shape that is just a fuller shape with strings left out
+  const keep=out.filter((v,i)=>!out.some((w,j)=>j!==i&&w.score<=v.score+1.5&&v.f.every((x,k)=>x===null||x===w.f[k])&&w.f.some((x,k)=>x!==null&&v.f[k]===null)));
+  // spread over the neck: at most two shapes starting on the same fret
+  const per={}, res=[];
+  for(const v of keep){ const fr=v.f.filter(x=>x>0), at=fr.length?Math.min(...fr):0; per[at]=(per[at]||0)+1; if(per[at]>2) continue; res.push(v); if(res.length>=max) break; }
+  vCache.set(key,res); return res;
+}

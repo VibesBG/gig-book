@@ -428,6 +428,26 @@ run([
    W.location.hash='g7-25'; await sleep(200); W.location.hash='g7'; await sleep(250);
    ok('back from a song: that song is in view', W.scrollY>0, W.scrollY);
    ok('back from a song: tab still visible', inView()); }],
+ ['G1 grips: Am7b5 gets its own grip, more grips with ‹ ›, the pick is remembered', async()=>{
+   const g=[{id:'dg',name:'D',sets:[{name:'',songs:[{title:'Jazz',key:'Am',sections:[{l:'Verse',c:['│ Am7b5 │ D7 │ Gm/D │ Am │','│ Fm(maj7) │ (Am) │']}]}]}]}];
+   const d=await open('#dg-1',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow;
+   d.querySelector('[data-act="chords"]').click(); await sleep(150);
+   const card=n=>[...d.querySelectorAll('.dg')].find(x=>x.dataset.n===n);
+   const dots=c=>[...c.querySelectorAll('svg circle.dot')].length;
+   ok('five chord cards, (Am) counted once', d.querySelectorAll('.dg').length===5, [...d.querySelectorAll('.dg')].map(x=>x.dataset.n));
+   ok('Fm(maj7) keeps its bracket', !!card('Fm(maj7)'));
+   const am=card('Am7b5'), amSvg=am.querySelector('svg').outerHTML;
+   ok('Am7b5 is not drawn as plain Am', amSvg!==card('Am').querySelector('svg').outerHTML);
+   ok('no "closest shape" for Am7b5', !/closest|най-близка/.test(am.textContent), am.textContent);
+   ok('Gm/D says its bass note', /D/.test(card('Gm/D').querySelector('small').textContent));
+   ok('has more grips', /^1\/\d/.test(am.querySelector('.dgnav small').textContent), am.textContent);
+   am.querySelector('.dgv[data-d="1"]').click(); await sleep(50);
+   const am2=card('Am7b5');
+   ok('next grip shown', /^2\//.test(am2.querySelector('.dgnav small').textContent)&&am2.querySelector('svg').outerHTML!==amSvg);
+   ok('pick remembered', JSON.parse(localStorage.getItem('ag-shape:Am7b5'))===1, localStorage.getItem('ag-shape:Am7b5'));
+   am2.querySelector('.dgv[data-d="-1"]').click(); await sleep(50);   // back to 1
+   card('Am7b5').querySelector('.dgv[data-d="-1"]').click(); await sleep(50);
+   ok('‹ from the first goes round to the last', (()=>{ const t=card('Am7b5').querySelector('.dgnav small').textContent.split('/'); return t[0]===t[1]; })(), card('Am7b5').querySelector('.dgnav small').textContent); }],
  ['S3 Chords / Lyrics switch: two equal halves that fill it, in both views', async()=>{
    const g=[{id:'vs',name:'V',sets:[{name:'',songs:[{title:'Song',key:'C',lyrics:'La la la',sections:[{l:'Verse',c:['│ C │ G │']}]}]}]}];
    const d=await open('#vs-1',{'ag-gigs':g,'ag-seenWelcome':true}); const widths=[];

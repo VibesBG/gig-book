@@ -226,6 +226,8 @@ input.bigbpm{display:block;width:100%;max-width:220px;margin:6px auto 2px;backgr
 .dg b{font-family:var(--f-chord);font-size:18px}
 .dg small{font-size:11px;color:var(--muted);text-align:center}
 .dg svg{width:100%;max-width:120px;height:auto}
+.dgnav{display:flex;align-items:center;gap:4px;margin-top:2px}
+.dgv{width:38px;height:34px;border:0;border-radius:10px;background:var(--panel);color:var(--fg);font-size:20px;line-height:1;cursor:pointer}
 .dg .str{stroke:var(--muted);stroke-width:1}
 .dg .nut{stroke:var(--fg);stroke-width:4}
 .dg .dot{fill:var(--accent)}
@@ -429,7 +431,7 @@ try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); 
 /* ---------- language ---------- */
 const BG={
  'All songs':'Всички песни','Settings':'Настройки','‹ Previous':'‹ Предишна','Next ›':'Следваща ›','Scroll slower':'По-бавно','Auto-scroll':'Авто-скрол','Scroll faster':'По-бързо',
- 'No diagram':'Няма диаграма','bass note {0}':'бас {0}','closest shape':'най-близка позиция','Capo {0}':'Капо {0}','Choose gig':'Избери участие',
+ 'No diagram':'Няма диаграма','Previous grip':'Предишна хватка','Next grip':'Следваща хватка','bass note {0}':'бас {0}','closest shape':'най-близка позиция','Capo {0}':'Капо {0}','Choose gig':'Избери участие',
  '1 song':'1 песен','{0} songs':'{0} песни','Find a song in any gig':'Търси песен във всички участия','Clear ✓':'Изчисти ✓',
  'Make it yours':'Направи го свое','This is an example gig. Make your own gig and type your songs in, or load a gig file someone sent you.':'Това е примерно участие. Направи свое и въведи песните си или зареди файл, който някой ти е пратил.',
  'Make your own gig':'Направи свое участие','Load a file':'Зареди файл','＋ New gig':'＋ Ново участие','✎ Edit gig':'✎ Редактирай участието','Cleared played marks':'Отметките са изчистени',
@@ -638,7 +640,8 @@ function diagramSVG(sh){
   for(let j=0;j<=5;j++) s+=`<line class="str" x1="${X(0)}" y1="${Y(j)}" x2="${X(5)}" y2="${Y(j)}"/>`;
   if(base===1) s+=`<line class="nut" x1="${X(0)-1}" y1="${Y(0)}" x2="${X(5)+1}" y2="${Y(0)}"/>`;
   else s+=`<text class="lbl" x="${X(5)+5}" y="${Y(0)+12}">${base}fr</text>`;
-  if(sh.barre&&sh.barre>=base){ const row=sh.barre-base+1; s+=`<rect class="dot" x="${X(sh.rootStr)-5}" y="${Y(row)-13.5}" width="${X(5)-X(sh.rootStr)+10}" height="10" rx="5"/>`; }
+  const br=sh.barre&&typeof sh.barre==='object'?sh.barre:sh.barre?{fret:sh.barre,from:sh.rootStr||0,to:5}:null;
+  if(br&&br.fret>=base){ const row=br.fret-base+1; s+=`<rect class="dot" x="${X(br.from)-5}" y="${Y(row)-13.5}" width="${X(br.to)-X(br.from)+10}" height="10" rx="5"/>`; }
   f.forEach((v,i)=>{
     if(v===null) s+=`<path class="mute" d="M${X(i)-4} 9l8 8M${X(i)+4} 9l-8 8"/>`;
     else if(v===0) s+=`<circle class="open" cx="${X(i)}" cy="13" r="4"/>`;
@@ -646,15 +649,33 @@ function diagramSVG(sh){
   });
   return s+'</svg>';
 }
-function diagramsHTML(names){
-  return '<div class="diagrams">'+names.map(n=>{
-    const sh=shapeFor(n);
-    if(!sh) return `<div class="dg"><b>${esc(n)}</b><small>${tr('No diagram')}</small></div>`;
-    const cap=[sh.bass?tr('bass note {0}',sh.bass):'',sh.approx?tr('closest shape'):''].filter(Boolean).join(' · ');
-    return `<div class="dg"><b>${esc(n)}</b>${diagramSVG(sh)}${cap?`<small>${esc(cap)}</small>`:''}</div>`;
-  }).join('')+'</div>';
+// All the ways to hold a chord: the classic open grip first (if there is one), then the ones found on the neck.
+function shapesFor(name){
+  const m=name.match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/); if(!m) return [];
+  const out=[], add=sh=>{ const k=sh.f.join(','); if(!out.some(o=>o.f.join(',')===k)) out.push(sh); };
+  for(const r of [m[1],SH[PC[m[1]]],FL[PC[m[1]]]]){ const o=OPEN[r+m[2]+(m[3]?'/'+m[3]:'')]; if(o){ add({f:o}); break; } }
+  voicings(name,8).forEach(v=>add({f:v.f,barre:v.barre}));
+  if(!out.length){ const sh=shapeFor(name); if(sh) out.push(sh); }    // a name we can't spell out: the nearest simple grip
+  return out.slice(0,8);
 }
-const chordsIn=text=>(text.match(/[A-G][#b]?[^\s\-→.]*/g)||[]).map(c=>c.replace(/\)$/,'').replace(/^([^(]*\(\+oct)$/,'$1)'));
+function dgInner(n){
+  const all=shapesFor(n);
+  if(!all.length) return `<b>${esc(n)}</b><small>${tr('No diagram')}</small>`;
+  const i=Math.min(store.get('shape:'+n,0),all.length-1), sh=all[i], m=n.match(/\/([A-G][#b]?)$/);
+  const cap=[m?tr('bass note {0}',m[1]):'',sh.approx?tr('closest shape'):''].filter(Boolean).join(' · ');
+  const nav=all.length>1?`<span class="dgnav"><button class="dgv" data-d="-1" aria-label="${tr('Previous grip')}">‹</button><small>${i+1}/${all.length}</small><button class="dgv" data-d="1" aria-label="${tr('Next grip')}">›</button></span>`:'';
+  return `<b>${esc(n)}</b>${diagramSVG(sh)}${cap?`<small>${esc(cap)}</small>`:''}${nav}`;
+}
+function diagramsHTML(names){
+  return '<div class="diagrams">'+names.map(n=>`<div class="dg" data-n="${esc(n)}">${dgInner(n)}</div>`).join('')+'</div>';
+}
+// ‹ › flips through the grips; the one you pick is remembered for that chord
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.dgv'); if(!b) return; const dg=b.closest('.dg'), n=dg.dataset.n, all=shapesFor(n);
+  store.set('shape:'+n,mod(Math.min(store.get('shape:'+n,0),all.length-1)+(+b.dataset.d),all.length)); dg.innerHTML=dgInner(n);
+});
+// a ")" that closes "(Am)" goes, one that belongs to the name (Fm(maj7), C(+oct)) stays
+const chordsIn=text=>(text.match(/[A-G][#b]?[^\s\-→.]*/g)||[]).map(c=>{ while(c.endsWith(')')&&c.split(')').length>c.split('(').length) c=c.slice(0,-1); return c; });
 
 /* ---------- views ---------- */
 let cur=-1, query='';

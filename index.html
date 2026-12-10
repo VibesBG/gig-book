@@ -236,6 +236,8 @@ input.bigbpm{display:block;width:100%;max-width:220px;margin:6px auto 2px;backgr
 .dg b{font-family:var(--f-chord);font-size:18px}
 .dg small{font-size:11px;color:var(--muted);text-align:center}
 .dg svg{width:100%;max-width:120px;height:auto}
+.dgnav{display:flex;align-items:center;gap:4px;margin-top:2px}
+.dgv{width:38px;height:34px;border:0;border-radius:10px;background:var(--panel);color:var(--fg);font-size:20px;line-height:1;cursor:pointer}
 .dg .str{stroke:var(--muted);stroke-width:1}
 .dg .nut{stroke:var(--fg);stroke-width:4}
 .dg .dot{fill:var(--accent)}
@@ -829,6 +831,95 @@ function pasteSheet(text){
   return Object.assign(out,sheetBody(lines));
 }
 
+/* ---------- chord voicings: found on the neck, not looked up ---------- */
+// "Am7b5" -> the notes it needs. pcs are 0..11 from C. null if it isn't a chord name.
+const NPC={C:0,'B#':0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,Fb:4,'E#':5,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11,Cb:11};
+function chordTones(name){
+  const m=String(name).trim().match(/^([A-G][#b]?)([^\/]*)(?:\/([A-G][#b]?))?$/); if(!m) return null;
+  const root=NPC[m[1]]; let q=m[2].replace(/[()\s]/g,'').replace(/^min(?!or)/,'m').replace(/^-/,'m').replace(/Δ|M7|ma7/,'maj7').replace(/ø7?/,'m7b5').replace(/°7/,'dim7').replace(/°/,'dim');
+  // 3rd, 5th and the 7th / 6th
+  let third=4, fifth=7, seventh=null, sixth=false, rest=q;
+  const take=re=>{ const r=rest.match(re); if(r){ rest=rest.slice(0,r.index)+rest.slice(r.index+r[0].length); return r; } return null; };
+  if(take(/^m7b5/)){ third=3; fifth=6; seventh=10; }
+  else if(take(/^dim7/)){ third=3; fifth=6; seventh=9; }
+  else if(take(/^dim/)){ third=3; fifth=6; }
+  else if(take(/^(aug|\+)/)){ fifth=8; }
+  else if(take(/^m(?!aj)/)){ third=3; }
+  if(take(/^maj(7|9|11|13)?/)) seventh=11;
+  if(take(/^(maj|M)/)) seventh=11;
+  const ext=take(/^(13|11|9|7)/); let top=null;
+  if(ext){ if(seventh===null) seventh=10; top=+ext[1]; }
+  else if(take(/^6\/?9/)){ sixth=true; top=69; }
+  else if(take(/^6/)){ sixth=true; }
+  if(q.match(/^m?maj(9|11|13)/)) top=+q.match(/maj(9|11|13)/)[1];
+  if(take(/^5/)&&!rest&&third!==3) third=null;               // power chord
+  const req=new Set(), opt=new Set();
+  if(take(/sus2/)) third=2; else if(take(/sus4?/)) third=5;
+  if(take(/add9|add2/)) req.add(2);
+  if(take(/add11|add4/)) req.add(5);
+  const alt=[]; let r; while((r=take(/[b#](5|9|11|13)/))){ alt.push(r[0]); }
+  if(rest&&!/^(\d|[b#])*$/.test(rest)) return null;             // something we can't read
+  req.add(0);
+  if(third!==null) (top===11?opt:req).add(third);
+  if(seventh!==null) req.add(seventh);
+  if(sixth) req.add(9);
+  if(top===69) req.add(2);
+  if(top===9) req.add(2);
+  if(top===11){ req.add(5); opt.add(2); }
+  if(top===13){ req.add(9); opt.add(2); }
+  let fifthAlt=false;
+  alt.forEach(a=>{ const n={b5:6,'#5':8,b9:1,'#9':3,'#11':6,b13:8}[a]; req.add(n); if(a==='b5'||a==='#5'){ fifthAlt=true; } });
+  if(fifth!==7) req.add(fifth); else if(!fifthAlt) opt.add(7);
+  const all=[...new Set([...req,...opt])].map(i=>(root+i)%12);
+  const bass=m[3]?NPC[m[3]]:root;
+  if(!all.includes(bass)) all.push(bass);
+  return {root, bass, req:[...req].map(i=>(root+i)%12), all};
+}
+// Every playable way to hold it in standard tuning, easiest first.
+// v.f = frets low E -> high e (null = muted), v.barre = {fret,from,to} or null, v.fingers = fingers needed.
+const OPEN_PC=[4,9,2,7,11,4], vCache=new Map();
+function voicings(name,max){
+  max=max||8; const key=name+'|'+max; if(vCache.has(key)) return vCache.get(key);
+  const t=chordTones(name); if(!t){ vCache.set(key,[]); return []; }
+  const ok=new Set(t.all), out=[], seen=new Set();
+  for(let lo=1;lo<=12;lo++){
+    const opts=OPEN_PC.map((p,s)=>{ const o=[null]; if(lo<=3&&ok.has(p)) o.push(0); for(let f=lo;f<lo+4;f++) if(ok.has((p+f)%12)) o.push(f); return o; });
+    const cur=[null,null,null,null,null,null];
+    (function walk(s){
+      if(s<6){ for(const f of opts[s]){ cur[s]=f; walk(s+1); } return; }
+      const f=cur, played=[]; for(let i=0;i<6;i++) if(f[i]!==null) played.push(i);
+      if(played.length<3) return;
+      const fr=played.filter(i=>f[i]>0).map(i=>f[i]);
+      if(fr.length&&Math.min(...fr)!==lo) return;                 // each shape is counted at its own lowest fret
+      if(!fr.length&&lo>1) return;
+      const low=played[0]; if((OPEN_PC[low]+f[low])%12!==t.bass) return;
+      const has=new Set(played.map(i=>(OPEN_PC[i]+f[i])%12)); if(!t.req.every(p=>has.has(p))) return;
+      const sig=f.join(','); if(seen.has(sig)) return;
+      // fingers: a barre at the lowest fret if it is used on 2+ strings and nothing in between is lower
+      let barre=null, fingers=fr.length;
+      const atLo=played.filter(i=>f[i]===lo&&lo>0);
+      if(atLo.length>=2){ const a=atLo[0], b=atLo[atLo.length-1];
+        if(played.filter(i=>i>=a&&i<=b).every(i=>f[i]>=lo)){ barre={fret:lo,from:a,to:b}; fingers=1+fr.filter(x=>x>lo).length; } }
+      if(fingers>4) return;
+      const inner=played[played.length-1]-played[0]+1-played.length;
+      if(inner>1) return;
+      seen.add(sig);
+      const score=lo*1.2+fingers*0.9+inner*2.5+(6-played.length)*0.8+(played.length<4?3:0)+(barre?1.2:0)
+        +(has.has((t.root+7)%12)||!t.all.includes((t.root+7)%12)?0:0.6)+(fr.length?Math.max(...fr)-lo:0)*0.4
+        +played.filter(i=>f[i]===0&&i!==played[0]).length*(!fr.length||Math.max(...fr)<=3?-0.3:1.5)   // open strings help in first position, are odd higher up (an open bass is fine)
+        -(barre&&barre.from===played[0]&&barre.to===5?1.5:0);    // a full barre (F, Bm shapes) is a standard grip
+      out.push({f:f.slice(),barre,fingers,score});
+    })(0);
+  }
+  out.sort((a,b)=>a.score-b.score);
+  // drop a shape that is just a fuller shape with strings left out
+  const keep=out.filter((v,i)=>!out.some((w,j)=>j!==i&&w.score<=v.score+1.5&&v.f.every((x,k)=>x===null||x===w.f[k])&&w.f.some((x,k)=>x!==null&&v.f[k]===null)));
+  // spread over the neck: at most two shapes starting on the same fret
+  const per={}, res=[];
+  for(const v of keep){ const fr=v.f.filter(x=>x>0), at=fr.length?Math.min(...fr):0; per[at]=(per[at]||0)+1; if(per[at]>2) continue; res.push(v); if(res.length>=max) break; }
+  vCache.set(key,res); return res;
+}
+
 const $=id=>document.getElementById(id);
 // index.html?demo is the app inside welcome.html: only the example gig, nothing saved, no sign-in or sync
 const DEMO=/[?&]demo\b/.test(location.search);
@@ -877,7 +968,7 @@ try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); 
 /* ---------- language ---------- */
 const BG={
  'All songs':'Всички песни','Settings':'Настройки','‹ Previous':'‹ Предишна','Next ›':'Следваща ›','Scroll slower':'По-бавно','Auto-scroll':'Авто-скрол','Scroll faster':'По-бързо',
- 'No diagram':'Няма диаграма','bass note {0}':'бас {0}','closest shape':'най-близка позиция','Capo {0}':'Капо {0}','Choose gig':'Избери участие',
+ 'No diagram':'Няма диаграма','Previous grip':'Предишна хватка','Next grip':'Следваща хватка','bass note {0}':'бас {0}','closest shape':'най-близка позиция','Capo {0}':'Капо {0}','Choose gig':'Избери участие',
  '1 song':'1 песен','{0} songs':'{0} песни','Find a song in any gig':'Търси песен във всички участия','Clear ✓':'Изчисти ✓',
  'Make it yours':'Направи го свое','This is an example gig. Make your own gig and type your songs in, or load a gig file someone sent you.':'Това е примерно участие. Направи свое и въведи песните си или зареди файл, който някой ти е пратил.',
  'Make your own gig':'Направи свое участие','Load a file':'Зареди файл','＋ New gig':'＋ Ново участие','✎ Edit gig':'✎ Редактирай участието','Cleared played marks':'Отметките са изчистени',
@@ -1086,7 +1177,8 @@ function diagramSVG(sh){
   for(let j=0;j<=5;j++) s+=`<line class="str" x1="${X(0)}" y1="${Y(j)}" x2="${X(5)}" y2="${Y(j)}"/>`;
   if(base===1) s+=`<line class="nut" x1="${X(0)-1}" y1="${Y(0)}" x2="${X(5)+1}" y2="${Y(0)}"/>`;
   else s+=`<text class="lbl" x="${X(5)+5}" y="${Y(0)+12}">${base}fr</text>`;
-  if(sh.barre&&sh.barre>=base){ const row=sh.barre-base+1; s+=`<rect class="dot" x="${X(sh.rootStr)-5}" y="${Y(row)-13.5}" width="${X(5)-X(sh.rootStr)+10}" height="10" rx="5"/>`; }
+  const br=sh.barre&&typeof sh.barre==='object'?sh.barre:sh.barre?{fret:sh.barre,from:sh.rootStr||0,to:5}:null;
+  if(br&&br.fret>=base){ const row=br.fret-base+1; s+=`<rect class="dot" x="${X(br.from)-5}" y="${Y(row)-13.5}" width="${X(br.to)-X(br.from)+10}" height="10" rx="5"/>`; }
   f.forEach((v,i)=>{
     if(v===null) s+=`<path class="mute" d="M${X(i)-4} 9l8 8M${X(i)+4} 9l-8 8"/>`;
     else if(v===0) s+=`<circle class="open" cx="${X(i)}" cy="13" r="4"/>`;
@@ -1094,15 +1186,33 @@ function diagramSVG(sh){
   });
   return s+'</svg>';
 }
-function diagramsHTML(names){
-  return '<div class="diagrams">'+names.map(n=>{
-    const sh=shapeFor(n);
-    if(!sh) return `<div class="dg"><b>${esc(n)}</b><small>${tr('No diagram')}</small></div>`;
-    const cap=[sh.bass?tr('bass note {0}',sh.bass):'',sh.approx?tr('closest shape'):''].filter(Boolean).join(' · ');
-    return `<div class="dg"><b>${esc(n)}</b>${diagramSVG(sh)}${cap?`<small>${esc(cap)}</small>`:''}</div>`;
-  }).join('')+'</div>';
+// All the ways to hold a chord: the classic open grip first (if there is one), then the ones found on the neck.
+function shapesFor(name){
+  const m=name.match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/); if(!m) return [];
+  const out=[], add=sh=>{ const k=sh.f.join(','); if(!out.some(o=>o.f.join(',')===k)) out.push(sh); };
+  for(const r of [m[1],SH[PC[m[1]]],FL[PC[m[1]]]]){ const o=OPEN[r+m[2]+(m[3]?'/'+m[3]:'')]; if(o){ add({f:o}); break; } }
+  voicings(name,8).forEach(v=>add({f:v.f,barre:v.barre}));
+  if(!out.length){ const sh=shapeFor(name); if(sh) out.push(sh); }    // a name we can't spell out: the nearest simple grip
+  return out.slice(0,8);
 }
-const chordsIn=text=>(text.match(/[A-G][#b]?[^\s\-→.]*/g)||[]).map(c=>c.replace(/\)$/,'').replace(/^([^(]*\(\+oct)$/,'$1)'));
+function dgInner(n){
+  const all=shapesFor(n);
+  if(!all.length) return `<b>${esc(n)}</b><small>${tr('No diagram')}</small>`;
+  const i=Math.min(store.get('shape:'+n,0),all.length-1), sh=all[i], m=n.match(/\/([A-G][#b]?)$/);
+  const cap=[m?tr('bass note {0}',m[1]):'',sh.approx?tr('closest shape'):''].filter(Boolean).join(' · ');
+  const nav=all.length>1?`<span class="dgnav"><button class="dgv" data-d="-1" aria-label="${tr('Previous grip')}">‹</button><small>${i+1}/${all.length}</small><button class="dgv" data-d="1" aria-label="${tr('Next grip')}">›</button></span>`:'';
+  return `<b>${esc(n)}</b>${diagramSVG(sh)}${cap?`<small>${esc(cap)}</small>`:''}${nav}`;
+}
+function diagramsHTML(names){
+  return '<div class="diagrams">'+names.map(n=>`<div class="dg" data-n="${esc(n)}">${dgInner(n)}</div>`).join('')+'</div>';
+}
+// ‹ › flips through the grips; the one you pick is remembered for that chord
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.dgv'); if(!b) return; const dg=b.closest('.dg'), n=dg.dataset.n, all=shapesFor(n);
+  store.set('shape:'+n,mod(Math.min(store.get('shape:'+n,0),all.length-1)+(+b.dataset.d),all.length)); dg.innerHTML=dgInner(n);
+});
+// a ")" that closes "(Am)" goes, one that belongs to the name (Fm(maj7), C(+oct)) stays
+const chordsIn=text=>(text.match(/[A-G][#b]?[^\s\-→.]*/g)||[]).map(c=>{ while(c.endsWith(')')&&c.split(')').length>c.split('(').length) c=c.slice(0,-1); return c; });
 
 /* ---------- views ---------- */
 let cur=-1, query='';
