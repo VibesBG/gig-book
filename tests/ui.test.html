@@ -479,6 +479,48 @@ run([
    d.getElementById('fSave').click(); await sleep(150);
    const saved=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0];
    ok('saved as chords inside the words', saved.sheet==='[Verse]\n[Am]la la [F]la', saved.sheet); }],
+ ['BUG1 a sync update while ✎ Edit or the tab editor is open: Save still works, Delete really deletes', async()=>{
+   const STD=['e','B','G','D','A','E'];
+   const g=[{id:'sy',name:'S',sets:[{name:'',songs:[{title:'One',key:'C',sections:[{l:'V',c:['│ C │']}]},{title:'Two',key:'G',sections:[{l:'V',c:['│ G │']}]}]}]}];
+   let d=await open('#sy-2',{'ag-gigs':g,'ag-seenWelcome':true}); let W=frame.contentWindow; W.confirm=()=>true;
+   d.querySelector('[data-act="edit"]').click(); await sleep(120);
+   W.rebuild();   // what a sync update does
+   d.getElementById('fArtist').value='Band'; d.getElementById('fSave').click(); await sleep(150);
+   let songs=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs;
+   ok('saved after a sync', songs[1].artist==='Band'&&songs.length===2, songs.map(x=>x.title+':'+x.artist));
+   d.querySelector('[data-act="tabnew"]').click(); await sleep(120); W.rebuild();
+   d.querySelector('.tpad [data-f="3"]').click(); d.getElementById('tSave').click(); await sleep(150);
+   songs=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs;
+   ok('tab saved after a sync', songs[1].tabs&&songs[1].tabs.length===1, songs[1]);
+   d.querySelector('[data-act="edit"]').click(); await sleep(120); W.rebuild();
+   d.getElementById('fDelete').click(); await sleep(150);
+   songs=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs;
+   ok('deleted after a sync', songs.length===1&&songs[0].title==='One', songs.map(x=>x.title)); }],
+ ['BUG2 a sync update keeps the song on screen and the metronome going', async()=>{
+   const g=[{id:'sk',name:'S',sets:[{name:'',songs:[{title:'One',key:'C',bpm:90,sections:[{l:'V',c:['│ C │']}]},{title:'Two',key:'G',bpm:100,sections:[{l:'V',c:['│ G │']}]}]}]}];
+   const d=await open('#sk-2',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow;
+   W.eval('metroStart(false)'); await sleep(60);
+   const g2=JSON.parse(localStorage.getItem('ag-gigs')); g2[0].sets[0].songs.unshift({title:'New first',key:'D',sections:[]}); localStorage.setItem('ag-gigs',JSON.stringify(g2));
+   W.cloudRefresh(); await sleep(150);
+   ok('same song on screen', /Two/.test(d.getElementById('title').textContent), d.getElementById('title').textContent);
+   ok('address follows it', W.location.hash==='#sk-3', W.location.hash);
+   ok('metronome still on', W.eval('metro.on')===true);
+   W.eval('metroStop()'); }],
+ ['BUG4 a pedal sending Space turns the page, it does not press the button you tapped last; Escape closes Settings', async()=>{
+   const g=[{id:'pd',name:'P',sets:[{name:'',songs:[{title:'One',key:'C',sections:[{l:'V',c:['│ C │']}]},{title:'Two',key:'G',sections:[{l:'V',c:['│ G │']}]},{title:'Three',key:'D',sections:[{l:'V',c:['│ D │']}]}]}]}];
+   const d=await open('#pd-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{pedal:'song'}}); const W=frame.contentWindow;
+   const nb=d.getElementById('nextBtn'); nb.focus(); nb.dispatchEvent(new W.MouseEvent('click',{bubbles:true,detail:1})); await sleep(150);
+   ok('tap went to song 2', W.location.hash==='#pd-2', W.location.hash);
+   ok('the button let go of the focus', d.activeElement!==d.getElementById('nextBtn'), d.activeElement&&d.activeElement.id);
+   W.openOptions(); await sleep(100);
+   d.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true})); await sleep(80);
+   ok('Escape closes Settings', !d.getElementById('shade')); }],
+ ['BUG3 hiding the example gig while one of its songs is open goes back to your gig list', async()=>{
+   const g=[{id:'mine',name:'Mine',sets:[{name:'',songs:[{title:'A',key:'C',sections:[]}]}]}];
+   const d=await open('#example-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{showExample:true}}); ok('in an example song', frame.contentWindow.eval('cur')===0); const W=frame.contentWindow;
+   W.openOptions(); await sleep(100); d.querySelector('#optEx [data-v="hide"]').click(); await sleep(150);
+   W.closeSheet(); await sleep(200);
+   ok('no error, on your gig', W.location.hash==='#mine'&&!!d.getElementById('listBody'), W.location.hash); }],
  ['PL1 tab editor: a stray tap outside or ✕ never throws away notes without asking', async()=>{
    const g=[{id:'pg',name:'T',sets:[{name:'',songs:[{title:'Song',key:'Am',sections:[{l:'Solo',c:['│ Am │']}]}]}]}];
    const d=await open('#pg-1',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow; let asked=0; W.confirm=()=>{ asked++; return false; };

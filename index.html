@@ -1211,6 +1211,9 @@ function rebuild(){
 }
 const C=s=>s.sections.length||!s.twin?s:s.twin;   // where a song's chords, key, capo and beats come from
 let LIST=null, SETS=[], SONGS=[];
+// The same song after rebuild() (a sync update makes new objects): by identity, else by title and place, else by title
+function freshSong(song){ if(!song) return song; const L=LISTS.find(l=>l.id===(song.list&&song.list.id)); if(!L||L.songs.includes(song)) return song;
+  return L.songs.find(x=>x.title===song.title&&x.idx===song.idx)||L.songs.find(x=>x.title===song.title)||song; }
 function useList(id){ LIST=LISTS.find(l=>l.id===id)||LISTS[0]; SETS=LIST.sets; SONGS=LIST.songs; store.set('list',LIST.id); }
 const songKey=s=>'song:'+s.list.id+':'+s.title;
 const sstate=s=>Object.assign({t:0,c:+C(s).capo||0,bpm:null,played:false,note:''},store.get(songKey(s),{}));
@@ -1361,7 +1364,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=3;
+const ABOUT_V=4;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -1595,7 +1598,7 @@ function tabHTML(t,i,ed,moved,together){
 }
 // Save a changed song straight into its gig (like ✎ Edit does)
 function putSong(song,data){
-  let found=false;
+  let found=false; song=freshSong(song);
   const gigs=GIGS.map(g=>{ if(g.id!==LIST.id) return g; const sets=g.sets.map(st=>Object.assign({},st,{songs:st.songs.map(x=>x===song?(found=true,data):x)})); return Object.assign({},g,{sets}); });
   if(!found||!saveGigs(gigs)){ toast(tr(SAVE_FAIL)); return false; }
   rebuild(); return true;
@@ -1674,11 +1677,11 @@ function openTabEditor(song,idx){
       const out=clean(); if(!out.some(hasNote)){ toast(tr('Add some notes first')); return; }
       const [at,n]=$('tWhere').value.split('\u0001');
       const tab={l:$('tName').value.trim()||tr('Tab'),at,n:+n||1,s:t.s,cols:out}; if(t.after&&at===t.at){ tab.after=t.after; tab.an=t.an; }
-      const list=(song.tabs||[]).slice(); if(idx>=0) list[idx]=tab; else list.push(tab);
-      if(putSong(song,Object.assign(plainSong(song),{tabs:list}))){ closeSheetQuiet(); route(); toast(tr('Saved')); } };
+      const live=freshSong(song), list=(live.tabs||[]).slice(); if(idx>=0) list[idx]=tab; else list.push(tab);
+      if(putSong(live,Object.assign(plainSong(live),{tabs:list}))){ closeSheetQuiet(); route(); toast(tr('Saved')); } };
     if($('tDelete')) $('tDelete').onclick=()=>{ if(!confirm(tr('Delete this tab?'))) return;
-      const list=song.tabs.filter((_,j)=>j!==idx), data=plainSong(song); if(list.length) data.tabs=list; else delete data.tabs;
-      if(putSong(song,data)){ closeSheetQuiet(); route(); toast(tr('Tab deleted')); } };
+      const live=freshSong(song), list=(live.tabs||[]).filter((_,j)=>j!==idx), data=plainSong(live); if(list.length) data.tabs=list; else delete data.tabs;
+      if(putSong(live,data)){ closeSheetQuiet(); route(); toast(tr('Tab deleted')); } };
     draw();
   });
 }
@@ -1725,7 +1728,7 @@ function showSong(i){
   const p=SONGS[i-1],n=SONGS[i+1];
   $('prevBtn').disabled=!p; $('prevT').textContent=p?p.title:'—';
   $('nextBtn').disabled=!n; $('nextT').textContent=n?n.title:tr('End of setlist');
-  if(metro.on&&metro.song!==s) metroStop();
+  if(metro.on&&metro.song!==s){ if(metro.song&&metro.song.title===s.title&&metro.song.list&&metro.song.list.id===LIST.id) metro.song=s; else metroStop(); }
   syncScrollUI(); if(scrolling) markLine(playLine,false);
   fitVsw();
 }
@@ -1829,7 +1832,8 @@ function openOptions(){
     wire('optAcc',v=>{prefs.acc=v;savePrefs();refresh()});
     wire('optPedal',v=>{prefs.pedal=v;savePrefs()});
     wire('optLang',v=>{prefs.lang=v;savePrefs();applyStatic();refresh();openOptions()});
-    if($('optEx')) wire('optEx',v=>{prefs.showExample=v==='show';savePrefs();rebuild();useList(LISTS.some(l=>l.id===LIST.id)?LIST.id:LISTS[0].id);if(cur<0)refresh()});
+    if($('optEx')) wire('optEx',v=>{prefs.showExample=v==='show';savePrefs();const was=LIST.id;rebuild();useList(LISTS.some(l=>l.id===was)?was:LISTS[0].id);
+      if(LIST.id!==was){ if(cur>=0) stopScroll(); cur=-1; location.hash=LIST.id; } else if(cur<0) refresh(); });
     if($('oSaveAll')) $('oSaveAll').onclick=()=>saveFile(GIGS,'my-gigs.setlist.json');
     $('oLoad').onclick=()=>{closeSheetQuiet();pickFile()};
     $('oHelp').onclick=openHelp;
@@ -2086,7 +2090,8 @@ function openSongEditor(gigId,song,opts){ opts=opts||{};
       const sht=sheetFromLines($('fSheet').value.split('\n')); if(sht.trim()) data.sheet=sht; else delete data.sheet;
       if(pasteTabs) data.tabs=pasteTabs;
       let found=!song;
-      const gigs=edit(sets=>{ if(song){ sets.forEach(st=>{ const i=st.songs.indexOf(song); if(i>=0){ st.songs[i]=data; found=true; } }); }
+      const live=freshSong(song);
+      const gigs=edit(sets=>{ if(song){ sets.forEach(st=>{ const i=st.songs.indexOf(live); if(i>=0){ st.songs[i]=data; found=true; } }); }
         else { if(!sets.length) sets.push({name:'',songs:[]}); sets[sets.length-1].songs.push(data); } });
       if(!found||!saveGigs(gigs)){ toast(tr(SAVE_FAIL)); return; }
       // a new capo or tempo typed in ✎ Edit replaces the one you set with the buttons
@@ -2098,7 +2103,8 @@ function openSongEditor(gigId,song,opts){ opts=opts||{};
       rebuild(); closeSheetQuiet(); route(); toast(tr('Saved'));
     };
     if($('fDelete')) $('fDelete').onclick=()=>{ if(!confirm(tr('Delete “{0}”?',s.title))) return;
-      if(commit(edit(sets=>sets.forEach(st=>{ const i=st.songs.indexOf(song); if(i>=0) st.songs.splice(i,1); })))){ closeSheetQuiet(); route(); toast(tr('Song deleted')); } };
+      const live=freshSong(song); let gone=false;
+      if(commit(edit(sets=>sets.forEach(st=>{ const i=st.songs.indexOf(live); if(i>=0){ st.songs.splice(i,1); gone=true; } })))&&gone){ closeSheetQuiet(); route(); toast(tr('Song deleted')); } };
   });
 }
 
@@ -2341,7 +2347,10 @@ function cloudErr(e){ const c=(e&&e.code)||'';
   if(/permission-denied/.test(c)) toast(tr('The cloud said no. Are you still in this gig?')); else if(!/unavailable|cancelled/.test(c)) console.warn(e); }
 // redraw after something came from the cloud, without getting in the way of what you're doing
 function cloudRefresh(){
+  const was=cur>=0&&SONGS[cur]?SONGS[cur]:null;
   rebuild(); if(!LIST||!LISTS.some(l=>l.id===LIST.id)){ route(); return; } useList(LIST.id);
+  if(was){ let k=SONGS.findIndex(x=>x.title===was.title&&x.set===was.set); if(k<0) k=SONGS.findIndex(x=>x.title===was.title);
+    if(k>=0&&k!==cur){ cur=k; store.set('last-'+LIST.id,k); try{ history.replaceState(null,'','#'+LIST.id+'-'+(k+1)); }catch(e){} } }
   const a=document.activeElement; if(sheetOpen()||(a&&a.matches&&a.matches('input,textarea'))) return;
   if(cur>=0){ if(cur>=SONGS.length) go(SONGS.length-1); else if(!scrolling) rerender(); }
   else if(editing){ if(canEdit(editing)) showGigEditor(editing); else location.hash=editing; }
@@ -2532,6 +2541,8 @@ document.addEventListener('touchend',e=>{
   if(Math.abs(dx)>70&&Math.abs(dy)<50){ dx<0?$('nextBtn').click():$('prevBtn').click(); }
 },{passive:true});
 // Page-turner pedals send arrows, Page Up/Down, Space/Enter or media keys, depending on their mode
+// A button tapped with a finger gives the focus back, so a pedal sending Space/Enter turns the page instead of pressing it again
+document.addEventListener('click',e=>{ if(e.detail>0){ const b=e.target.closest&&e.target.closest('button'); if(b&&!b.closest('.sheet')) setTimeout(()=>{ if(document.activeElement===b) b.blur(); },0); } },true);
 function pedalDir(e){ const k=e.key;
   if(k==='PageDown'||k==='ArrowDown'||k==='ArrowRight'||k==='MediaTrackNext'||((k===' '||k==='Enter')&&(e.target===document.body||e.target===document.documentElement))) return 1;
   if(k==='PageUp'||k==='ArrowUp'||k==='ArrowLeft'||k==='MediaTrackPrevious') return -1;
@@ -2539,6 +2550,7 @@ function pedalDir(e){ const k=e.key;
 document.addEventListener('keydown',e=>{
   if(e.target.matches&&e.target.matches('input,textarea')){ if(e.target.id==='mynote'&&/^Page(Up|Down)$/.test(e.key)) e.target.blur(); else return; }   // a pedal still works after typing a note
   const dir=pedalDir(e);
+  if(e.key==='Escape'&&$('pedalTest')){ closeSheet(); return; }
   if($('pedalTest')&&(dir||e.key)){ if(dir) e.preventDefault(); $('pedalTest').textContent=dir?tr(dir>0?'Forward ({0})':'Back ({0})',e.key||e.code):tr('“{0}” isn’t a pedal key',e.key); return; }   // the test box in Settings
   if(e.key==='Escape'){ sheetOpen()?closeSheet():cur>=0&&go(-1); return; }
   if(sheetOpen()||editing) return;
