@@ -39,5 +39,11 @@ run([
    ok(l+' nothing about price', !/€|price|subscri|(^|[^а-яё])(цена|цени|абонамент|плащ)/i.test(d.body.textContent)); } }],
  ['W5 the visitor\'s own data untouched', async()=>{ const now=JSON.stringify(Object.keys(localStorage).filter(k=>k.startsWith('ag-')).sort().map(k=>[k,localStorage.getItem(k)]));
    ok('ag-* keys same as before', now===before); }],
+ ['W6 what\'s new: near the top, newest first, marks the news as seen', async()=>{ for(const l of ['en','bg']){ localStorage.removeItem('gb-about-seen'); const d=await open(l); const W=frame.contentWindow;
+   const news=d.getElementById('news'); ok(l+' news section', !!news);
+   ok(l+' right after the top', news&&news.previousElementSibling&&news.previousElementSibling.classList.contains('hero'));
+   const items=[...d.querySelectorAll('#news li')]; ok(l+' 3+ items', items.length>=3, items.length);
+   const dates=items.map(x=>x.querySelector('time').getAttribute('datetime')); ok(l+' newest first', dates.join()===[...dates].sort().reverse().join(), dates);
+   ok(l+' seen', localStorage.getItem('gb-about-seen')===String(W.eval('NEWS_V'))); } }],
 ]);
 </script>

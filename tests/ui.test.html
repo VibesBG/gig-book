@@ -9,6 +9,17 @@ run([
  ['T2 owner state survives (keys unchanged)', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-song:mybar:Tune A':{t:2}});
    const pill=d.querySelector('.row .pill'); ok('transposed pill B', pill&&pill.textContent==='B', pill&&pill.textContent);
    ok('no empty card with gigs', !d.getElementById('emptyCard')); }],
+ ['T3 ⓘ What is Gig Book: in the top bar on the gig page, a dot while there is news', async()=>{
+   let d=await open('#mybar',{'ag-gigs':BAR}); const W=frame.contentWindow;
+   const b=()=>d.getElementById('aboutBtn');
+   ok('button in the top bar', !!b()&&!!b().closest('header')&&!b().hidden&&b().getAttribute('href')==='welcome.html');
+   ok('has a name', /Gig Book/.test(b().getAttribute('aria-label')||''));
+   ok('dot: news not seen yet', b().classList.contains('new'));
+   const wtxt=await (await fetch('../welcome.html?'+Math.random())).text(), nv=+(wtxt.match(/const NEWS_V=(\d+)/)||[])[1];
+   ok('app and page agree on the news number', nv>0&&W.eval('ABOUT_V')===nv, [W.eval('ABOUT_V'),nv]);
+   W.location.hash='mybar-1'; await sleep(150); ok('hidden inside a song', b().hidden);
+   d=await open('#mybar',{'ag-gigs':BAR,'gb-about-seen':String(nv)}); ok('no dot once seen', !b().classList.contains('new'));
+   d=await open('&demo#example',{}); ok('not in the demo', !b()||b().hidden); }],
  ['T2 no Lead: no live bar, no 📡 button', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR}); ok('no bar', !d.getElementById('liveBar')); ok('no button', !d.querySelector('[data-act="lead"]')&&!/📡/.test(d.body.textContent)); }],
  ['T2 example gone once you have your own gig', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR});
    ok('example hidden', !d.querySelector('.sw[data-gig="example"]')); }],

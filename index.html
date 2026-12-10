@@ -106,6 +106,9 @@ button,input,textarea{font:inherit;color:inherit}
 .frow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 @media (max-width:420px){.frow{grid-template-columns:repeat(3,1fr)}}
 a.tbtn{display:inline-flex;align-items:center;justify-content:center;color:var(--fg);text-decoration:none}
+.tool.info{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--fg);font-size:20px;position:relative}
+.tool.info[hidden]{display:none}
+.tool.info.new::after{content:'';position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--chip)}
 .about{text-align:center;margin:26px 0 8px;font-size:15px}
 .about a{color:var(--muted);text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:1px}
 .gigtime{margin:2px 0 10px;color:var(--muted);font-size:14px;font-weight:600}
@@ -385,6 +388,7 @@ body{font-size:16px;letter-spacing:.005em}
     <button class="tool" id="homeBtn" aria-label="All songs" hidden>☰</button>
     <h1 id="title">Gig Book</h1>
     <span class="beat" id="beat" hidden></span>
+    <a class="tool info" id="aboutBtn" href="welcome.html" aria-label="What is Gig Book?" hidden><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="7.6" r="1.4" fill="currentColor"/><rect x="10.9" y="10.4" width="2.2" height="7" rx="1.1" fill="currentColor"/></svg></a>
     <button class="tool" id="optBtn" aria-label="Display settings">Aa</button>
   </header>
   <main id="view"></main>
@@ -1132,7 +1136,7 @@ const BG={
  'The key, capo and tempo of these songs will match the sender’s.':'Тонът, капото и темпото на тези песни ще са като на изпращача.',
  'Link not working':'Линкът не работи','This link is broken or was cut off. Ask for it again, or ask for the file.':'Линкът е повреден или отрязан. Поискай го отново или поискай файла.',
  'Update your browser to open this link, or ask for the file.':'Обнови браузъра си, за да отвориш този линк, или поискай файла.',
- 'Lyrics':'Текст','Together':'Заедно','Chords over the words':'Акорди над текста','Merge chords and lyrics':'Слей акорди и текст','Add the lyrics first':'Първо добави текста','Add the chords first':'Първо добави акордите',
+ 'Lyrics':'Текст','new':'ново','Together':'Заедно','Chords over the words':'Акорди над текста','Merge chords and lyrics':'Слей акорди и текст','Add the lyrics first':'Първо добави текста','Add the chords first':'Първо добави акордите',
  'Replace what is in Chords over the words?':'Да заменя ли написаното в „Акорди над текста“?','Draft ready: move each chord over its word with spaces, then Save.':'Черновата е готова: премести всеки акорд над думата му с интервали и запази.','words of the song':'думите на песента',
  'For the Together view. A line of chords over each line of words, as on Ultimate Guitar. Pasting a song fills it for you.':'За изгледа „Заедно“. Ред акорди над всеки ред текст, както в Ultimate Guitar. Ако поставиш песен, се попълва само.',
  'To see chords over the words, tap ✎ Edit and paste the song from Ultimate Guitar.':'За акорди над текста натисни ✎ Редактирай и постави песента от Ultimate Guitar.','This song has no chords over the words yet':'Тази песен още няма акорди над текста','Diagrams':'Хватки','Show':'Покажи','No lyrics yet. Tap ✎ Edit to add them.':'Още няма текст. Натисни ✎ Редактирай, за да го добавиш.','Paste or type the lyrics here':'Постави или напиши текста тук',
@@ -1220,6 +1224,11 @@ function openHelp(){
   openSheet(tr('Help'),'<div class="help">'+(DEMO?'':'<p><a href="welcome.html">'+tr('What is Gig Book?')+'</a></p>')+(HELP[prefs.lang]||HELP.en).map(([h,b])=>`<section><h4>${esc(h)}</h4><p>${b.replace(/\n/g,'\n')}</p></section>`).join('')+'</div>');
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
+// ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
+const ABOUT_V=1;
+function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
+  let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
+  b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
 
 /* ---------- prefs ---------- */
 const prefs=Object.assign({scale:1,theme:null,acc:'auto',simple:false,speed:10,showExample:false,lang:'en',view:'chords'},store.get('prefs',{}));
@@ -1354,7 +1363,7 @@ function songRow(x,showGig,snip,at){
 }
 let switchedGig=false;
 function showList(){
-  cur=-1; stopScroll(); $('homeBtn').hidden=true; $('dock').hidden=true; $('title').textContent=LIST.name;
+  cur=-1; stopScroll(); $('homeBtn').hidden=true; $('dock').hidden=true; $('title').textContent=LIST.name; aboutBtn(true);
   const sw='<div class="switch" role="tablist" aria-label="'+tr('Choose gig')+'">'+LISTS.map(l=>
     `<button role="tab" class="sw" data-gig="${l.id}" aria-selected="${l.id===LIST.id}"><b>${esc(l.name)}</b><small>${songsN(l.songs.filter(x=>x.set!=='Bonus').length)}</small></button>`).join('')+'</div>';
   const find=`<div class="findrow"><input class="find" id="find" type="search" placeholder="${tr('Find a song or a line of lyrics')}" value="${esc(query)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">`+
@@ -1442,7 +1451,7 @@ function showSong(i){
   const shapeKey=keyName(k.key,shift), soundKey=keyName(k.key,c0+st.t), flats=useFlats(shapeKey);
   const bpm=bpmOf(s), mode=curMode=modeOf(s);
   const vsw=`<div class="vsw" role="group" aria-label="${tr('Show')}"><button data-act="view" data-v="chords" aria-pressed="${mode==='chords'}">${tr('Chords')}</button><button data-act="view" data-v="together" aria-pressed="${mode==='together'}">${tr('Together')}</button><button data-act="view" data-v="lyrics" aria-pressed="${mode==='lyrics'}">${tr('Lyrics')}</button></div>`;
-  $('homeBtn').hidden=false; $('dock').hidden=false;
+  $('homeBtn').hidden=false; $('dock').hidden=false; aboutBtn(false);
   $('title').innerHTML=`<span class="num">${s.no}</span>${esc(s.title)}`;
   let h=`<article class="song">
    <div class="tb">${vsw}${mode==='lyrics'?`
@@ -1723,7 +1732,7 @@ function newGig(){
 }
 function showGigEditor(id){
   const g=gigById(id); if(!g){ location.hash=''; return; }
-  editing=id; cur=-1; stopScroll(); $('homeBtn').hidden=false; $('dock').hidden=true; $('title').textContent=tr('Edit gig');
+  editing=id; cur=-1; stopScroll(); aboutBtn(false); $('homeBtn').hidden=false; $('dock').hidden=true; $('title').textContent=tr('Edit gig');
   const items=flattenGig(g);
   const row=(it,i)=>`<div class="it"><span class="grip" data-grip="${i}" title="${tr('Drag to move')}" aria-label="${tr('Drag to move')}">⠿</span>${it.k==='set'?`<input class="find itset" data-i="${i}" value="${esc(it.name)}" placeholder="${tr('Set name')}" aria-label="${tr('Set name')}">`
     :it.k==='break'?`<input class="find itbrk" data-i="${i}" value="${esc(it.text)}" placeholder="${tr('Break')}" aria-label="${tr('Break text')}">`

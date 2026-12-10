@@ -49,6 +49,11 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;letter-spacing:0;line-heig
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
 .chips span{font:600 14px var(--f-body);color:var(--muted);background:var(--chip);border-radius:999px;padding:4px 12px}
 section{padding:46px 0;border-top:1px solid var(--line)}
+#news ul{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:14px;max-width:760px}
+#news li{display:grid;grid-template-columns:112px 1fr;gap:4px 16px;padding:14px 16px;border-radius:14px;background:var(--panel)}
+#news time{font:700 15px var(--f-chord);color:var(--accent);padding-top:2px}
+#news b{font-weight:700}
+@media (max-width:520px){ #news li{grid-template-columns:1fr} }
 section>h2{font-size:clamp(38px,5.4vw,56px);margin-bottom:8px}
 .lead{color:var(--muted);margin:0 0 26px;max-width:640px}
 /* live demo: tabs and hint beside a phone */
@@ -119,6 +124,11 @@ en:{
     stage:['On stage','Press ▶ at the bottom. It counts you in and follows the song at its tempo, line by line. Swipe left for the next song.'],
     lyrics:['For the singer','Big lyrics with the parts marked. ▶ scrolls the words at the speed shown at the bottom; − and + make it slower or faster.'],
     gig:['The whole gig','Sets, a break and a start time. Every song shows when it starts and how long the gig runs. Tap a song to open it.']},
+  newsH:'What’s new',
+  news:[
+    ['2026-12-10','Together view','chords right over the words, like on chord sites. Big enough for two people reading one tablet; two columns when the tablet lies sideways. Paste a song from Ultimate Guitar, or tap “Merge chords and lyrics” for songs you already have.'],
+    ['2026-12-10','Grips for any chord','tap a chord to see how to hold it — also Am7b5, G#dim7 or Gm/D — and flip through other grips with ‹ ›. Your pick is remembered.'],
+    ['2026-12-09','A cleaner look','new fonts that read well from a music stand, and a new icon.']],
   featH:'What it does',
   feats:[
     ['Your songs in, fast',[['From a PDF','pick a songbook or a setlist and it finds the titles, chords and lyrics.'],['From a chords site','copy a whole song from Ultimate Guitar or any site and paste it.'],['By hand','type the chords and the words; it lines them up.'],['From a bandmate','they send the gig as a file, you open it.']],'chords'],
@@ -153,6 +163,11 @@ bg:{
     stage:['На сцената','Натисни ▶ долу. Отброява ти и следва песента в нейното темпо, ред по ред. Плъзни наляво за следващата песен.'],
     lyrics:['За певеца','Голям текст с отбелязани части. ▶ скролва думите със скоростта, показана долу; с − и + е по-бавно или по-бързо.'],
     gig:['Цялото участие','Сетове, почивка и начален час. До всяка песен пише кога започва и колко трае цялото участие. Натисни песен, за да я отвориш.']},
+  newsH:'Какво ново',
+  news:[
+    ['2026-12-10','Изглед „Заедно“','акордите точно над думите, както в сайтовете с акорди. Достатъчно едро за двама на един таблет; две колони, когато таблетът е легнал. Постави песен от Ultimate Guitar или натисни „Слей акорди и текст“ за песните, които вече имаш.'],
+    ['2026-12-10','Хватки за всеки акорд','натисни акорд и виж как се хваща — и Am7b5, G#dim7 или Gm/D — и разгледай други хватки с ‹ ›. Изборът ти се помни.'],
+    ['2026-12-09','По-изчистен вид','нови шрифтове, които се четат добре от стойката, и нова иконка.']],
   featH:'Какво може',
   feats:[
     ['Песните ти — бързо вътре',[['От PDF','избери песнарка или сетлист и то намира заглавията, акордите и текстовете.'],['От сайт с акорди','копирай цяла песен от Ultimate Guitar или друг сайт и я постави.'],['На ръка','напиши акордите и думите; подрежда ги само.'],['От колега','праща ти участието като файл и ти го отваряш.']],'chords'],
@@ -187,6 +202,7 @@ function render(){
   <div class="hero"><h1>${t.h1}</h1><p>${esc(t.sub)}</p>
     <div class="btns"><a class="btn open" href="./">${esc(t.open)}</a><a class="btn" href="#try">${esc(t.tryIt)}</a></div>
     <div class="chips">${t.chips.map(c=>`<span>${esc(c)}</span>`).join('')}</div></div>
+  <section id="news"><h2>${esc(t.newsH)}</h2><ul>${t.news.map(([d,h,x])=>`<li><time datetime="${d}">${fmtDate(d)}</time><div><b>${esc(h)}</b> — ${esc(x)}</div></li>`).join('')}</ul></section>
   <section id="try"><h2>${esc(t.demoH)}</h2><p class="lead">${esc(t.demoLead)}</p>
     <div class="demo"><div><div class="tabs" role="tablist">${Object.keys(TABS).map(k=>`<button class="dtab" role="tab" data-tab="${k}" aria-selected="${k===tab}"><span aria-hidden="true">${t.tabs[k][0]}</span>${esc(t.tabs[k][1])}</button>`).join('')}</div>
       <div class="hint" id="dhint" aria-live="polite"></div><p class="safe">${esc(t.safe)}</p></div>
@@ -198,6 +214,7 @@ function render(){
   document.querySelectorAll('.dtab').forEach(b=>b.onclick=()=>go(b.dataset.tab,false));
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go,true));
 }
+function fmtDate(d){ const [y,m,day]=d.split('-').map(Number); return new Date(y,m-1,day).toLocaleDateString(L==='bg'?'bg-BG':'en-GB',{day:'numeric',month:'long'}); }
 function showHint(){ const [h,x]=T[L].hints[tab]; document.getElementById('dhint').innerHTML=`<b>${esc(h)}</b>${esc(x)}`; }
 function go(k,scroll){
   tab=k; document.querySelectorAll('.dtab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===k)));
@@ -206,6 +223,8 @@ function go(k,scroll){
 }
 document.querySelectorAll('#langSw button').forEach(b=>b.onclick=()=>{ if(b.dataset.l===L) return; L=b.dataset.l; try{ localStorage.setItem('gb-welcome-lang',L); }catch(e){} render(); });
 render();
+// the app's ⓘ shows a dot until this number has been seen; bump it with every new item in news
+const NEWS_V=1; try{ localStorage.setItem('gb-about-seen',String(NEWS_V)); }catch(e){}
 </script>
 </body>
 </html>
