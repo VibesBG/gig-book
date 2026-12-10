@@ -834,8 +834,13 @@ function showSong(i){
   if(metro.on&&metro.song!==s) metroStop();
   syncScrollUI(); if(scrolling) markLine(playLine,false);
   if(live.lead===LIST.id) liveSend(LIST.id,i);
-  liveBar();
+  liveBar(); fitVsw();
 }
+// The view names must never be cut off: phones with bigger system text or narrow screens get a smaller size, just enough to fit
+function fitVsw(){ const bs=[...view.querySelectorAll('.vsw button')]; if(!bs.length) return;
+  bs.forEach(b=>b.style.fontSize=''); let f=parseFloat(getComputedStyle(bs[0]).fontSize), n=0;
+  while(bs.some(b=>b.scrollWidth>b.clientWidth+1)&&f>9&&n++<30){ f-=.5; bs.forEach(b=>b.style.fontSize=f+'px'); } }
+{ let t; addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(fitVsw,60); }); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitVsw); }
 // "≈ 24 min left in this set" (this song included)
 function setLeft(s){
   const tl=gigTimeline(LIST); let out='';

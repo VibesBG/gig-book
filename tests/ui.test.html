@@ -512,6 +512,19 @@ run([
      ok(lang+' '+v+': open', d.querySelector('.vsw [aria-pressed="true"]').dataset.v===v);
      ok(lang+' '+v+': no name cut off', bs.every(b=>b.scrollWidth<=b.clientWidth+1), bs.map(b=>b.textContent+' '+b.scrollWidth+'/'+b.clientWidth).join(', ')); } }
    finally{ frame.style.width='500px'; } }],
+ ['S5 the view names fit at every phone width, also with the phone\'s bigger text', async()=>{
+   const g=[{id:'vw',name:'V',sets:[{name:'',songs:[{title:'Song',key:'C',lyrics:'La la la',sheet:'[C]la',sections:[{l:'Verse',c:['│ C │ G │']}]}]}]}];
+   try{ for(const big of [false,true]) for(const lang of ['en','bg']) for(const v of ['chords','lyrics']){
+     frame.style.width='412px';
+     const d=await open('#vw-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{lang,view:v}});
+     if(big){ const st=d.createElement('style'); st.textContent='.vsw button,.tb .tbtn,.step{font-size:20px}'; d.head.appendChild(st); frame.contentWindow.dispatchEvent(new Event('resize')); await sleep(120); }
+     for(const w of [320,340,360,375,393,412,430,480,520,560,640,760]){
+       frame.style.width=w+'px'; await sleep(140);
+       const bs=[...d.querySelectorAll('.vsw button')], box=d.querySelector('.vsw').getBoundingClientRect();
+       ok(`${big?'big ':''}${lang} ${v} ${w}px: names fit`, bs.every(b=>b.scrollWidth<=b.clientWidth+1), bs.map(b=>b.textContent+' '+b.scrollWidth+'/'+b.clientWidth+' '+getComputedStyle(b).fontSize).join(', '));
+       ok(`${big?'big ':''}${lang} ${v} ${w}px: switch on screen`, box.right<=d.documentElement.clientWidth+1, [box.right,d.documentElement.clientWidth]);
+     } } }
+   finally{ frame.style.width='500px'; } }],
  ['S3 Chords / Lyrics switch: two equal halves that fill it, in both views', async()=>{
    const g=[{id:'vs',name:'V',sets:[{name:'',songs:[{title:'Song',key:'C',lyrics:'La la la',sections:[{l:'Verse',c:['│ C │ G │']}]}]}]}];
    const d=await open('#vs-1',{'ag-gigs':g,'ag-seenWelcome':true}); const widths=[];
