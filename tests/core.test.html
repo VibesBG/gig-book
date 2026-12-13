@@ -83,6 +83,7 @@ eq('V2 changing the length of a written beat', ()=>run(NEW(),dg('3'),'next',dg('
 eq('V2 moving onto a beat shows its length', ()=>{ const st=run(NEW(),{k:'len',v:'2'},dg('3'),'next',{k:'len',v:'8'},dg('5',5000),{k:'tap',c:0,r:0}); return [st.len,st.dot]; }, ['2',false]);
 eq('V2 next at the end makes a rest', ()=>{ const st=run(NEW(),dg('3'),'next','next',dg('5',5000)); return [st.cols.map(c=>c[0]),st.d]; }, [['3','','5'],['8','8','8']]);
 eq('V2 eight eighths: a bar line by itself', ()=>{ let st=NEW(); for(let i=0;i<8;i++) st=run(st,dg(String(i),i*5000),'next'); return [bars(st),st.c,st.cols.length]; }, [[8],9,9]);
+eq('V2 a beat that overfills the bar still gets a bar line after it', ()=>{ const st=run(NEW(),{k:'len',v:'2'},dg('1'),'next',{k:'len',v:'2'},{k:'dot'},dg('2',5000),'next',dg('3',10000)); return st.cols.map(c=>c==='|'?'|':c[0]); }, ['1','2','|','3']);
 eq('V2 the bar line also comes in 3/4', ()=>{ let st=run(NEW(),{k:'ts',v:'3/4'},{k:'len',v:'4'}); for(let i=0;i<3;i++) st=run(st,dg('1',i*5000),'next'); return bars(st); }, [3]);
 eq('V2 insert an empty beat before the cursor', ()=>{ const st=run(NEW(),dg('1'),'next',dg('2',5000),{k:'tap',c:1,r:0},'insert'); return [st.cols.map(c=>c[0]),st.c]; }, [['1','','2'],1]);
 eq('V2 delete the cursor beat', ()=>run(NEW(),dg('1'),'next',dg('2',5000),{k:'tap',c:0,r:0},'delbeat').cols.map(c=>c[0]), ['2']);

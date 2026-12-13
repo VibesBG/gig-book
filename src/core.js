@@ -133,7 +133,7 @@ function tabEdit(st,a){
     return {start,end}; };
   // a beat just written at the very end: close the bar when it is full
   const autoBar=()=>{ if(!d||cols[cols.length-1]==='|') return; const f=tabFill(cols,d,ts), last=f[f.length-1];
-    if(last&&last.end===cols.length&&last.state==='ok') put(cols.length,'|'); };
+    if(last&&last.end===cols.length&&last.state!=='short') put(cols.length,'|'); };   // full, or over (the bar shows red)
   // a place to write: a new beat at the end, or after a bar line the cursor is on
   const slot=()=>{ let fresh=false; if(c>=cols.length){ put(cols.length,empty()); c=cols.length-1; fresh=true; } else if(cols[c]==='|'){ put(c+1,empty()); c++; } return fresh; };
   const paste=(i,bar)=>{ // put a copied bar in after the bar that ends at i

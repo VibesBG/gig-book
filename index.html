@@ -395,23 +395,27 @@ body{font-size:16px;letter-spacing:.005em}
 /* tab editor */
 .tw{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .form select{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font:inherit;font-size:16px;color:var(--fg)}
-.tgrid{display:flex;align-items:flex-start;overflow-x:auto;border-radius:12px;background:var(--bg);padding:8px 0;font-family:'IBM Plex Mono',ui-monospace,monospace;font-weight:600;font-size:18px;scrollbar-width:thin}
-.tgrid[hidden],.tpad[hidden]{display:none}
-.tcol{display:flex;flex-direction:column;flex:none;border-radius:8px}
-.tcol.curcol{background:var(--accent-soft)}
-.tnames{position:sticky;left:0;z-index:1;background:var(--bg);padding:0 4px 0 8px;color:var(--muted)}
-.tcell{box-sizing:border-box;height:38px;min-height:0;margin:0;line-height:1;min-width:34px;padding:0 3px;display:flex;align-items:center;justify-content:center;border:0;color:var(--fg);font:inherit;cursor:pointer;
-  background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}
-.tnames .tcell{background:none;min-width:18px;cursor:default}
-.tcell span:not(:empty){background:var(--bg);padding:0 3px;border-radius:4px}
-.tcol.curcol .tcell span:not(:empty){background:var(--chip)}
-.tcell.cur{outline:2px solid var(--accent);outline-offset:-3px;border-radius:9px}
-.tcol.tbar .tcell{min-width:14px;background:linear-gradient(var(--muted),var(--muted)) center/2px 100% no-repeat}
-.tpad{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
-.tpad button{height:46px;min-width:0;border-radius:10px;border:0;background:var(--chip);color:var(--fg);font:700 17px var(--f-cond);cursor:pointer;padding:0}
-.tpad .fr{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:18px}
-.tpad .tech{color:var(--accent);font-family:'IBM Plex Mono',ui-monospace,monospace}
-.tpad button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.sheet:has(.tabed2){height:94vh;max-height:94vh;display:flex;flex-direction:column;overflow:hidden}
+.tabed2{flex:1;min-height:0;display:flex;flex-direction:column}
+.tabed2 .tabtext{flex:1;min-height:140px}
+.tstaff{--tabbg:var(--bg);flex:1;min-height:110px;border-radius:12px;background:var(--bg);padding:8px 6px 2px;margin-top:8px;overflow:auto}
+.tstaff[hidden],.tpanel[hidden],.tprow[hidden],.tts[hidden],#tRhythm[hidden]{display:none}
+.tstaff .cur{scroll-margin:40px}
+.ttools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+.ttools .tts{display:flex;align-items:center;gap:6px;color:var(--muted);font-weight:600}
+.ttools .tts[hidden]{display:none}
+.tpanel{flex:none;background:var(--panel);padding:8px 0 2px;margin-top:4px;display:flex;flex-direction:column;gap:5px}
+.tabed2 .acts{flex:none;margin-top:6px}
+.tprow{display:flex;gap:4px}
+.tprow .wide{flex:2.2 1 0;font-size:15px}
+.tprow button{flex:1 1 0;min-width:0;height:42px;padding:0;border-radius:10px;border:0;background:var(--chip);color:var(--fg);font:700 17px var(--f-cond);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.tprow button[hidden]{display:none}
+.tdig button{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:19px}
+.tprow .tech{color:var(--accent);font-family:'IBM Plex Mono',ui-monospace,monospace}
+.tprow button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.tprow button:disabled{opacity:.35;cursor:default}
+.tbarm{flex-wrap:wrap}
+.tbarm button{flex:1 1 30%;font-size:14px;height:38px}
 .tabtext{min-height:180px;font-family:'IBM Plex Mono',ui-monospace,monospace;white-space:pre;overflow-x:auto}
 
 /* dock */
@@ -597,7 +601,7 @@ function tabEdit(st,a){
     return {start,end}; };
   // a beat just written at the very end: close the bar when it is full
   const autoBar=()=>{ if(!d||cols[cols.length-1]==='|') return; const f=tabFill(cols,d,ts), last=f[f.length-1];
-    if(last&&last.end===cols.length&&last.state==='ok') put(cols.length,'|'); };
+    if(last&&last.end===cols.length&&last.state!=='short') put(cols.length,'|'); };   // full, or over (the bar shows red)
   // a place to write: a new beat at the end, or after a bar line the cursor is on
   const slot=()=>{ let fresh=false; if(c>=cols.length){ put(cols.length,empty()); c=cols.length-1; fresh=true; } else if(cols[c]==='|'){ put(c+1,empty()); c++; } return fresh; };
   const paste=(i,bar)=>{ // put a copied bar in after the bar that ends at i
@@ -1437,7 +1441,7 @@ const BG={
  'Update your browser to open this link, or ask for the file.':'Обнови браузъра си, за да отвориш този линк, или поискай файла.',
  'Lyrics':'Текст','The gig just changed on another device. Here it is now — do that again.':'Участието току-що се промени на друго устройство. Ето го сега — направи го пак.','Throw away the changes to this tab?':'Да откажа ли промените в табулатурата?','Replace the tabs in this song with the ones you pasted?':'Да заменя ли табулатурите в песента с поставените?','Cues, who starts, lyrics you forget…':'Кой започва, сигнали, думи, които забравяш…','Singers: Lyrics · two on one tablet: Together':'Певци: Текст · двама на един таблет: Заедно','Delete':'Изтрий','Back':'Назад','＋ Add a tab':'＋ Табулатура','Tab':'Табулатура','Edit the tab':'Редактирай табулатурата','New tab':'Нова табулатура','Solo':'Соло','Where':'Къде',
  'Top of the song':'В началото на песента','End of the song':'В края на песента','As text':'Като текст','As a grid':'Като решетка','Chord':'Акорд','Bar line':'Такт','Insert a space':'Вмъкни място',
- 'Muted note':'Заглушена нота','Next':'Напред','Play a note first':'Първо изсвири нота','Can’t read this tab':'Не мога да прочета тази табулатура','Add some notes first':'Първо добави ноти',
+ 'Muted note':'Заглушена нота','Time':'Размер','Add rhythm':'Добави ритъм','As a staff':'Като табулатура','Whole note':'Цяла нота','Half note':'Половинка','Quarter note':'Четвъртинка','Eighth note':'Осминка','Sixteenth note':'Шестнадесетина','Dotted':'С точка','String up':'Струна нагоре','String down':'Струна надолу','Next beat':'Следващ удар','Insert a beat':'Вмъкни удар','Delete the beat':'Изтрий удара','Bar…':'Такт…','Bar':'Такт','Undo':'Отмени','Redo':'Върни','Copy bar':'Копирай такта','Paste after':'Постави след','Duplicate':'Дублирай','Clear':'Изчисти','Delete bar':'Изтрий такта','Re-bar from here':'Подреди тактовете оттук','Copy a bar first':'Първо копирай такт','Re-bar the whole tab for {0}?':'Да подредя ли тактовете за {0}?','The number of notes changed, so the rhythm will be dropped. Go on?':'Броят на нотите се промени, затова ритъмът ще се изгуби. Продължавам ли?','Next':'Напред','Play a note first':'Първо изсвири нота','Can’t read this tab':'Не мога да прочета тази табулатура','Add some notes first':'Първо добави ноти',
  'Delete this tab?':'Да изтрия ли табулатурата?','Tab deleted':'Табулатурата е изтрита','Tabs keep their frets: Key and Capo don’t change them.':'Табулатурата пази ладовете си: Тон и Капо не я променят.',
  'Tap a string, then the fret. The cursor moves on by itself; Chord keeps it in place for notes played together.':'Натисни струна, после лада. Курсорът сам минава напред; „Акорд“ го държи на място за ноти, свирени заедно.',
  'Tabs in this song: {0}. Edit them in the song with ✎ on each tab.':'Табулатури в песента: {0}. Редактират се в самата песен с ✎ на всяка.',
@@ -1866,7 +1870,13 @@ function putSong(song,data){
   if(!found||!saveGigs(gigs)){ toast(tr(SAVE_FAIL)); return false; }
   rebuild(); return true;
 }
-// The tab editor: tap a string, tap frets; the cursor moves on by itself
+// The tab editor: a real staff you tap on, frets from a slim strip, a length for every beat, bars that fill by themselves.
+// All the editing is tabEdit() in core.js; this only turns taps and keys into its actions, keeps undo, and saves.
+const LEN_ICON=v=>{ const head=v==='1'||v==='2'?'<ellipse cx="7" cy="17" rx="4.2" ry="3" fill="none" stroke="currentColor" stroke-width="1.6"/>':'<ellipse cx="7" cy="17" rx="4.2" ry="3" fill="currentColor"/>';
+  const stem=v==='1'?'':'<line x1="11" y1="17" x2="11" y2="3" stroke="currentColor" stroke-width="1.6"/>';
+  const flags=v==='8'?'<path d="M11 3 q6 4 4 10" fill="none" stroke="currentColor" stroke-width="1.6"/>':v==='16'?'<path d="M11 3 q6 4 4 9 M11 8 q6 4 4 9" fill="none" stroke="currentColor" stroke-width="1.6"/>':'';
+  return `<svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true">${head}${stem}${flags}</svg>`; };
+const LEN_NAME={'1':'Whole note','2':'Half note','4':'Quarter note','8':'Eighth note','16':'Sixteenth note'};
 function openTabEditor(song,idx){
   const k=C(song), all=[], cnt={};
   const addPart=l=>{ if(!l) return; const key=l.trim().toLowerCase(); cnt[key]=(cnt[key]||0)+1; all.push({l,n:cnt[key]}); };
@@ -1874,72 +1884,99 @@ function openTabEditor(song,idx){
   if(song.sheet){ const seen={}; sheetLines(song.sheet).filter(L=>L.k==='label').forEach(L=>{ const key=L.l.trim().toLowerCase(); seen[key]=(seen[key]||0)+1; if(seen[key]>(cnt[key]||0)) addPart(L.l); }); }
   const old=idx>=0?song.tabs[idx]:null;
   const solo=all.find(p=>/^(solo|соло|riff|риф)/i.test(p.l));
-  const t={l:old?old.l:(solo?solo.l:tr('Solo')),at:old?old.at:(solo?solo.l:''),n:old?old.n:(solo?solo.n:1),s:(old?old.s:TAB_STD).slice()};
+  const t={l:old?old.l:(solo?solo.l:tr('Solo')),at:old?old.at:(solo?solo.l:''),n:old?old.n:(solo?solo.n:1)};
   if(old&&old.after){ t.after=old.after; t.an=old.an; }
-  const N=t.s.length, E=()=>Array(N).fill('');
-  let cols=old?old.cols.map(c=>c==='|'?'|':c.slice()):[], c=0, r=0, high=false, stack=false, text=false;
-  const hasNote=x=>Array.isArray(x)&&x.some(Boolean);
-  const tail=()=>{ const l=cols[cols.length-1]; if(!cols.length||l==='|'||hasNote(l)) cols.push(E()); c=Math.max(0,Math.min(c,cols.length-1)); };
-  tail(); if(old) c=cols.length-1;
+  let st=tabEditNew(old), hist=[], fut=[], text=false, menu=false, textStart='';
   const opts=[...all.map(p=>({v:p.l+'\u0001'+p.n,t:p.l+(cnt[p.l.trim().toLowerCase()]>1?' ('+p.n+')':'')})),{v:'^\u00011',t:tr('Top of the song')},{v:'\u00011',t:tr('End of the song')}];
   const cur=t.at==='^'?'^\u00011':t.at+'\u0001'+t.n, has=opts.some(o=>o.v===cur);
   if(!has&&t.at) opts.unshift({v:cur,t:t.at+(t.n>1?' ('+t.n+')':'')});
-  openSheet(old?tr('Edit the tab'):tr('New tab'),`<div class="form tabed">
+  const B=(k,label,v,extra='')=>`<button data-k="${k}"${v!==undefined?` data-v="${esc(v)}"`:''} ${extra}>${label}</button>`;
+  openSheet(tr('Tab'),`<div class="form tabed2">
     <div class="tw"><label>${tr('Title')}<input id="tName" value="${esc(t.l)}" maxlength="40" autocomplete="off"></label>
       <label>${tr('Where')}<select id="tWhere">${opts.map(o=>`<option value="${esc(o.v)}"${o.v===cur?' selected':''}>${esc(o.t)}</option>`).join('')}</select></label></div>
-    <p class="hint">${tr('Tap a string, then the fret. The cursor moves on by itself; Chord keeps it in place for notes played together.')}</p>
-    <div class="tgrid" id="tGrid"></div>
+    <div class="ttools"><label class="tts">${tr('Time')} <select id="tTs">${TAB_TS.map(x=>`<option>${x}</option>`).join('')}</select></label>
+      <button class="tbtn" id="tRhythm">${tr('Add rhythm')}</button><button class="linkbtn" id="tMode">${tr('As text')}</button></div>
+    <div class="tstaff" id="tStaff" data-c="0" data-r="0"></div>
     <textarea id="tText" class="chart tabtext" hidden autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
-    <div class="tpad" id="tPad"></div>
-    <div class="acts"><button class="tbtn primary" id="tSave">${tr('Save')}</button><button class="tbtn" id="tCancel">${tr('Cancel')}</button>${old?`<button class="tbtn" id="tDelete">${tr('Delete')}</button>`:''}<button class="linkbtn" id="tMode">${tr('As text')}</button></div></div>`,()=>{
+    <div class="tpanel" id="tPanel">
+      <div class="tprow tdig">${[0,1,2,3,4,5,6,7,8,9].map(n=>B('digit',n,String(n))).join('')}</div>
+      <div class="tprow">${B('x','x',undefined,`aria-label="${tr('Muted note')}"`)}${['h','p','/','\\','b','~'].map(x=>B('tech',esc(x),x,'class="tech"')).join('')}${B('back','⌫',undefined,`aria-label="${tr('Delete')}"`)}</div>
+      <div class="tprow tlen" id="tLens">${['1','2','4','8','16'].map(v=>B('len',LEN_ICON(v),v,`aria-label="${tr(LEN_NAME[v])}"`)).join('')}${B('dot','•',undefined,`aria-label="${tr('Dotted')}"`)}
+        ${B('insert','⇤',undefined,`aria-label="${tr('Insert a beat')}"`)}${B('delbeat','✕',undefined,`aria-label="${tr('Delete the beat')}"`)}${B('bar','|',undefined,`aria-label="${tr('Bar line')}"`)}</div>
+      <div class="tprow tnav">${B('move','◀',undefined,`data-dc="-1" aria-label="${tr('Back')}"`)}${B('move','▲',undefined,`data-dr="-1" aria-label="${tr('String up')}"`)}${B('move','▼',undefined,`data-dr="1" aria-label="${tr('String down')}"`)}${B('next','▶',undefined,`aria-label="${tr('Next beat')}"`)}
+        ${B('barmenu','▤ '+tr('Bar'),undefined,`aria-label="${tr('Bar…')}" aria-expanded="false" class="wide"`)}${B('undo','↶',undefined,`aria-label="${tr('Undo')}"`)}${B('redo','↷',undefined,`aria-label="${tr('Redo')}"`)}</div>
+      <div class="tprow tbarm" id="tBarMenu" hidden>${B('barCopy',tr('Copy bar'))}${B('barPaste',tr('Paste after'))}${B('barDup',tr('Duplicate'))}${B('barClear',tr('Clear'))}${B('barDel',tr('Delete bar'))}${B('rebar',tr('Re-bar from here'))}</div>
+    </div>
+    <div class="acts"><button class="tbtn primary" id="tSave">${tr('Save')}</button><button class="tbtn" id="tCancel">${tr('Cancel')}</button>${old?`<button class="tbtn" id="tDelete">${tr('Delete')}</button>`:''}</div></div>`,()=>{
     const draw=()=>{
-      $('tGrid').innerHTML=`<div class="tcol tnames">${t.s.map(x=>`<span class="tcell">${esc(x)}</span>`).join('')}</div>`+cols.map((x,ci)=>x==='|'
-        ?`<div class="tcol tbar${ci===c?' curcol':''}">${t.s.map((_,ri)=>`<button class="tcell${ci===c&&ri===r?' cur':''}" data-c="${ci}" data-r="${ri}" aria-label="${tr('Bar line')}"></button>`).join('')}</div>`
-        :`<div class="tcol${ci===c?' curcol':''}">${x.map((v,ri)=>`<button class="tcell${ci===c&&ri===r?' cur':''}" data-c="${ci}" data-r="${ri}"><span>${esc(v)}</span></button>`).join('')}</div>`).join('');
-      const frets=high?[13,14,15,16,17,18,19,20,21,22,23,24]:[0,1,2,3,4,5,6,7,8,9,10,11,12];
-      $('tPad').innerHTML=frets.map(f=>`<button class="fr" data-f="${f}">${f}</button>`).join('')+
-        `<button data-a="high" aria-pressed="${high}">${high?'0–12':'13–24'}</button>`+(high?'<button class="fr" data-f="12">12</button>':'')+
-        ['h','p','b','r','/','\\','~'].map(x=>`<button class="tech" data-t="${esc(x)}">${esc(x)}</button>`).join('')+
-        `<button class="fr" data-f="x" aria-label="${tr('Muted note')}">x</button><button data-a="bar" aria-label="${tr('Bar line')}">|</button><button data-a="left" aria-label="${tr('Back')}">←</button><button data-a="right" aria-label="${tr('Next')}">→</button>`+
-        `<button data-a="space" aria-label="${tr('Insert a space')}">⎵</button><button data-a="back" aria-label="${tr('Delete')}">⌫</button><button data-a="stack" aria-pressed="${stack}">${tr('Chord')}</button>`;
-      const el=$('tGrid').querySelector('.tcell.cur'); if(el) el.scrollIntoView({block:'nearest',inline:'nearest'});
+      const host=$('tStaff'), w=host.clientWidth||($('sheetHost').clientWidth-40)||320;
+      host.innerHTML=tabStaffSVG({s:st.s,cols:st.cols,d:st.d,ts:st.ts},w,{fs:17,cur:{c:st.c,r:st.r},tap:true,marks:true});
+      host.dataset.c=st.c; host.dataset.r=st.r;
+      $('tLens').querySelectorAll('[data-k="len"],[data-k="dot"]').forEach(b=>{ b.hidden=!st.d; b.setAttribute('aria-pressed',b.dataset.k==='dot'?st.dot:b.dataset.v===st.len); });
+      $('tTs').parentNode.hidden=!st.d; $('tTs').value=st.ts; $('tRhythm').hidden=!!st.d;
+      $('tBarMenu').hidden=!menu; $('tPanel').querySelector('[data-k="barmenu"]').setAttribute('aria-expanded',menu);
+      $('tBarMenu').querySelector('[data-k="rebar"]').hidden=!st.d;
+      $('tPanel').querySelector('[data-k="undo"]').disabled=!hist.length; $('tPanel').querySelector('[data-k="redo"]').disabled=!fut.length;
+      const el=host.querySelector('.cur'); if(el&&el.scrollIntoView) el.scrollIntoView({block:'nearest',inline:'nearest'});
     };
-    const fret=v=>{ if(cols[c]==='|'){ cols.splice(c+1,0,E()); c++; } cols[c][r]=String(v); if(!stack) c++; tail(); draw(); };
-    const tech=x=>{ const put=col=>{ cols[col][r]=(cols[col][r]+x).slice(0,8); };
-      if(Array.isArray(cols[c])&&cols[c][r]) put(c); else if(c>0&&Array.isArray(cols[c-1])&&cols[c-1][r]) put(c-1); else { toast(tr('Play a note first')); return; } draw(); };
-    const act=a=>{
-      if(a==='high') high=!high;
-      else if(a==='stack'){ stack=!stack; if(!stack&&hasNote(cols[c])){ c++; tail(); } }
-      else if(a==='bar'){ cols.splice(c,0,'|'); c++; tail(); }
-      else if(a==='left') c=Math.max(0,c-1);
-      else if(a==='right'){ c=Math.min(cols.length-1,c+1); }
-      else if(a==='space'){ cols.splice(c,0,E()); }
-      else if(a==='back'){
-        if(cols[c]==='|'){ cols.splice(c,1); }
-        else if(cols[c][r]) cols[c][r]='';
-        else if(!hasNote(cols[c])&&c<cols.length-1) cols.splice(c,1);
-        else if(c>0){ c--; if(cols[c]==='|') cols.splice(c,1); else cols[c][r]=''; }
-        tail(); }
-      draw(); };
-    const fromText=()=>{ const v=$('tText').value; if(!v.trim()){ cols=[]; tail(); return true; }
-      const p=tabParse(v.split('\n')); if(!p){ toast(tr('Can’t read this tab')); return false; }
-      t.s=p.s; cols=p.cols; c=cols.length; tail(); return true; };
-    const clean=()=>{ const out=cols.slice(); while(out.length&&(out[out.length-1]==='|'||!hasNote(out[out.length-1]))) out.pop(); while(out.length&&out[0]==='|') out.shift(); return out; };
-    $('tGrid').onclick=e=>{ const b=e.target.closest('.tcell[data-c]'); if(!b) return; c=+b.dataset.c; if(cols[c]!=='|') r=+b.dataset.r; draw(); };
-    $('tPad').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.f!==undefined) fret(b.dataset.f); else if(b.dataset.t) tech(b.dataset.t); else if(b.dataset.a) act(b.dataset.a); };
+    const run=a=>{ const nx=tabEdit(st,a);
+      if(nx.err){ toast(nx.err==='note'?tr('Play a note first'):tr('Copy a bar first')); return; }
+      if(a.k!=='tap'&&a.k!=='move'){ hist.push(st); if(hist.length>100) hist.shift(); fut=[]; }
+      st=nx; draw(); };
+    const undo=()=>{ if(!hist.length) return; fut.push(st); st=Object.assign({},hist.pop(),{pend:null}); draw(); };
+    const redo=()=>{ if(!fut.length) return; hist.push(st); st=fut.pop(); draw(); };
+    $('tStaff').onclick=e=>{ const h=e.target.closest('.hit'); if(h) run({k:'tap',c:+h.dataset.c,r:+h.dataset.r}); };
+    $('tPanel').onclick=e=>{ const b=e.target.closest('button[data-k]'); if(!b||b.disabled) return; const k=b.dataset.k;
+      if(k==='undo') undo(); else if(k==='redo') redo();
+      else if(k==='barmenu'){ menu=!menu; draw(); }
+      else if(k==='digit') run({k,v:b.dataset.v,t:performance.now()});
+      else if(k==='len'||k==='tech') run({k,v:b.dataset.v});
+      else if(k==='move') run({k,dc:+(b.dataset.dc||0),dr:+(b.dataset.dr||0)});
+      else { run({k}); if(k.startsWith('bar')&&k!=='bar'){ menu=false; draw(); } } };
+    $('tTs').onchange=()=>{ const v=$('tTs').value; if(v===st.ts) return;
+      if(st.cols.length&&!confirm(tr('Re-bar the whole tab for {0}?',v))){ $('tTs').value=st.ts; return; } run({k:'ts',v}); };
+    $('tRhythm').onclick=()=>run({k:'rhythm'});
+    // a keyboard works too: digits, arrows, ⌫, |, h p b / \ ~, x, space = next beat, Ctrl+Z / Ctrl+Y
+    const host=$('tStaff'); if(window.tabKeyOff) window.tabKeyOff();   // only the editor that is open listens
+    const onKey=e=>{ if(!host.isConnected){ removeEventListener('keydown',onKey,true); return; }
+      if(text||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'')) return;
+      const k=e.key, mod=e.ctrlKey||e.metaKey; let a=null;
+      if(mod&&/^z$/i.test(k)){ e.preventDefault(); e.stopImmediatePropagation(); (e.shiftKey?redo:undo)(); return; }
+      if(mod&&/^y$/i.test(k)){ e.preventDefault(); e.stopImmediatePropagation(); redo(); return; }
+      if(mod) return;
+      if(/^\d$/.test(k)) a={k:'digit',v:k,t:performance.now()};
+      else if(k==='x'||k==='X') a={k:'x'};
+      else if(/^[hpb~\/\\]$/.test(k)) a={k:'tech',v:k};
+      else if(k==='ArrowLeft') a={k:'move',dc:-1}; else if(k==='ArrowRight') a={k:'move',dc:1};
+      else if(k==='ArrowUp') a={k:'move',dr:-1}; else if(k==='ArrowDown') a={k:'move',dr:1};
+      else if(k==='Backspace') a={k:'back'}; else if(k==='Delete') a={k:'delbeat'}; else if(k==='|') a={k:'bar'};
+      else if(k===' '||k==='Enter') a={k:'next'}; else if(k==='Insert') a={k:'insert'};
+      if(a){ e.preventDefault(); e.stopImmediatePropagation(); run(a); } };
+    addEventListener('keydown',onKey,true); window.tabKeyOff=()=>removeEventListener('keydown',onKey,true);
     $('tMode').onclick=()=>{
-      if(!text){ $('tText').value=tabRender(t,clean()).join('\n'); text=true; }
-      else { if(!fromText()) return; text=false; draw(); }
-      $('tText').hidden=!text; $('tGrid').hidden=$('tPad').hidden=text; $('tMode').textContent=text?tr('As a grid'):tr('As text'); };
-    const start=JSON.stringify([t.l,cols]);
-    const leave=()=>{ const now=JSON.stringify([$('tName').value.trim()||t.l,text?$('tText').value:cols]);
-      if(now!==start&&clean().some(hasNote)&&!confirm(tr('Throw away the changes to this tab?'))) return; closeSheetQuiet(); };
+      if(!text){ textStart=tabRender({s:st.s},tabEditOut(st).cols).join('\n'); $('tText').value=textStart; text=true; }
+      else { const v=$('tText').value;
+        if(v!==textStart){
+          if(!v.trim()){ hist.push(st); st=Object.assign(tabEditNew(null,st.s),st.d?{}:{d:null}); }
+          else { const p=tabParse(v.split('\n')); if(!p){ toast(tr('Can’t read this tab')); return; }
+            const o=tabEditOut(st), nd=st.d?tabKeepD(o.cols,o.d,p.cols):null;
+            if(st.d&&!nd&&!confirm(tr('The number of notes changed, so the rhythm will be dropped. Go on?'))) return;
+            hist.push(st); st=tabEditNew({s:p.s,cols:p.cols,d:nd,ts:st.ts}); } fut=[]; }
+        text=false; draw(); }
+      $('tText').hidden=!text; $('tStaff').hidden=$('tPanel').hidden=text; $('tMode').textContent=text?tr('As a staff'):tr('As text'); };
+    const notes=()=>st.cols.some(c=>Array.isArray(c)&&c.some(Boolean));
+    const startSig=JSON.stringify([t.l,tabEditOut(st)]);
+    const leave=()=>{ const now=JSON.stringify([$('tName').value.trim()||t.l,text?$('tText').value:tabEditOut(st)]);
+      if((now!==startSig||text&&$('tText').value!==textStart)&&notes()&&!confirm(tr('Throw away the changes to this tab?'))) return; closeSheetQuiet(); };
     $('tCancel').onclick=leave; $('sheetClose').onclick=leave;
     $('tSave').onclick=()=>{
-      if(text&&!fromText()) return;
-      const out=clean(); if(!out.some(hasNote)){ toast(tr('Add some notes first')); return; }
-      const [at,n]=$('tWhere').value.split('\u0001');
-      const tab={l:$('tName').value.trim()||tr('Tab'),at,n:+n||1,s:t.s,cols:out}; if(t.after&&at===t.at){ tab.after=t.after; tab.an=t.an; }
+      if(text){ $('tMode').click(); if(text) return; }
+      const out=tabEditOut(st); if(!out.cols.some(c=>Array.isArray(c)&&c.some(Boolean))){ toast(tr('Add some notes first')); return; }
+      const [at,n]=$('tWhere').value.split('\u0001'), name=$('tName').value.trim()||tr('Tab');
+      // nothing changed: keep the saved tab exactly as it was
+      const tab=old&&JSON.stringify([name,at,+n||1,out])===JSON.stringify([old.l,old.at,old.n,tabEditOut(tabEditNew(old))])?old
+        :Object.assign({l:name,at,n:+n||1},out);
+      if(tab!==old&&t.after&&at===t.at){ tab.after=t.after; tab.an=t.an; }
       const live=freshSong(song), list=(live.tabs||[]).slice(); if(idx>=0) list[idx]=tab; else list.push(tab);
       if(putSong(live,Object.assign(plainSong(live),{tabs:list}))){ closeSheetQuiet(); route(); toast(tr('Saved')); } };
     if($('tDelete')) $('tDelete').onclick=()=>{ if(!confirm(tr('Delete this tab?'))) return;
@@ -2054,7 +2091,7 @@ view.addEventListener('keydown',e=>{ const ch=e.target.closest&&e.target.closest
 function openSheet(title,body,onMount){
   $('sheetHost').innerHTML=`<div class="shade" id="shade"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="sheet-h"><h3>${esc(title)}</h3><button class="tool" id="sheetClose" aria-label="${tr('Close')}">✕</button></div>${body}</div></div>`;
-  $('shade').onclick=e=>{ if(e.target.id==='shade'&&!$('fChart')&&!$('tGrid')) closeSheet(); };
+  $('shade').onclick=e=>{ if(e.target.id==='shade'&&!$('fChart')&&!$('tStaff')) closeSheet(); };
   $('sheetClose').onclick=closeSheet;
   if(onMount) onMount();
 }

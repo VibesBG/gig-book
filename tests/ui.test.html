@@ -489,7 +489,7 @@ run([
    let songs=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs;
    ok('saved after a sync', songs[1].artist==='Band'&&songs.length===2, songs.map(x=>x.title+':'+x.artist));
    d.querySelector('[data-act="tabnew"]').click(); await sleep(120); W.rebuild();
-   d.querySelector('.tpad [data-f="3"]').click(); d.getElementById('tSave').click(); await sleep(150);
+   d.querySelector('#tPanel [data-k="digit"][data-v="3"]').click(); d.getElementById('tSave').click(); await sleep(150);
    songs=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs;
    ok('tab saved after a sync', songs[1].tabs&&songs[1].tabs.length===1, songs[1]);
    d.querySelector('[data-act="edit"]').click(); await sleep(120); W.rebuild();
@@ -536,11 +536,11 @@ run([
    const g=[{id:'pg',name:'T',sets:[{name:'',songs:[{title:'Song',key:'Am',sections:[{l:'Solo',c:['│ Am │']}]}]}]}];
    const d=await open('#pg-1',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow; let asked=0; W.confirm=()=>{ asked++; return false; };
    d.querySelector('[data-act="tabnew"]').click(); await sleep(150);
-   d.getElementById('shade').click(); await sleep(50); ok('tap outside: still open', !!d.querySelector('.tgrid'));
-   d.querySelector('.tpad [data-f="5"]').click();
-   d.getElementById('sheetClose').click(); await sleep(50); ok('✕ with notes: asks, stays on No', asked===1&&!!d.querySelector('.tgrid'), asked);
-   d.getElementById('tCancel').click(); await sleep(50); ok('Cancel with notes: asks too', asked===2&&!!d.querySelector('.tgrid'), asked);
-   W.confirm=()=>true; d.getElementById('tCancel').click(); await sleep(50); ok('Yes closes', !d.querySelector('.tgrid')); }],
+   d.getElementById('shade').click(); await sleep(50); ok('tap outside: still open', !!d.getElementById('tStaff'));
+   d.querySelector('#tPanel [data-k="digit"][data-v="5"]').click();
+   d.getElementById('sheetClose').click(); await sleep(50); ok('✕ with notes: asks, stays on No', asked===1&&!!d.getElementById('tStaff'), asked);
+   d.getElementById('tCancel').click(); await sleep(50); ok('Cancel with notes: asks too', asked===2&&!!d.getElementById('tStaff'), asked);
+   W.confirm=()=>true; d.getElementById('tCancel').click(); await sleep(50); ok('Yes closes', !d.getElementById('tStaff')); }],
  ['PL2 pasting into a song that has tabs asks before replacing them', async()=>{
    const STD=['e','B','G','D','A','E'];
    const g=[{id:'pp',name:'T',sets:[{name:'',songs:[{title:'Song',key:'Am',sections:[],tabs:[{l:'Mine',at:'',n:1,s:STD,cols:[['3','','','','','']]}]}]}]}];
@@ -618,35 +618,67 @@ run([
    ok('wraps into 3 or more lines', svgs.length>=3, svgs.length);
    ok('nothing wider than the screen', svgs.every(s=>s.getBoundingClientRect().width<=vw), [vw,svgs.map(s=>Math.round(s.getBoundingClientRect().width))]);
    d.getElementById('view').style.width=''; }],
- ['TB2 tab editor: tap a string and frets, techniques, bar, chord mode, save, edit, delete', async()=>{
+ ['TB2 tab editor: tap on the staff, type frets, h goes on, bar line, save, edit, text mode keeps the rhythm, delete', async()=>{
    const g=[{id:'te',name:'T',sets:[{name:'',songs:[{title:'Song',key:'Am',sections:[{l:'Verse',c:['│ Am │']},{l:'Solo',c:['│ Am │']}]}]}]}];
    const d=await open('#te-1',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow; W.confirm=()=>true;
    d.querySelector('[data-act="tabnew"]').click(); await sleep(150);
-   const P=sel=>d.querySelector('.tpad '+sel), cell=(c,r)=>d.querySelector(`.tgrid .tcell[data-c="${c}"][data-r="${r}"]`);
-   ok('editor open', !!d.querySelector('.tgrid')&&!!P('[data-f="5"]'));
+   const K=(k,v)=>d.querySelector(`#tPanel [data-k="${k}"]`+(v!==undefined?`[data-v="${v}"]`:'')), hit=(c,r)=>({click:()=>d.querySelector(`#tStaff .hit[data-c="${c}"][data-r="${r}"]`).dispatchEvent(new MouseEvent('click',{bubbles:true}))});
+   const at=()=>[+d.getElementById('tStaff').dataset.c,+d.getElementById('tStaff').dataset.r];
+   ok('editor open', !!d.querySelector('#tStaff svg')&&!!K('digit','5')&&!!K('len','8'));
    ok('goes to the Solo part', d.getElementById('tWhere').selectedOptions[0].textContent.trim()==='Solo');
-   cell(0,2).click(); P('[data-f="5"]').click(); P('[data-f="7"]').click(); P('[data-t="h"]').click();
-   ok('h goes on the note just played', cell(1,2).textContent.trim()==='7h', cell(1,2).textContent);
-   P('[data-a="bar"]').click(); P('[data-a="stack"]').click(); P('[data-f="0"]').click(); cell(3,1).click(); P('[data-f="1"]').click(); P('[data-a="stack"]').click();
-   P('[data-a="high"]').click(); P('[data-f="15"]').click();
-   ok('cursor moves on', d.querySelector('.tgrid .tcell.cur').dataset.c==='5', d.querySelector('.tgrid .tcell.cur').dataset.c);
-   P('[data-a="back"]').click(); P('[data-a="back"]').click();
-   ok('⌫ clears the last note', !cell(4,1)||cell(4,1).textContent.trim()==='', cell(4,1)&&cell(4,1).textContent);
-   P('[data-a="high"]').click(); P('[data-f="12"]').click();
+   hit(0,2).click(); K('digit','5').click(); K('next').click(); K('digit','7').click(); K('tech','h').click();
+   ok('h goes on to a new beat on the same string', JSON.stringify(at())==='[2,2]', at());
+   K('digit','9').click(); K('bar').click();
    d.getElementById('tSave').click(); await sleep(200);
-   let t=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].tabs;
-   ok('saved', t&&t.length===1&&t[0].at==='Solo', t);
-   ok('columns', JSON.stringify(t[0].cols)===JSON.stringify([['','','5','','',''],['','','7h','','',''],'|',['','1','0','','',''],['','12','','','','']]), t&&t[0].cols);
-   ok('shown in the song', [...d.querySelectorAll('.tab svg text.tf')].map(x=>x.textContent).join(' ').startsWith('5 7h'));
+   const tabs=()=>JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].tabs;
+   let tb=tabs(); const G=x=>['','',x,'','',''];
+   ok('saved', tb&&tb.length===1&&tb[0].at==='Solo', tb);
+   ok('columns and lengths', JSON.stringify(tb[0].cols)===JSON.stringify([G('5'),G('7h'),'|',G('9')])&&JSON.stringify(tb[0].d)==='["8","8",null,"8"]', tb&&[tb[0].cols,tb[0].d]);
+   ok('shown in the song', [...d.querySelectorAll('.tab svg text.tf')].map(x=>x.textContent).join(' ')==='5 7h 9');
    d.querySelector('[data-act="tabedit"]').click(); await sleep(150);
-   ok('edit opens it', d.getElementById('tName').value==='Solo'&&cell(0,2).textContent.trim()==='5');
+   ok('edit opens it', d.getElementById('tName').value==='Solo'&&[...d.querySelectorAll('#tStaff text.tf')].map(x=>x.textContent).join(' ')==='5 7h 9');
    d.getElementById('tMode').click(); await sleep(50);
-   ok('as text', /^G\|-5-7h-\|-0----\|$/m.test(d.getElementById('tText').value)&&/^B\|------\|-1-12-\|$/m.test(d.getElementById('tText').value), d.getElementById('tText').value);
-   d.getElementById('tText').value=d.getElementById('tText').value.replace('-12-|','-14-|'); d.getElementById('tMode').click(); await sleep(50);
-   ok('text read back', cell(4,1).textContent.trim()==='14', cell(4,1)&&cell(4,1).textContent);
+   const txt=d.getElementById('tText').value;
+   ok('as text', /^G\|-5-7h-\|-9-/m.test(txt), txt);
+   d.getElementById('tText').value=txt.replace('-9-','-11-'); d.getElementById('tMode').click(); await sleep(50);
+   d.getElementById('tSave').click(); await sleep(200); tb=tabs();
+   ok('same number of notes: the rhythm stays', tb[0].cols[3][2]==='11'&&JSON.stringify(tb[0].d)==='["8","8",null,"8"]', tb&&[tb[0].cols,tb[0].d]);
+   d.querySelector('[data-act="tabedit"]').click(); await sleep(150);
    d.getElementById('tDelete').click(); await sleep(200);
-   t=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].tabs;
-   ok('deleted', !t&&!d.querySelector('.tab'), t); }],
+   ok('deleted', !tabs()&&!d.querySelector('.tab'), tabs()); }],
+ ['TB5 tab editor: lengths and dot, two-digit frets from the keyboard, undo/redo, bar menu, time signature, old tabs', async()=>{
+   const STD=['e','B','G','D','A','E'], n=f=>[f,'','','','',''];
+   const old={l:'Old',at:'Solo',n:1,s:STD,cols:[n('5'),'|',n('7')]};
+   const g=[{id:'tf',name:'T',sets:[{name:'',songs:[{title:'Song',key:'Am',sections:[{l:'Solo',c:['│ Am │']}],tabs:[old]}]}]}];
+   const d=await open('#tf-1',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow; W.confirm=()=>true;
+   const K=(k,v)=>d.querySelector(`#tPanel [data-k="${k}"]`+(v!==undefined?`[data-v="${v}"]`:'')), key=k=>d.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true}));
+   const tabs=()=>JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].tabs;
+   // an old tab without rhythm: Save without changes keeps it exactly
+   d.querySelector('[data-act="tabedit"]').click(); await sleep(150);
+   const vis=el=>!!el&&el.offsetParent!==null;
+   ok('old tab: no lengths shown, Add rhythm offered', !vis(K('len','8'))&&vis(d.getElementById('tRhythm')));
+   ok('old tab: no time signature', !vis(d.getElementById('tTs')));
+   d.getElementById('tSave').click(); await sleep(200);
+   ok('old tab saved unchanged', JSON.stringify(tabs()[0])===JSON.stringify(old), tabs()[0]);
+   d.querySelector('[data-act="tabedit"]').click(); await sleep(150);
+   d.getElementById('tRhythm').click(); await sleep(50);
+   ok('Add rhythm shows the lengths', vis(K('len','8'))&&!vis(d.getElementById('tRhythm')));
+   d.getElementById('tSave').click(); await sleep(200);
+   ok('every beat an eighth', JSON.stringify(tabs()[0].d)==='["8",null,"8"]', tabs()[0].d);
+   // a new tab
+   d.querySelector('[data-act="tabnew"]').click(); await sleep(150);
+   K('len','4').click(); K('dot').click(); key('1'); key('2'); K('next').click(); key('5');
+   const nums=()=>[...d.querySelectorAll('#tStaff text.tf')].map(x=>x.textContent).join(' ');
+   ok('12 from two quick keys, then 5', nums()==='12 5', nums());
+   K('undo').click(); ok('undo takes the 5 away', nums()==='12', nums());
+   K('redo').click(); ok('redo brings it back', nums()==='12 5', nums());
+   key('ArrowLeft'); K('barmenu').click(); await sleep(30);
+   d.querySelector('[data-k="barDup"]').click();
+   ok('duplicate bar', nums()==='12 5 12 5', nums());
+   const ts=d.getElementById('tTs'); ts.value='5/4'; ts.dispatchEvent(new Event('change',{bubbles:true}));
+   d.getElementById('tSave').click(); await sleep(200);
+   const nt=tabs()[1];
+   ok('5/4: all four dotted quarters in one bar', nt&&nt.ts==='5/4'&&nt.cols.filter(c=>c==='|').length===0&&JSON.stringify(nt.d)==='["4.","4.","4.","4."]', nt); }],
  ['TB3 pasting a song with a tab in ✎ Edit keeps the tab', async()=>{
    const g=[{id:'tp',name:'T',sets:[{name:'',songs:[{title:'Song',key:'Am',sections:[]}]}]}];
    const d=await open('#tp-1',{'ag-gigs':g,'ag-seenWelcome':true});
