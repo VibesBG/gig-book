@@ -595,7 +595,7 @@ function tabEdit(st,a){
   const del=(i,n=1)=>{ cols.splice(i,n); if(d) d.splice(i,n); };
   const show=()=>{ if(d&&beat(c)&&d[c]){ len=d[c].replace('.',''); dot=d[c].endsWith('.'); } };
   // the bar around column i: [start, end) of its beats; a bar line belongs to the bar before it
-  const barAt=i=>{ let e=i; if(cols[e]==='|') e--; let start=0, end=cols.length;
+  const barAt=i=>{ let e=Math.min(i,cols.length-1); if(cols[e]==='|') e--; let start=0, end=cols.length;
     for(let j=e;j>=0;j--) if(cols[j]==='|'){ start=j+1; break; }
     for(let j=Math.max(e,0);j<cols.length;j++) if(cols[j]==='|'){ end=j; break; }
     return {start,end}; };
@@ -603,7 +603,9 @@ function tabEdit(st,a){
   const autoBar=()=>{ if(!d||cols[cols.length-1]==='|') return; const f=tabFill(cols,d,ts), last=f[f.length-1];
     if(last&&last.end===cols.length&&last.state!=='short') put(cols.length,'|'); };   // full, or over (the bar shows red)
   // a place to write: a new beat at the end, or after a bar line the cursor is on
-  const slot=()=>{ let fresh=false; if(c>=cols.length){ put(cols.length,empty()); c=cols.length-1; fresh=true; } else if(cols[c]==='|'){ put(c+1,empty()); c++; } return fresh; };
+  const closeFull=()=>{ if(!d||!cols.length||cols[cols.length-1]==='|') return; const f=tabFill(cols,d,ts), last=f[f.length-1];
+    if(last&&last.end===cols.length&&last.state!=='short') put(cols.length,'|'); };
+  const slot=()=>{ let fresh=false; if(c>=cols.length){ closeFull(); put(cols.length,empty()); c=cols.length-1; fresh=true; } else if(cols[c]==='|'){ put(c+1,empty()); c++; } return fresh; };
   const paste=(i,bar)=>{ // put a copied bar in after the bar that ends at i
     let at=i; if(cols[at]==='|') at++; else if(at>0){ put(at,'|'); at++; }
     bar.cols.forEach((x,j)=>put(at+j,x==='|'?'|':x.slice(),d?(bar.d?bar.d[j]:code()):undefined));
@@ -623,14 +625,16 @@ function tabEdit(st,a){
       if(v.length>1) pend=null;
       cols[c][r]=v; if(fresh) autoBar(); break; }
     case 'tech': {
-      if(!beat(c)||!cols[c][r]){ err='note'; break; }
-      cols[c][r]=(cols[c][r]+a.v).slice(0,8);
-      if(d&&/^[hp\/\\]$/.test(a.v)){ if(c+1<cols.length&&!(beat(c+1)&&!cols[c+1][r])) put(c+1,empty()); c++; }
+      let at=c; if(!beat(at)||!cols[at][r]){ at=c-1; while(at>=0&&cols[at]==='|') at--; }   // at the end place: the note before it
+      if(at<0||!beat(at)||!cols[at][r]){ err='note'; break; }
+      cols[at][r]=(cols[at][r]+a.v).slice(0,8);
+      if(d&&at===c&&/^[hp\/\\]$/.test(a.v)){ let j=c+1; if(cols[j]==='|') j++;   // the next note, after a bar line if there is one
+        if(j>=cols.length) c=cols.length; else if(beat(j)&&!cols[j][r]) c=j; else { put(j,empty()); c=j; } }
       break; }
     case 'len': len=a.v; if(d&&beat(c)) d[c]=code(); break;
     case 'dot': dot=!dot; if(d&&beat(c)) d[c]=code(); break;
     case 'next':
-      if(c>=cols.length){ put(cols.length,empty()); autoBar(); c=cols.length; }
+      if(c>=cols.length){ closeFull(); put(cols.length,empty()); autoBar(); c=cols.length; }
       else { c++; while(c<cols.length&&cols[c]==='|') c++; show(); }
       break;
     case 'insert': put(c,empty()); break;
@@ -639,6 +643,7 @@ function tabEdit(st,a){
       if(c>=cols.length){ if(!cols.length) break; c=cols.length-1; if(cols[c]==='|'){ del(c); c=cols.length; break; } }
       if(cols[c]==='|') del(c);
       else if(cols[c][r]) cols[c][r]='';
+      else if(cols[c].some(Boolean)){ c--; while(c>0&&cols[c]==='|') c--; }
       else { del(c); if(c>0) c--; }
       clamp(); break;
     case 'bar': if(cols[c]==='|') del(c); else { put(c,'|'); c++; } break;
@@ -661,6 +666,19 @@ function tabEditOut(st){
   if(d){ while(cols.length&&cols[cols.length-1]==='|'){ cols.pop(); d.pop(); } }
   else { while(cols.length&&(cols[cols.length-1]==='|'||!has(cols[cols.length-1]))) cols.pop(); while(cols.length&&cols[0]==='|') cols.shift(); }
   const o={s:st.s.slice(),cols}; if(d) o.d=d; if(d&&st.ts!=='4/4') o.ts=st.ts; return o;
+}
+// Text mode drops rests (all-dash columns aren't read back). Put them back between the same notes,
+// keep the bar lines from the text and every length. null when the number of notes changed.
+function tabMergeText(oldCols,oldD,newCols){
+  if(!oldD) return null;
+  const has=c=>Array.isArray(c)&&c.some(Boolean), oldNotes=[], restsAfter=[[]];
+  oldCols.forEach((c,i)=>{ if(c==='|') return; if(has(c)){ oldNotes.push(oldD[i]); restsAfter.push([]); } else restsAfter[restsAfter.length-1].push({c,d:oldD[i]}); });
+  const newNotes=newCols.filter(has).length; if(newNotes!==oldNotes.length) return null;
+  const cols=[], d=[]; let k=0;
+  restsAfter[0].forEach(x=>{ cols.push(x.c.slice()); d.push(x.d); });
+  newCols.forEach(c=>{ if(c==='|'){ cols.push('|'); d.push(null); return; } if(!has(c)) return;
+    cols.push(c.slice()); d.push(oldNotes[k]); k++; restsAfter[k].forEach(x=>{ cols.push(x.c.slice()); d.push(x.d); }); });
+  return {cols,d};
 }
 function sanitizeTab(t){
   if(!t||typeof t!=='object'||!Array.isArray(t.s)||!Array.isArray(t.cols)) return null;
@@ -1784,15 +1802,16 @@ function tabChars(together){
 const TAB_U={'1':4,'2':3,'4':2,'8':1.5,'16':1};
 function tabStaffSVG(t,width,o={}){
   const N=t.s.length, cols=t.cols, d=Array.isArray(t.d)&&t.d.length===cols.length?t.d:null;
-  const fs=o.fs||15, g=Math.round(fs*1.1), u=fs*.95, cw=fs*.62, R=v=>Math.round(v*10)/10;
+  const fs=o.fs||15, g=Math.round(fs*(o.gap||1.1)), u=fs*.95, cw=fs*.62, minW=o.tap?30:0, R=v=>Math.round(v*10)/10;
   const nameW=Math.max(1,...t.s.map(x=>x.length))*cw+10, top=Math.round(fs*1.1), staffH=(N-1)*g;
-  const rhy=d?Math.round(g*2.4):0, yS=top+staffH+7, H=top+staffH+(d?rhy+14:12);
+  const rhy=d?Math.round(fs*2.6):0, yS=top+staffH+7, H=top+staffH+(d?rhy+14:12);
   const has=c=>Array.isArray(c)&&c.some(Boolean);
   const parse=code=>/^(1|2|4|8|16)(\.?)$/.exec(code||'')||[0,'8',''];
-  const colW=cols.map((c,i)=>{ if(c==='|') return u;
+  const colW=cols.map((c,i)=>Math.max(minW,colOf(c,i)));
+  function colOf(c,i){ if(c==='|') return u;
     const txt=Math.max(1,...c.map(v=>v.length))*cw+fs*.7;
     if(!d) return Math.max(u*2.2,txt);
-    const m=parse(d[i]); return Math.max(TAB_U[m[1]]*u*(m[2]?1.5:1)*1.15,txt); });
+    const m=parse(d[i]); return Math.max(TAB_U[m[1]]*u*(m[2]?1.5:1)*1.15,txt); }
   if(o.tap) colW.push(u*2.6);   // the place after the end
   // systems: whole bars while they fit; a bar wider than the room is split between beats
   const room=Math.max(60,width-nameW-8), systems=[]; let cur=[], curW=0, bar=[], barW=0;
@@ -1910,7 +1929,7 @@ function openTabEditor(song,idx){
     <div class="acts"><button class="tbtn primary" id="tSave">${tr('Save')}</button><button class="tbtn" id="tCancel">${tr('Cancel')}</button>${old?`<button class="tbtn" id="tDelete">${tr('Delete')}</button>`:''}</div></div>`,()=>{
     const draw=()=>{
       const host=$('tStaff'), w=host.clientWidth||($('sheetHost').clientWidth-40)||320;
-      host.innerHTML=tabStaffSVG({s:st.s,cols:st.cols,d:st.d,ts:st.ts},w,{fs:17,cur:{c:st.c,r:st.r},tap:true,marks:true});
+      host.innerHTML=tabStaffSVG({s:st.s,cols:st.cols,d:st.d,ts:st.ts},w,{fs:17,gap:1.75,cur:{c:st.c,r:st.r},tap:true,marks:true});
       host.dataset.c=st.c; host.dataset.r=st.r;
       $('tLens').querySelectorAll('[data-k="len"],[data-k="dot"]').forEach(b=>{ b.hidden=!st.d; b.setAttribute('aria-pressed',b.dataset.k==='dot'?st.dot:b.dataset.v===st.len); });
       $('tTs').parentNode.hidden=!st.d; $('tTs').value=st.ts; $('tRhythm').hidden=!!st.d;
@@ -1919,12 +1938,13 @@ function openTabEditor(song,idx){
       $('tPanel').querySelector('[data-k="undo"]').disabled=!hist.length; $('tPanel').querySelector('[data-k="redo"]').disabled=!fut.length;
       const el=host.querySelector('.cur'); if(el&&el.scrollIntoView) el.scrollIntoView({block:'nearest',inline:'nearest'});
     };
+    const body=x=>JSON.stringify([x.cols,x.d,x.ts]);
     const run=a=>{ const nx=tabEdit(st,a);
       if(nx.err){ toast(nx.err==='note'?tr('Play a note first'):tr('Copy a bar first')); return; }
-      if(a.k!=='tap'&&a.k!=='move'){ hist.push(st); if(hist.length>100) hist.shift(); fut=[]; }
+      if(body(nx)!==body(st)){ hist.push(st); if(hist.length>100) hist.shift(); fut=[]; }
       st=nx; draw(); };
-    const undo=()=>{ if(!hist.length) return; fut.push(st); st=Object.assign({},hist.pop(),{pend:null}); draw(); };
-    const redo=()=>{ if(!fut.length) return; hist.push(st); st=fut.pop(); draw(); };
+    const undo=()=>{ if(!hist.length) return; fut.push(st); st=Object.assign({},hist.pop(),{pend:null,clip:st.clip}); draw(); };
+    const redo=()=>{ if(!fut.length) return; hist.push(st); st=Object.assign({},fut.pop(),{clip:st.clip}); draw(); };
     $('tStaff').onclick=e=>{ const h=e.target.closest('.hit'); if(h) run({k:'tap',c:+h.dataset.c,r:+h.dataset.r}); };
     $('tPanel').onclick=e=>{ const b=e.target.closest('button[data-k]'); if(!b||b.disabled) return; const k=b.dataset.k;
       if(k==='undo') undo(); else if(k==='redo') redo();
@@ -1940,6 +1960,7 @@ function openTabEditor(song,idx){
     const host=$('tStaff'); if(window.tabKeyOff) window.tabKeyOff();   // only the editor that is open listens
     const onKey=e=>{ if(!host.isConnected){ removeEventListener('keydown',onKey,true); return; }
       if(text||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'')) return;
+      if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.tagName==='BUTTON') return;
       const k=e.key, mod=e.ctrlKey||e.metaKey; let a=null;
       if(mod&&/^z$/i.test(k)){ e.preventDefault(); e.stopImmediatePropagation(); (e.shiftKey?redo:undo)(); return; }
       if(mod&&/^y$/i.test(k)){ e.preventDefault(); e.stopImmediatePropagation(); redo(); return; }
@@ -1959,11 +1980,12 @@ function openTabEditor(song,idx){
         if(v!==textStart){
           if(!v.trim()){ hist.push(st); st=Object.assign(tabEditNew(null,st.s),st.d?{}:{d:null}); }
           else { const p=tabParse(v.split('\n')); if(!p){ toast(tr('Can’t read this tab')); return; }
-            const o=tabEditOut(st), nd=st.d?tabKeepD(o.cols,o.d,p.cols):null;
-            if(st.d&&!nd&&!confirm(tr('The number of notes changed, so the rhythm will be dropped. Go on?'))) return;
-            hist.push(st); st=tabEditNew({s:p.s,cols:p.cols,d:nd,ts:st.ts}); } fut=[]; }
-        text=false; draw(); }
-      $('tText').hidden=!text; $('tStaff').hidden=$('tPanel').hidden=text; $('tMode').textContent=text?tr('As a staff'):tr('As text'); };
+            const o=tabEditOut(st), m=st.d?tabMergeText(o.cols,o.d,p.cols):null;
+            if(st.d&&!m&&!confirm(tr('The number of notes changed, so the rhythm will be dropped. Go on?'))) return;
+            hist.push(st); st=tabEditNew(m?{s:p.s,cols:m.cols,d:m.d,ts:st.ts}:{s:p.s,cols:p.cols,d:null,ts:st.ts}); } fut=[]; }
+        text=false; }
+      $('tText').hidden=!text; $('tStaff').hidden=$('tPanel').hidden=text; $('tMode').textContent=text?tr('As a staff'):tr('As text');
+      if(!text) draw(); };
     const notes=()=>st.cols.some(c=>Array.isArray(c)&&c.some(Boolean));
     const startSig=JSON.stringify([t.l,tabEditOut(st)]);
     const leave=()=>{ const now=JSON.stringify([$('tName').value.trim()||t.l,text?$('tText').value:tabEditOut(st)]);
@@ -1973,10 +1995,10 @@ function openTabEditor(song,idx){
       if(text){ $('tMode').click(); if(text) return; }
       const out=tabEditOut(st); if(!out.cols.some(c=>Array.isArray(c)&&c.some(Boolean))){ toast(tr('Add some notes first')); return; }
       const [at,n]=$('tWhere').value.split('\u0001'), name=$('tName').value.trim()||tr('Tab');
-      // nothing changed: keep the saved tab exactly as it was
-      const tab=old&&JSON.stringify([name,at,+n||1,out])===JSON.stringify([old.l,old.at,old.n,tabEditOut(tabEditNew(old))])?old
-        :Object.assign({l:name,at,n:+n||1},out);
-      if(tab!==old&&t.after&&at===t.at){ tab.after=t.after; tab.an=t.an; }
+      // nothing changed: just close (writing the old copy back could undo a bandmate's change made meanwhile)
+      if(old&&JSON.stringify([name,at,+n||1,out])===JSON.stringify([old.l,old.at,old.n,tabEditOut(tabEditNew(old))])){ closeSheetQuiet(); return; }
+      const tab=Object.assign({l:name,at,n:+n||1},out);
+      if(t.after&&at===t.at){ tab.after=t.after; tab.an=t.an; }
       const live=freshSong(song), list=(live.tabs||[]).slice(); if(idx>=0) list[idx]=tab; else list.push(tab);
       if(putSong(live,Object.assign(plainSong(live),{tabs:list}))){ closeSheetQuiet(); route(); toast(tr('Saved')); } };
     if($('tDelete')) $('tDelete').onclick=()=>{ if(!confirm(tr('Delete this tab?'))) return;

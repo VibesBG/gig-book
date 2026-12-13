@@ -106,6 +106,18 @@ eq('V2 tap on a bar line puts the cursor on it', ()=>run(TWO(),{k:'tap',c:2,r:0}
 eq('V2 out: an old free tab comes back the same', ()=>{ const t={s:TAB_STD,cols:[B6('5'),B6('7'),'|',B6('8')]}; return JSON.stringify(tabEditOut(tabEditNew(t)))===JSON.stringify({s:TAB_STD,cols:t.cols}); }, true);
 eq('V2 out: a rhythm tab drops only a closing bar line, keeps rests', ()=>{ const o=tabEditOut(run(NEW(),{k:'len',v:'2'},dg('1'),'next','next')); return [o.cols.map(c=>c==='|'?'|':c[0]),o.d,'ts' in o]; }, [['1',''],['2','2'],false]);
 eq('V2 out: a 3/4 tab keeps its ts', ()=>tabEditOut(run(NEW(),{k:'ts',v:'3/4'},dg('1'))).ts, '3/4');
+// final review fixes
+const FULL=()=>{ let st=run(NEW(),{k:'len',v:'4'}); for(let i=0;i<4;i++) st=run(st,dg('5',i*5000),'next'); return st; };
+eq('F1 reopened tab: the next note starts a new bar', ()=>run(tabEditNew(tabEditOut(FULL())),dg('7',99999)).cols.map(c=>c==='|'?'|':c[0]), ['5','5','5','5','|','7']);
+eq('F1 reopened tab: a rest at the end starts a new bar too', ()=>run(tabEditNew(tabEditOut(FULL())),'next').cols.map(c=>c==='|'?'|':c[0]), ['5','5','5','5','|','']);
+eq('F2 text mode: rests come back where they were', ()=>{ const m=tabMergeText([B6('5'),B6(''),B6('7')],['8','8','4'],[B6('5'),B6('8')]); return [m.cols.map(c=>c==='|'?'|':c[1]),m.d]; }, [['5','','8'],['8','8','4']]);
+eq('F2 text mode: bar lines from the text, rests kept', ()=>{ const m=tabMergeText([B6('5'),B6(''),B6('7')],['8','8','4'],[B6('5'),'|',B6('8')]); return [m.cols.map(c=>c==='|'?'|':c[1]),m.d]; }, [['5','','|','8'],['8','8',null,'4']]);
+eq('F2 text mode: other number of notes = null', ()=>tabMergeText([B6('5'),B6('7')],['8','8'],[B6('5')]), null);
+eq('F3 ⌫ on an empty string of a chord keeps the chord and steps back', ()=>{ const st=run(NEW(),dg('3'),'next',dg('3',5000),{k:'move',dc:0,dr:1},dg('2',9000),{k:'move',dc:0,dr:1},'back'); return [st.cols.length,st.cols[1].slice(0,2),st.c]; }, [2,['3','2'],0]);
+eq('F4 h on the last note of a full bar goes on after the bar line', ()=>run(FULL(),{k:'tap',c:3,r:0},{k:'tech',v:'h'},dg('7',99999)).cols.map(c=>c==='|'?'|':c[0]), ['5','5','5','5h','|','7']);
+eq('F5 the bar menu right after a full bar works on that bar', ()=>{ const a=run(FULL(),'barDup'); const b=run(FULL(),'barCopy'); return [a.cols.map(c=>c==='|'?'|':c[0]).join(''),b.clip&&b.clip.cols.length]; }, ['5555|5555|',4]);
+eq('F5 delete bar at the end removes the bar just written', ()=>run(FULL(),'barDel').cols.length, 0);
+eq('F13 a technique at the end place goes on the note before it', ()=>{ const st=run(tabEditNew({s:TAB_STD,cols:[B6('5')]}),{k:'tap',c:1,r:1},{k:'tech',v:'b'}); return st.cols[0][1]; }, '5b');
 // tablature: columns <-> ASCII, wrapping, placement, paste, sanitize
 const STD=['e','B','G','D','A','E'], col=(...c)=>c, E6=['','','','','',''];
 const TX=['e|-----5-7-|-8-|','B|---8-----|---|','G|-7-------|---|','D|---------|---|','A|---------|---|','E|---------|---|'];

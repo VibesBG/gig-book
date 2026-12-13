@@ -127,7 +127,7 @@ function tabEdit(st,a){
   const del=(i,n=1)=>{ cols.splice(i,n); if(d) d.splice(i,n); };
   const show=()=>{ if(d&&beat(c)&&d[c]){ len=d[c].replace('.',''); dot=d[c].endsWith('.'); } };
   // the bar around column i: [start, end) of its beats; a bar line belongs to the bar before it
-  const barAt=i=>{ let e=i; if(cols[e]==='|') e--; let start=0, end=cols.length;
+  const barAt=i=>{ let e=Math.min(i,cols.length-1); if(cols[e]==='|') e--; let start=0, end=cols.length;
     for(let j=e;j>=0;j--) if(cols[j]==='|'){ start=j+1; break; }
     for(let j=Math.max(e,0);j<cols.length;j++) if(cols[j]==='|'){ end=j; break; }
     return {start,end}; };
@@ -135,7 +135,9 @@ function tabEdit(st,a){
   const autoBar=()=>{ if(!d||cols[cols.length-1]==='|') return; const f=tabFill(cols,d,ts), last=f[f.length-1];
     if(last&&last.end===cols.length&&last.state!=='short') put(cols.length,'|'); };   // full, or over (the bar shows red)
   // a place to write: a new beat at the end, or after a bar line the cursor is on
-  const slot=()=>{ let fresh=false; if(c>=cols.length){ put(cols.length,empty()); c=cols.length-1; fresh=true; } else if(cols[c]==='|'){ put(c+1,empty()); c++; } return fresh; };
+  const closeFull=()=>{ if(!d||!cols.length||cols[cols.length-1]==='|') return; const f=tabFill(cols,d,ts), last=f[f.length-1];
+    if(last&&last.end===cols.length&&last.state!=='short') put(cols.length,'|'); };
+  const slot=()=>{ let fresh=false; if(c>=cols.length){ closeFull(); put(cols.length,empty()); c=cols.length-1; fresh=true; } else if(cols[c]==='|'){ put(c+1,empty()); c++; } return fresh; };
   const paste=(i,bar)=>{ // put a copied bar in after the bar that ends at i
     let at=i; if(cols[at]==='|') at++; else if(at>0){ put(at,'|'); at++; }
     bar.cols.forEach((x,j)=>put(at+j,x==='|'?'|':x.slice(),d?(bar.d?bar.d[j]:code()):undefined));
@@ -155,14 +157,16 @@ function tabEdit(st,a){
       if(v.length>1) pend=null;
       cols[c][r]=v; if(fresh) autoBar(); break; }
     case 'tech': {
-      if(!beat(c)||!cols[c][r]){ err='note'; break; }
-      cols[c][r]=(cols[c][r]+a.v).slice(0,8);
-      if(d&&/^[hp\/\\]$/.test(a.v)){ if(c+1<cols.length&&!(beat(c+1)&&!cols[c+1][r])) put(c+1,empty()); c++; }
+      let at=c; if(!beat(at)||!cols[at][r]){ at=c-1; while(at>=0&&cols[at]==='|') at--; }   // at the end place: the note before it
+      if(at<0||!beat(at)||!cols[at][r]){ err='note'; break; }
+      cols[at][r]=(cols[at][r]+a.v).slice(0,8);
+      if(d&&at===c&&/^[hp\/\\]$/.test(a.v)){ let j=c+1; if(cols[j]==='|') j++;   // the next note, after a bar line if there is one
+        if(j>=cols.length) c=cols.length; else if(beat(j)&&!cols[j][r]) c=j; else { put(j,empty()); c=j; } }
       break; }
     case 'len': len=a.v; if(d&&beat(c)) d[c]=code(); break;
     case 'dot': dot=!dot; if(d&&beat(c)) d[c]=code(); break;
     case 'next':
-      if(c>=cols.length){ put(cols.length,empty()); autoBar(); c=cols.length; }
+      if(c>=cols.length){ closeFull(); put(cols.length,empty()); autoBar(); c=cols.length; }
       else { c++; while(c<cols.length&&cols[c]==='|') c++; show(); }
       break;
     case 'insert': put(c,empty()); break;
@@ -171,6 +175,7 @@ function tabEdit(st,a){
       if(c>=cols.length){ if(!cols.length) break; c=cols.length-1; if(cols[c]==='|'){ del(c); c=cols.length; break; } }
       if(cols[c]==='|') del(c);
       else if(cols[c][r]) cols[c][r]='';
+      else if(cols[c].some(Boolean)){ c--; while(c>0&&cols[c]==='|') c--; }
       else { del(c); if(c>0) c--; }
       clamp(); break;
     case 'bar': if(cols[c]==='|') del(c); else { put(c,'|'); c++; } break;
@@ -193,6 +198,19 @@ function tabEditOut(st){
   if(d){ while(cols.length&&cols[cols.length-1]==='|'){ cols.pop(); d.pop(); } }
   else { while(cols.length&&(cols[cols.length-1]==='|'||!has(cols[cols.length-1]))) cols.pop(); while(cols.length&&cols[0]==='|') cols.shift(); }
   const o={s:st.s.slice(),cols}; if(d) o.d=d; if(d&&st.ts!=='4/4') o.ts=st.ts; return o;
+}
+// Text mode drops rests (all-dash columns aren't read back). Put them back between the same notes,
+// keep the bar lines from the text and every length. null when the number of notes changed.
+function tabMergeText(oldCols,oldD,newCols){
+  if(!oldD) return null;
+  const has=c=>Array.isArray(c)&&c.some(Boolean), oldNotes=[], restsAfter=[[]];
+  oldCols.forEach((c,i)=>{ if(c==='|') return; if(has(c)){ oldNotes.push(oldD[i]); restsAfter.push([]); } else restsAfter[restsAfter.length-1].push({c,d:oldD[i]}); });
+  const newNotes=newCols.filter(has).length; if(newNotes!==oldNotes.length) return null;
+  const cols=[], d=[]; let k=0;
+  restsAfter[0].forEach(x=>{ cols.push(x.c.slice()); d.push(x.d); });
+  newCols.forEach(c=>{ if(c==='|'){ cols.push('|'); d.push(null); return; } if(!has(c)) return;
+    cols.push(c.slice()); d.push(oldNotes[k]); k++; restsAfter[k].forEach(x=>{ cols.push(x.c.slice()); d.push(x.d); }); });
+  return {cols,d};
 }
 function sanitizeTab(t){
   if(!t||typeof t!=='object'||!Array.isArray(t.s)||!Array.isArray(t.cols)) return null;

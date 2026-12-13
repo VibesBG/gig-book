@@ -679,6 +679,31 @@ run([
    d.getElementById('tSave').click(); await sleep(200);
    const nt=tabs()[1];
    ok('5/4: all four dotted quarters in one bar', nt&&nt.ts==='5/4'&&nt.cols.filter(c=>c==='|').length===0&&JSON.stringify(nt.d)==='["4.","4.","4.","4."]', nt); }],
+ ['TB6 editor after review: undo keeps the clipboard, unchanged Save writes nothing, staff fits after Text mode, Enter on a button adds nothing, big tap targets', async()=>{
+   const STD=['e','B','G','D','A','E'], n=f=>[f,'','','','',''];
+   const tab={l:'S',at:'Solo',n:1,s:STD,cols:[n('5'),n('7')],d:['8','8']};
+   const g=[{id:'tx',name:'T',sets:[{name:'',songs:[{title:'Song',key:'Am',sections:[{l:'Solo',c:['│ Am │']}],tabs:[tab]}]}]}];
+   const d=await open('#tx-1',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow; W.confirm=()=>true;
+   const K=(k,v)=>d.querySelector(`#tPanel [data-k="${k}"]`+(v!==undefined?`[data-v="${v}"]`:'')), B=k=>d.querySelector(`[data-k="${k}"]`);
+   const nums=()=>[...d.querySelectorAll('#tStaff text.tf')].map(x=>x.textContent).join(' ');
+   d.querySelector('[data-act="tabedit"]').click(); await sleep(150);
+   const hit=d.querySelector('#tStaff .hit'); const hr=hit.getBoundingClientRect();
+   ok('tap targets at least 28px', hr.height>=28&&hr.width>=28, [hr.width,hr.height]);
+   let called=0; const put=W.putSong; W.putSong=(...a)=>{ called++; return put(...a); };
+   d.getElementById('tSave').click(); await sleep(150);
+   ok('unchanged Save writes nothing and closes', called===0&&!d.getElementById('tStaff'), called);
+   W.putSong=put;
+   d.querySelector('[data-act="tabedit"]').click(); await sleep(150);
+   K('barmenu').click(); B('barCopy').click(); K('digit','9').click();
+   K('undo').click();
+   ok('undo takes back the 9, not the copy', nums()==='5 7', nums());
+   K('barmenu').click(); B('barPaste').click();
+   ok('the copied bar is still there to paste', nums()==='5 7 5 7', nums());
+   d.getElementById('tSave').focus(); d.getElementById('tSave').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+   ok('Enter on a focused button adds no beat', nums()==='5 7 5 7', nums());
+   d.getElementById('tMode').click(); await sleep(30); d.getElementById('tMode').click(); await sleep(30);
+   const sv=d.querySelector('#tStaff svg');
+   ok('after Text mode the staff fits its box', +sv.getAttribute('width')<=d.getElementById('tStaff').clientWidth, [sv.getAttribute('width'),d.getElementById('tStaff').clientWidth]); }],
  ['TB3 pasting a song with a tab in ✎ Edit keeps the tab', async()=>{
    const g=[{id:'tp',name:'T',sets:[{name:'',songs:[{title:'Song',key:'Am',sections:[]}]}]}];
    const d=await open('#tp-1',{'ag-gigs':g,'ag-seenWelcome':true});
