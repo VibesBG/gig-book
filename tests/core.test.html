@@ -46,6 +46,21 @@ eq('U2 chords changed by hand are left alone', ()=>tidySections(Object.assign({}
 eq('U2 a song without a sheet is left alone', ()=>tidySections({title:'x',sections:[{l:'V',c:['│ C │']}]}), null);
 eq('U2 already tidy: nothing to do', ()=>tidySections(Object.assign({},OLDP,{sections:tidySections(OLDP)})), null);
 eq('R12 empty sections do not get a key', ()=>sanitizeSong({title:'a',sections:[null]}).key, '');
+// tab editor v2: rhythm data and bar maths
+const B6=f=>['',f,'','','',''], Q=n=>Array.from({length:n},(_,i)=>B6(String(i)));
+eq('V1 tabLen', ()=>['1','2','4','8','16','4.','8.','x'].map(tabLen), [4,2,1,0.5,0.25,1.5,0.75,0]);
+eq('V1 tsBeats', ()=>['4/4','3/4','6/8','12/8','2/4','5/4',undefined,'7/9'].map(tsBeats), [4,3,3,6,2,5,4,4]);
+eq('V1 tabFill ok + open short bar', ()=>tabFill([...Q(4),'|',...Q(2)],['4','4','4','4',null,'2','4'],'4/4').map(b=>[b.start,b.end,b.len,b.state]), [[0,4,4,'ok'],[5,7,3,'short']]);
+eq('V1 tabFill long bar', ()=>tabFill([...Q(4),'|'],['2','2','4','4',null],'4/4').map(b=>b.state), ['long']);
+eq('V1 tabRebar eight eighths in 4/4', ()=>{ const r=tabRebar(Q(8),Array(8).fill('8'),'4/4'); return [r.cols.indexOf('|'),r.cols.length,r.d[8]]; }, [8,9,null]);
+eq('V1 tabRebar six quarters in 3/4', ()=>{ const r=tabRebar(Q(6),Array(6).fill('4'),'3/4'); return r.cols.map((c,i)=>c==='|'?i:-1).filter(i=>i>=0); }, [3,7]);
+eq('V1 tabRebar from the middle keeps earlier bars', ()=>{ const cols=[...Q(2),'|',...Q(5)], d=['2','2',null,'4','4','4','4','4']; const r=tabRebar(cols,d,'4/4',4); return r.cols.map((c,i)=>c==='|'?i:-1).filter(i=>i>=0); }, [2,7]);
+eq('V1 tabRebar a beat that crosses the line stays whole', ()=>{ const r=tabRebar(Q(3),['2.','2','4'],'4/4'); return r.cols.map((c,i)=>c==='|'?i:-1).filter(i=>i>=0); }, [2]);
+eq('V1 tabKeepD same beat count, other bars', ()=>tabKeepD([...Q(2),'|',...Q(1)],['4','8',null,'2'],[...Q(1),'|',...Q(2)]), ['4',null,'8','2']);
+eq('V1 tabKeepD different beat count', ()=>tabKeepD(Q(2),['4','8'],Q(3)), null);
+eq('V1 sanitize keeps d and ts', ()=>{ const y=sanitizeTab({l:'S',at:'',n:1,s:TAB_STD,cols:[...Q(2),'|'],d:['4','8.',null],ts:'3/4'}); return [y.d,y.ts]; }, [['4','8.',null],'3/4']);
+eq('V1 sanitize drops a bad d, a bad ts, a 4/4 ts', ()=>{ const a=sanitizeTab({s:TAB_STD,cols:Q(2),d:['4'],ts:'7/9'}), b=sanitizeTab({s:TAB_STD,cols:Q(2),d:['4','3'],ts:'4/4'}), c=sanitizeTab({s:TAB_STD,cols:[...Q(1),'|'],d:['4','4']}); return ['d' in a,'ts' in a,'d' in b,'ts' in b,'d' in c]; }, [false,false,false,false,false]);
+eq('V1 sanitize leaves an old tab as it was', ()=>JSON.stringify(sanitizeTab({l:'S',at:'Solo',n:1,s:TAB_STD,cols:[...Q(2),'|',...Q(1)]})), JSON.stringify({l:'S',at:'Solo',n:1,s:TAB_STD,cols:[...Q(2),'|',...Q(1)]}));
 // tablature: columns <-> ASCII, wrapping, placement, paste, sanitize
 const STD=['e','B','G','D','A','E'], col=(...c)=>c, E6=['','','','','',''];
 const TX=['e|-----5-7-|-8-|','B|---8-----|---|','G|-7-------|---|','D|---------|---|','A|---------|---|','E|---------|---|'];

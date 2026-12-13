@@ -79,6 +79,36 @@ function sanitizeSong(x){
   if(Array.isArray(x.tabs)){ const t=x.tabs.map(sanitizeTab).filter(Boolean).slice(0,20); if(t.length) y.tabs=t; }
   return y;
 }
+// Rhythm in a tab (v2): d[i] is the length of beat i ('1' whole … '16' sixteenth, '.' for a dot), null for a bar line
+const TAB_TS=['4/4','2/4','3/4','5/4','6/8','12/8'];
+const tabLen=code=>{ const m=/^(1|2|4|8|16)(\.?)$/.exec(String(code||'')); return m?(4/+m[1])*(m[2]?1.5:1):0; };
+const tsBeats=ts=>{ if(!TAB_TS.includes(ts)) return 4; const [n,q]=ts.split('/').map(Number); return n*4/q; };
+// the bars of a tab: columns between bar lines, with how long they are against the time signature
+function tabFill(cols,d,ts){
+  const full=tsBeats(ts), out=[]; let start=0, len=0, beats=0;
+  const close=end=>{ if(beats) out.push({start,end,len,state:Math.abs(len-full)<1e-9?'ok':len>full?'long':'short'}); };
+  cols.forEach((c,i)=>{ if(c==='|'){ close(i); start=i+1; len=0; beats=0; } else { len+=tabLen(d&&d[i]); beats++; } });
+  close(cols.length); return out;
+}
+// place the bar lines again from the lengths, from column `from` on (earlier bars stay)
+function tabRebar(cols,d,ts,from=0){
+  const full=tsBeats(ts); let start=0;
+  for(let i=Math.min(from,cols.length)-1;i>=0;i--) if(cols[i]==='|'){ start=i+1; break; }
+  const oc=[], od=[];
+  cols.forEach((c,i)=>{ if(c==='|'&&i>=from) return; oc.push(c); od.push(d?d[i]:null); });
+  const nc=oc.slice(0,start), nd=od.slice(0,start); let len=0;
+  for(let i=start;i<oc.length;i++){ nc.push(oc[i]); nd.push(od[i]);
+    if(oc[i]==='|'){ len=0; continue; }
+    len+=tabLen(od[i]); if(len>=full-1e-9){ nc.push('|'); nd.push(null); len=0; } }
+  return {cols:nc,d:nd};
+}
+// after Text mode: keep the lengths if the beats are still the same number
+function tabKeepD(oldCols,oldD,newCols){
+  if(!oldD) return null;
+  const lens=oldCols.map((c,i)=>c==='|'?null:oldD[i]).filter(x=>x!==null);
+  if(newCols.filter(c=>c!=='|').length!==lens.length) return null;
+  let k=0; return newCols.map(c=>c==='|'?null:lens[k++]);
+}
 function sanitizeTab(t){
   if(!t||typeof t!=='object'||!Array.isArray(t.s)||!Array.isArray(t.cols)) return null;
   const s=t.s.slice(0,8).map(v=>str(v).trim().slice(0,3)||'?'); if(s.length<4) return null;
@@ -87,6 +117,8 @@ function sanitizeTab(t){
   const y={l:str(t.l).trim().slice(0,40),at:str(t.at).trim().slice(0,40),n:Math.max(1,Math.min(50,parseInt(t.n,10)||1)),s,cols};
   if(str(t.after).trim()){ y.after=str(t.after).trim().slice(0,40); y.an=Math.max(1,Math.min(50,parseInt(t.an,10)||1)); }
   else if(t.after==='') y.after='';
+  if(Array.isArray(t.d)&&t.d.length===cols.length&&cols.every((c,i)=>c==='|'?t.d[i]==null:tabLen(t.d[i])>0)) y.d=cols.map((c,i)=>c==='|'?null:String(t.d[i]));
+  if(TAB_TS.includes(t.ts)&&t.ts!=='4/4') y.ts=t.ts;
   return y;
 }
 function sanitizeGig(g){
