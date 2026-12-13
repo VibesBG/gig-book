@@ -692,6 +692,15 @@ run([
        ok(`${big?'big ':''}${lang} ${v} ${w}px: switch on screen`, box.right<=d.documentElement.clientWidth+1, [box.right,d.documentElement.clientWidth]);
      } } }
    finally{ frame.style.width='500px'; } }],
+ ['G2 grips go round both ways: › on the last goes to the first, ‹ on the first to the last', async()=>{
+   const g=[{id:'gr',name:'G',sets:[{name:'',songs:[{title:'S',key:'C',sections:[{l:'V',c:['│ G │']}]}]}]}];
+   const d=await open('#gr-1',{'ag-gigs':g,'ag-seenWelcome':true});
+   d.querySelector('[data-act="chords"]').click(); await sleep(150);
+   const card=()=>d.querySelector('.dg[data-n="G"]'), lbl=()=>card().querySelector('.dgnav small').textContent, L=+lbl().split('/')[1];
+   for(let i=1;i<L;i++) card().querySelector('.dgv[data-d="1"]').click();
+   ok('at the last', lbl()===L+'/'+L, lbl());
+   card().querySelector('.dgv[data-d="1"]').click(); ok('› from the last: first', lbl()==='1/'+L, lbl());
+   card().querySelector('.dgv[data-d="-1"]').click(); ok('‹ from the first: last', lbl()===L+'/'+L, lbl()); }],
  ['S3 Chords / Lyrics switch: two equal halves that fill it, in both views', async()=>{
    const g=[{id:'vs',name:'V',sets:[{name:'',songs:[{title:'Song',key:'C',lyrics:'La la la',sections:[{l:'Verse',c:['│ C │ G │']}]}]}]}];
    const d=await open('#vs-1',{'ag-gigs':g,'ag-seenWelcome':true}); const widths=[];

@@ -1490,7 +1490,8 @@ function diagramsHTML(names){
 // ‹ › flips through the grips; the one you pick is remembered for that chord
 document.addEventListener('click',e=>{
   const b=e.target.closest('.dgv'); if(!b) return; const dg=b.closest('.dg'), n=dg.dataset.n, all=shapesFor(n);
-  store.set('shape:'+n,mod(Math.min(store.get('shape:'+n,0),all.length-1)+(+b.dataset.d),all.length)); dg.innerHTML=dgInner(n);
+  const L=all.length, i=Math.min(store.get('shape:'+n,0),L-1)+(+b.dataset.d);   // round in both directions (mod() is the 12-note one)
+  store.set('shape:'+n,((i%L)+L)%L); dg.innerHTML=dgInner(n);
 });
 // a ")" that closes "(Am)" goes, one that belongs to the name (Fm(maj7), C(+oct)) stays
 const chordsIn=text=>(text.match(/[A-G][#b]?[^\s\-→.]*/g)||[]).map(c=>{ while(c.endsWith(')')&&c.split(')').length>c.split('(').length) c=c.slice(0,-1); return c; });
