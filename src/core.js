@@ -109,6 +109,91 @@ function tabKeepD(oldCols,oldD,newCols){
   if(newCols.filter(c=>c!=='|').length!==lens.length) return null;
   let k=0; return newCols.map(c=>c==='|'?null:lens[k++]);
 }
+// The tab editor's model: a state and actions, so every edit can be tested without a screen.
+// st = {s, cols, d (null in an old tab without rhythm), ts, c, r, len, dot, pend, clip, err}
+// The cursor is on column c (a beat or a bar line) and string r; c === cols.length is the place after the end to type into.
+function tabEditNew(tab,strings){
+  const t=tab||{}, s=(t.s||strings||TAB_STD).slice();
+  const cols=(t.cols||[]).map(c=>c==='|'?'|':s.map((_,i)=>String(c[i]||'')));
+  const d=tab?(Array.isArray(t.d)&&t.d.length===cols.length?t.d.slice():null):[];
+  return {s,cols,d,ts:TAB_TS.includes(t.ts)?t.ts:'4/4',c:cols.length,r:0,len:'8',dot:false,pend:null,clip:null,err:null};
+}
+function tabEdit(st,a){
+  const cols=st.cols.map(c=>c==='|'?'|':c.slice()), d=st.d?st.d.slice():null, N=st.s.length;
+  let {c,r,len,dot,ts,clip}=st, pend=null, err=null;
+  const code=()=>len+(dot?'.':''), beat=i=>i<cols.length&&cols[i]!=='|';
+  const empty=()=>Array(N).fill(''), clamp=()=>{ c=Math.max(0,Math.min(c,cols.length)); r=Math.max(0,Math.min(r,N-1)); };
+  const put=(i,col,dd)=>{ cols.splice(i,0,col); if(d) d.splice(i,0,dd===undefined?(col==='|'?null:code()):dd); };
+  const del=(i,n=1)=>{ cols.splice(i,n); if(d) d.splice(i,n); };
+  const show=()=>{ if(d&&beat(c)&&d[c]){ len=d[c].replace('.',''); dot=d[c].endsWith('.'); } };
+  // the bar around column i: [start, end) of its beats; a bar line belongs to the bar before it
+  const barAt=i=>{ let e=i; if(cols[e]==='|') e--; let start=0, end=cols.length;
+    for(let j=e;j>=0;j--) if(cols[j]==='|'){ start=j+1; break; }
+    for(let j=Math.max(e,0);j<cols.length;j++) if(cols[j]==='|'){ end=j; break; }
+    return {start,end}; };
+  // a beat just written at the very end: close the bar when it is full
+  const autoBar=()=>{ if(!d||cols[cols.length-1]==='|') return; const f=tabFill(cols,d,ts), last=f[f.length-1];
+    if(last&&last.end===cols.length&&last.state==='ok') put(cols.length,'|'); };
+  // a place to write: a new beat at the end, or after a bar line the cursor is on
+  const slot=()=>{ let fresh=false; if(c>=cols.length){ put(cols.length,empty()); c=cols.length-1; fresh=true; } else if(cols[c]==='|'){ put(c+1,empty()); c++; } return fresh; };
+  const paste=(i,bar)=>{ // put a copied bar in after the bar that ends at i
+    let at=i; if(cols[at]==='|') at++; else if(at>0){ put(at,'|'); at++; }
+    bar.cols.forEach((x,j)=>put(at+j,x==='|'?'|':x.slice(),d?(bar.d?bar.d[j]:code()):undefined));
+    if(at+bar.cols.length<cols.length&&cols[at+bar.cols.length]!=='|') put(at+bar.cols.length,'|');
+    else if(at+bar.cols.length===cols.length&&d) put(cols.length,'|');
+    return at; };
+  switch(a.k){
+    case 'tap': c=a.c; r=a.r; clamp(); show(); break;
+    case 'move': { r+=a.dr||0; let step=a.dc||0;
+      while(step){ const dir=Math.sign(step); c+=dir; while(c>0&&c<cols.length&&cols[c]==='|') c+=dir; step-=dir; }
+      clamp(); show(); break; }
+    case 'digit': case 'x': {
+      const p=st.pend, fresh=slot();
+      let v=a.k==='x'?'x':String(a.v);
+      if(a.k==='digit'&&p&&p.c===c&&p.r===r&&a.t-p.t<=1000&&/^\d$/.test(cols[c][r])&&+(cols[c][r]+v)<=24) v=cols[c][r]+v;
+      else if(a.k==='digit') pend={c,r,t:a.t};
+      if(v.length>1) pend=null;
+      cols[c][r]=v; if(fresh) autoBar(); break; }
+    case 'tech': {
+      if(!beat(c)||!cols[c][r]){ err='note'; break; }
+      cols[c][r]=(cols[c][r]+a.v).slice(0,8);
+      if(d&&/^[hp\/\\]$/.test(a.v)){ if(c+1<cols.length&&!(beat(c+1)&&!cols[c+1][r])) put(c+1,empty()); c++; }
+      break; }
+    case 'len': len=a.v; if(d&&beat(c)) d[c]=code(); break;
+    case 'dot': dot=!dot; if(d&&beat(c)) d[c]=code(); break;
+    case 'next':
+      if(c>=cols.length){ put(cols.length,empty()); autoBar(); c=cols.length; }
+      else { c++; while(c<cols.length&&cols[c]==='|') c++; show(); }
+      break;
+    case 'insert': put(c,empty()); break;
+    case 'delbeat': if(c<cols.length) del(c); clamp(); break;
+    case 'back':
+      if(c>=cols.length){ if(!cols.length) break; c=cols.length-1; if(cols[c]==='|'){ del(c); c=cols.length; break; } }
+      if(cols[c]==='|') del(c);
+      else if(cols[c][r]) cols[c][r]='';
+      else { del(c); if(c>0) c--; }
+      clamp(); break;
+    case 'bar': if(cols[c]==='|') del(c); else { put(c,'|'); c++; } break;
+    case 'barCopy': { const b=barAt(c); clip={cols:cols.slice(b.start,b.end).map(x=>x.slice()),d:d?d.slice(b.start,b.end):null}; break; }
+    case 'barPaste': case 'barDup': {
+      const b=barAt(c), src=a.k==='barDup'?{cols:cols.slice(b.start,b.end).map(x=>x.slice()),d:d?d.slice(b.start,b.end):null}:clip;
+      if(!src||!src.cols.length){ err='clip'; break; }
+      c=paste(b.end,src); break; }
+    case 'barDel': { const b=barAt(c); if(b.end<cols.length) del(b.start,b.end-b.start+1); else if(b.start>0) del(b.start-1,b.end-b.start+1); else del(b.start,b.end-b.start); c=b.start; clamp(); break; }
+    case 'barClear': { const b=barAt(c); for(let j=b.start;j<b.end;j++) cols[j]=empty(); break; }
+    case 'rebar': if(d){ const b=barAt(c), x=tabRebar(cols,d,ts,b.start); cols.splice(0,cols.length,...x.cols); d.splice(0,d.length,...x.d); clamp(); } break;
+    case 'ts': ts=TAB_TS.includes(a.v)?a.v:'4/4'; if(d){ const x=tabRebar(cols,d,ts,0); cols.splice(0,cols.length,...x.cols); d.splice(0,d.length,...x.d); clamp(); } break;
+    case 'rhythm': if(!d) return Object.assign({},st,{d:cols.map(x=>x==='|'?null:'8'),len:'8',dot:false,err:null,pend:null});
+  }
+  return {s:st.s,cols,d,ts,c,r,len,dot,pend,clip,err};
+}
+// what gets saved: an old tab is cleaned as before (no empty beats or bar lines at the ends); a rhythm tab keeps its rests
+function tabEditOut(st){
+  const cols=st.cols.map(c=>c==='|'?'|':c.slice()), d=st.d?st.d.slice():null, has=c=>Array.isArray(c)&&c.some(Boolean);
+  if(d){ while(cols.length&&cols[cols.length-1]==='|'){ cols.pop(); d.pop(); } }
+  else { while(cols.length&&(cols[cols.length-1]==='|'||!has(cols[cols.length-1]))) cols.pop(); while(cols.length&&cols[0]==='|') cols.shift(); }
+  const o={s:st.s.slice(),cols}; if(d) o.d=d; if(d&&st.ts!=='4/4') o.ts=st.ts; return o;
+}
 function sanitizeTab(t){
   if(!t||typeof t!=='object'||!Array.isArray(t.s)||!Array.isArray(t.cols)) return null;
   const s=t.s.slice(0,8).map(v=>str(v).trim().slice(0,3)||'?'); if(s.length<4) return null;
