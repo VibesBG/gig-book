@@ -356,19 +356,29 @@ function sheetBody(lines){
   const german=isGerman(lines);
   const sections=[], stanzas=[]; let sec=null, st=null, blank=false, keyHint='', bpm=0;
   const verse=l=>{ st={l,lines:[]}; stanzas.push(st); };
-  lines.forEach(t=>{
+  const lyricAt=j=>{ const n=lines[j]; return !!n&&!sheetLabel(n)&&!chordLineKind(n,german)&&!isTabLine(n)&&!/^(?:key|тоналност|bpm|tempo|темпо|tuning|строй|strumming|difficulty|author|chords?)\s*[:\-]/i.test(n); };
+  lines.forEach((t,j)=>{
     if(!t){ blank=true; if(st&&st.lines.length) st=null; return; }
     let m=t.match(/^(?:key|тоналност)\s*[:\-]\s*(\S+)/i); if(m){ const c=chordOf(m[1],german); if(c) keyHint=c.match(/^[A-G][#b]?m?(?!aj)/)[0]; return; }
     m=t.match(/^(?:bpm|tempo|темпо)\s*[:\-]?\s*(\d{2,3})\b/i); if(m){ bpm=+m[1]; return; }
     if(/^(?:tuning|строй|strumming|difficulty|author|chords?)\s*[:\-]/i.test(t)||isTabLine(t)){ blank=false; return; }
     const lab=sheetLabel(t);
-    if(lab){ sec={l:lab.l,c:[]}; sections.push(sec); verse(lab.l);
+    if(lab){ sec={l:lab.l,c:[]}; sections.push(sec); verse(lab.l); if(lab.rest&&/[|│]/.test(lab.rest)) sec.hand=true;
       if(lab.rest){ const ws=sheetWords(markReps(lab.rest)); if(ws.length<=2||ws.some(w=>chordOf(w,german)||/^\/x\d+\/$/.test(w)||/^\[/.test(w))) sec.c.push(sheetChordLine(lab.rest,german)); else st.lines.push(lab.rest); } }
-    else if(chordLineKind(t,german)){ if(!sec||(blank&&sec.c.length)){ sec={l:'',c:[]}; sections.push(sec); } const c=sheetChordLine(t,german); if(c) sec.c.push(c); }
+    else if(chordLineKind(t,german)){ if(!sec||(blank&&sec.c.length)){ sec={l:'',c:[]}; sections.push(sec); } if(/[|│]/.test(t)) sec.hand=true; const c=sheetChordLine(t,german); if(c){ sec.c.push(c); if(lyricAt(j+1)) sec.over=(sec.over||0)+1; else sec.only=(sec.only||0)+1; } }
     else { if(!st) verse(''); st.lines.push(t); }
     blank=false;
   });
-  const secs=sections.filter(s=>s.c.length);
+  // Chords that stood over words follow the words' lines (2 here, 1 there, 4 after): the Chords view gets even rows of four,
+  // a row that repeats is written once with ×N. Bar lines written by hand, notes and repeats stay as they were.
+  // Lines of chords alone are kept as the author wrote them; the same line twice in a row becomes one with ×2.
+  const once=rows=>{ const out=[]; rows.forEach(r=>{ const k=r.join('│'), last=out[out.length-1]; if(last&&last.k===k) last.n++; else out.push({k,r,n:1}); });
+    return out.map(o=>'│ '+o.r.join(' │ ')+' │'+(o.n>1?'  /x'+o.n+'/':'')); };
+  const reflow=s=>{ if(s.hand||s.c.some(l=>tokens(l).some(x=>x.k!=='ch'))) return s.c;
+    const rows=s.c.map(l=>tokens(l).map(x=>x.v));
+    if((s.over||0)<(s.only||0)) return once(rows);
+    const bars=rows.flat(), r4=[]; for(let i=0;i<bars.length;i+=4) r4.push(bars.slice(i,i+4)); return once(r4); };
+  const secs=sections.filter(s=>s.c.length).map(s=>({l:s.l,c:reflow(s)}));
   const first=(secs.flatMap(x=>x.c.flatMap(l=>tokens(l))).find(x=>x.k==='ch')||{v:''}).v.split(/[\s\-→]+/)[0];
   const km=first.match(/^([A-G][#b]?)(m(?!aj))?/);
   return {sections:secs,lyrics:stanzas.filter(s=>s.lines.length).map(s=>(s.l?'['+s.l+']\n':'')+s.lines.join('\n')).join('\n\n'),key:keyHint||(km?km[1]+(km[2]?'m':''):''),bpm};
@@ -504,6 +514,21 @@ function sheetFromLines(lines){
   return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 // The kept text -> what to draw: parts, lines of {c (chord), t (the words under it)}, chord-only lines, gaps
+// Songs pasted before the Chords view got even rows kept one row per sung line (2 chords, then 1, then 4…).
+// If a song's chords are still exactly that (nobody changed them by hand), give back the even rows; otherwise null.
+function tidySections(song){
+  if(!song||!song.sheet||!Array.isArray(song.sections)||!song.sections.length) return null;
+  const rowsOf=secs=>secs.flatMap(x=>(x.c||[]).map(l=>tokens(l).map(t=>t.k==='ch'?t.v:'?'+t.v)));
+  const old=sheetLines(song.sheet).filter(L=>L.k!=='blank'&&L.k!=='label'&&L.segs.some(x=>x.c&&!x.note)).map(L=>L.segs.filter(x=>x.c&&!x.note).map(x=>x.c));
+  const have=rowsOf(song.sections);
+  if(JSON.stringify(have)!==JSON.stringify(old)) return null;
+  const fresh=sheetBody(sheetToTwoLines(song.sheet).split('\n')).sections;
+  const flat=r=>r.flat().filter(v=>!/^[?×]/.test(v)).join(' ');
+  if(JSON.stringify(fresh)===JSON.stringify(song.sections)) return null;
+  // the same chords in the same order (×N repeats spelled out), only in other rows
+  const spell=secs=>secs.flatMap(x=>(x.c||[]).flatMap(l=>{ const ts=tokens(l), r=ts.filter(t=>t.k==='ch').map(t=>t.v), n=ts.find(t=>t.k==='rep'); return Array(n?+n.v.slice(1):1).fill(r).flat(); })).join(' ');
+  return spell(fresh)===flat(have)?fresh:null;
+}
 function sheetLines(sheet){
   return String(sheet||'').replace(/\r/g,'').split('\n').map(line=>{
     const t=line.replace(/\s+$/,'');

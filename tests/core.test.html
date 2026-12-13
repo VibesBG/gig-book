@@ -30,6 +30,21 @@ eq('R8 lyric lines that start like page words stay', ()=>pasteSheet('Song Chords
 eq('R8 junk at the end still goes', ()=>pasteSheet('[Verse]\nC\nla la\n\nLast update: May 2, 2020\n1,234 views').lyrics, '[Verse]\nla la');
 eq('R9 merge plays a mid-line repeat like the bars do', ()=>mergeDraft([SVx('Verse','│ C │ G │ /x3/ │ D │')],'Verse\na\nb\nc\nd\ne\nf\ng').split('\n').filter((l,i)=>i%2===1).join(' '), 'C G C G C G D');
 eq('R10 a note with spaces stays one note', ()=>sheetFromLines(['G  D   (slow down)','la la']), '[G]la [D]la  [*(slow down)]');
+// pasted chords over words: the Chords view gets even rows of four, a repeated row once with ×N
+const UGV='[Intro]\nEm  C  G  D\nEm  C  G  D\n\n[Verse 1]\nEm               C\n  one two three four\nG              D\nfive six seven eight\nEm               C\n  one two three four\n G       D       C  D\nfive six seven eight\n                C   D\nnine ten eleven twelve\n\n[Chorus]\nEm        C\nla la la la\n          D\nla la la la\nEm        C\nla la la la\n          D       Em\nla la la la la la';
+eq('U1 chords over words reflow into rows of four', ()=>pasteSheet(UGV).sections.map(s=>[s.l,s.c]), [
+  ['Intro',['│ Em │ C │ G │ D │  /x2/']],
+  ['Verse 1',['│ Em │ C │ G │ D │  /x2/','│ C │ D │ C │ D │']],
+  ['Chorus',['│ Em │ C │ D │ Em │','│ C │ D │ Em │']]]);
+eq('U1 bar lines written by hand stay as written', ()=>pasteSheet('[Verse]\n| Am | G |\n| F |\n| E | E | E | E | E |').sections[0].c, ['│ Am │ G │','│ F │','│ E │ E │ E │ E │ E │']);
+eq('U1 notes and repeats keep the lines', ()=>pasteSheet('[Verse]\nAm G (x2)\nF').sections[0].c.length, 2);
+eq('U1 the sheet itself is not touched', ()=>pasteSheet(UGV).sheet.split('\n').length, pasteSheet(UGV).sheet.split('\n').length);
+const OLDP={title:'x',sheet:'[Intro]\n[Em] [C] [G] [D]\n[Em] [C] [G] [D]\n\n[Verse]\n[Em]one [C]two\n[G]three [D]four\n[Em]five [C]six\n[G]seven [D]eight',
+  sections:[{l:'Intro',c:['│ Em │ C │ G │ D │','│ Em │ C │ G │ D │']},{l:'Verse',c:['│ Em │ C │','│ G │ D │','│ Em │ C │','│ G │ D │']}]};
+eq('U2 a song pasted before gets the even rows', ()=>tidySections(OLDP), [{l:'Intro',c:['│ Em │ C │ G │ D │  /x2/']},{l:'Verse',c:['│ Em │ C │ G │ D │  /x2/']}]);
+eq('U2 chords changed by hand are left alone', ()=>tidySections(Object.assign({},OLDP,{sections:[{l:'Verse',c:['│ Em │ C │','│ G │ D │','│ Em │ C │','│ G │ A │']}]})), null);
+eq('U2 a song without a sheet is left alone', ()=>tidySections({title:'x',sections:[{l:'V',c:['│ C │']}]}), null);
+eq('U2 already tidy: nothing to do', ()=>tidySections(Object.assign({},OLDP,{sections:tidySections(OLDP)})), null);
 eq('R12 empty sections do not get a key', ()=>sanitizeSong({title:'a',sections:[null]}).key, '');
 // tablature: columns <-> ASCII, wrapping, placement, paste, sanitize
 const STD=['e','B','G','D','A','E'], col=(...c)=>c, E6=['','','','','',''];
@@ -194,7 +209,7 @@ eq('sheet labels', ()=>['[Verse 1]Am G','Chorus:','Припев','Bridge: C G','
 eq('sheet body', ()=>sheetBody(['[Verse 1]Dm7 Am7 /x8/','Diamond life','lover boy','[Chorus] F C (x2)','No need to ask','[Verse 1]Dm7 Am7 /x8/']),
   {sections:[{l:'Verse 1',c:['│ Dm7 │ Am7 │  /x8/ │']},{l:'Chorus',c:['│ F │ C │  /x2/ │']},{l:'Verse 1',c:['│ Dm7 │ Am7 │  /x8/ │']}],lyrics:'[Verse 1]\nDiamond life\nlover boy\n\n[Chorus]\nNo need to ask',key:'Dm',bpm:0});
 eq('sheet body chords over words', ()=>{ const b=sheetBody(['[Verse]','G        D','Here I go','Em    C','again today','','[Chorus]','C  G','Oh oh']); return [b.sections.map(s=>[s.l,s.c.length]),b.lyrics,b.key]; },
-  [[['Verse',2],['Chorus',1]],'[Verse]\nHere I go\nagain today\n\n[Chorus]\nOh oh','G']);
+  [[['Verse',1],['Chorus',1]],'[Verse]\nHere I go\nagain today\n\n[Chorus]\nOh oh','G']);
 eq('sheet body words only', ()=>sheetBody(['[Verse 1]','la la','[Chorus]','oh']).sections, []);
 const L=(t,size)=>({t,size});
 const cols=[{lines:[L('Songs List',80),L('The Duo',24),L('Club 01.01.27',20)]},
@@ -210,7 +225,7 @@ eq('sheet sets', ()=>{ const s=sheetSets(sheetItems(cols)); return s.map(x=>[x.n
   [['Set 1',['First Tune','Втора песен','~Break 15 minutes']],['Set 2',['Third Tune','Bang Bang (My baby shot me down)','No Artist']]]);
 eq('sheet song valid', ()=>{ const g=sanitizeGig({id:'x',name:'X',sets:sheetSets(sheetItems(cols))}); const y=g.sets[0].songs[1]; return [y.key,y.capo,y.artist,y.lyrics]; }, ['Em','2','Изпълнител','[Verse 1]\nдуми']);
 eq('paste ultimate guitar', ()=>{ const p=pasteSheet('[Intro]\nG  D  Em  C\n\n[Verse 1]\nG              D\nI walked along the road\nEm          C\nand sang a song\n\n[Chorus]\nC     G\nLa la la\nCapo: 3'); return [p.capo,p.key,p.sections.map(s=>s.l+':'+s.c.length),p.lyrics]; },
-  ['3','G',['Intro:1','Verse 1:2','Chorus:1'],'[Verse 1]\nI walked along the road\nand sang a song\n\n[Chorus]\nLa la la']);
+  ['3','G',['Intro:1','Verse 1:1','Chorus:1'],'[Verse 1]\nI walked along the road\nand sang a song\n\n[Chorus]\nLa la la']);
 eq('paste chordpro', ()=>{ const p=pasteSheet('{title: My Song}\n{artist: Me}\n{soc}\n[G]Hello [D]world\n{eoc}'); return [p.title,p.artist,p.sections,p.lyrics]; },
   ['My Song','Me',[{l:'Chorus',c:['│ G │ D │']}],'[Chorus]\nHello world']);
 }

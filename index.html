@@ -353,6 +353,10 @@ body{font-size:16px;letter-spacing:.005em}
 .tl{margin:0 0 .35em;overflow-wrap:anywhere}
 .tl.hc{display:flex;flex-wrap:wrap;align-items:flex-end}
 .tu{display:inline-flex;flex-direction:column;white-space:pre}
+.wd{display:inline-flex;align-items:flex-end;white-space:nowrap}
+.tu.nc .tn{display:none}
+.tl.hc .tu:not(.push) > .tc{width:0;padding-right:0;overflow:visible}
+.tl.tnote{color:var(--muted);font-style:italic;font-size:.72em;line-height:1.3}
 .tc,.tn{display:block;min-height:1.15em;font-family:var(--f-cond);font-weight:800;font-size:.92em;line-height:1.15;color:var(--accent);padding-right:.35em;white-space:nowrap}
 .tc[data-ch]{cursor:pointer}
 .tc.note{color:var(--muted);font-weight:700;font-size:.75em}
@@ -800,19 +804,29 @@ function sheetBody(lines){
   const german=isGerman(lines);
   const sections=[], stanzas=[]; let sec=null, st=null, blank=false, keyHint='', bpm=0;
   const verse=l=>{ st={l,lines:[]}; stanzas.push(st); };
-  lines.forEach(t=>{
+  const lyricAt=j=>{ const n=lines[j]; return !!n&&!sheetLabel(n)&&!chordLineKind(n,german)&&!isTabLine(n)&&!/^(?:key|тоналност|bpm|tempo|темпо|tuning|строй|strumming|difficulty|author|chords?)\s*[:\-]/i.test(n); };
+  lines.forEach((t,j)=>{
     if(!t){ blank=true; if(st&&st.lines.length) st=null; return; }
     let m=t.match(/^(?:key|тоналност)\s*[:\-]\s*(\S+)/i); if(m){ const c=chordOf(m[1],german); if(c) keyHint=c.match(/^[A-G][#b]?m?(?!aj)/)[0]; return; }
     m=t.match(/^(?:bpm|tempo|темпо)\s*[:\-]?\s*(\d{2,3})\b/i); if(m){ bpm=+m[1]; return; }
     if(/^(?:tuning|строй|strumming|difficulty|author|chords?)\s*[:\-]/i.test(t)||isTabLine(t)){ blank=false; return; }
     const lab=sheetLabel(t);
-    if(lab){ sec={l:lab.l,c:[]}; sections.push(sec); verse(lab.l);
+    if(lab){ sec={l:lab.l,c:[]}; sections.push(sec); verse(lab.l); if(lab.rest&&/[|│]/.test(lab.rest)) sec.hand=true;
       if(lab.rest){ const ws=sheetWords(markReps(lab.rest)); if(ws.length<=2||ws.some(w=>chordOf(w,german)||/^\/x\d+\/$/.test(w)||/^\[/.test(w))) sec.c.push(sheetChordLine(lab.rest,german)); else st.lines.push(lab.rest); } }
-    else if(chordLineKind(t,german)){ if(!sec||(blank&&sec.c.length)){ sec={l:'',c:[]}; sections.push(sec); } const c=sheetChordLine(t,german); if(c) sec.c.push(c); }
+    else if(chordLineKind(t,german)){ if(!sec||(blank&&sec.c.length)){ sec={l:'',c:[]}; sections.push(sec); } if(/[|│]/.test(t)) sec.hand=true; const c=sheetChordLine(t,german); if(c){ sec.c.push(c); if(lyricAt(j+1)) sec.over=(sec.over||0)+1; else sec.only=(sec.only||0)+1; } }
     else { if(!st) verse(''); st.lines.push(t); }
     blank=false;
   });
-  const secs=sections.filter(s=>s.c.length);
+  // Chords that stood over words follow the words' lines (2 here, 1 there, 4 after): the Chords view gets even rows of four,
+  // a row that repeats is written once with ×N. Bar lines written by hand, notes and repeats stay as they were.
+  // Lines of chords alone are kept as the author wrote them; the same line twice in a row becomes one with ×2.
+  const once=rows=>{ const out=[]; rows.forEach(r=>{ const k=r.join('│'), last=out[out.length-1]; if(last&&last.k===k) last.n++; else out.push({k,r,n:1}); });
+    return out.map(o=>'│ '+o.r.join(' │ ')+' │'+(o.n>1?'  /x'+o.n+'/':'')); };
+  const reflow=s=>{ if(s.hand||s.c.some(l=>tokens(l).some(x=>x.k!=='ch'))) return s.c;
+    const rows=s.c.map(l=>tokens(l).map(x=>x.v));
+    if((s.over||0)<(s.only||0)) return once(rows);
+    const bars=rows.flat(), r4=[]; for(let i=0;i<bars.length;i+=4) r4.push(bars.slice(i,i+4)); return once(r4); };
+  const secs=sections.filter(s=>s.c.length).map(s=>({l:s.l,c:reflow(s)}));
   const first=(secs.flatMap(x=>x.c.flatMap(l=>tokens(l))).find(x=>x.k==='ch')||{v:''}).v.split(/[\s\-→]+/)[0];
   const km=first.match(/^([A-G][#b]?)(m(?!aj))?/);
   return {sections:secs,lyrics:stanzas.filter(s=>s.lines.length).map(s=>(s.l?'['+s.l+']\n':'')+s.lines.join('\n')).join('\n\n'),key:keyHint||(km?km[1]+(km[2]?'m':''):''),bpm};
@@ -948,6 +962,21 @@ function sheetFromLines(lines){
   return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 // The kept text -> what to draw: parts, lines of {c (chord), t (the words under it)}, chord-only lines, gaps
+// Songs pasted before the Chords view got even rows kept one row per sung line (2 chords, then 1, then 4…).
+// If a song's chords are still exactly that (nobody changed them by hand), give back the even rows; otherwise null.
+function tidySections(song){
+  if(!song||!song.sheet||!Array.isArray(song.sections)||!song.sections.length) return null;
+  const rowsOf=secs=>secs.flatMap(x=>(x.c||[]).map(l=>tokens(l).map(t=>t.k==='ch'?t.v:'?'+t.v)));
+  const old=sheetLines(song.sheet).filter(L=>L.k!=='blank'&&L.k!=='label'&&L.segs.some(x=>x.c&&!x.note)).map(L=>L.segs.filter(x=>x.c&&!x.note).map(x=>x.c));
+  const have=rowsOf(song.sections);
+  if(JSON.stringify(have)!==JSON.stringify(old)) return null;
+  const fresh=sheetBody(sheetToTwoLines(song.sheet).split('\n')).sections;
+  const flat=r=>r.flat().filter(v=>!/^[?×]/.test(v)).join(' ');
+  if(JSON.stringify(fresh)===JSON.stringify(song.sections)) return null;
+  // the same chords in the same order (×N repeats spelled out), only in other rows
+  const spell=secs=>secs.flatMap(x=>(x.c||[]).flatMap(l=>{ const ts=tokens(l), r=ts.filter(t=>t.k==='ch').map(t=>t.v), n=ts.find(t=>t.k==='rep'); return Array(n?+n.v.slice(1):1).fill(r).flat(); })).join(' ');
+  return spell(fresh)===flat(have)?fresh:null;
+}
 function sheetLines(sheet){
   return String(sheet||'').replace(/\r/g,'').split('\n').map(line=>{
     const t=line.replace(/\s+$/,'');
@@ -1209,7 +1238,7 @@ function rebuild(){
   LISTS=(GIGS.length&&!prefs.showExample?[]:[EXAMPLE]).concat(GIGS);
   LISTS.forEach(L=>{
     L.songs=[];
-    L.sets.forEach(s=>s.songs.forEach(x=>{ if(x.title){ x.set=s.name; x.idx=L.songs.length; x.list=L;
+    L.sets.forEach(s=>s.songs.forEach(x=>{ if(x.title){ x.set=s.name; x.idx=L.songs.length; x.list=L; const ts=tidySections(x); if(ts) x.sections=ts;
       x.no=s.name==='Bonus'?'B'+(L.songs.filter(y=>y.set==='Bonus').length+1):String(L.songs.filter(y=>y.set!=='Bonus').length+1);
       L.songs.push(x);} }));
   });
@@ -1372,7 +1401,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=5;
+const ABOUT_V=6;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -1579,16 +1608,28 @@ function togetherHTML(sheet,shift,flats,tabs,ed,moved){
   h+=TB(pl.start);
   const close=()=>{ if(open){ h+='</div>'; open=false; } }, start=lbl=>{ close(); h+=`<div class="tst${lbl&&CHO_RX.test(lbl)?' cho':''}">`+(lbl?`<span class="lbl">${esc(lbl)}</span>`:''); open=true; };
   const chord=x=>x.note?`<b class="tc note">${esc(x.c)}</b>`:(v=>`<b class="tc" role="button" tabindex="0" data-ch="${esc(v)}">${esc(v)}</b>`)(xform(x.c,shift,flats));
+  let hint=false;   // "Hint: …" / "Note: …" from the page, and the lines that go on with it, are a quiet note
   lines.forEach(L=>{
-    if(L.k==='blank'){ close(); return; }
-    if(L.k==='label'){ close(); h+=TB(pl.at[part]); part++; start(L.l); return; }
+    if(L.k==='blank'){ close(); hint=false; return; }
+    if(L.k==='label'){ close(); hint=false; h+=TB(pl.at[part]); part++; start(L.l); return; }
     if(!open) start('');
-    if(L.k==='chords'){ h+='<div class="tl tco">'+L.segs.map(chord).join('')+'</div>'; return; }
-    if(!L.segs.some(x=>x.c)){ h+=`<div class="tl">${esc(L.segs.map(x=>x.t).join(''))}</div>`; return; }
-    h+='<div class="tl hc">'+L.segs.map(x=>{
+    if(L.k==='chords'){ hint=false; h+='<div class="tl tco">'+L.segs.map(chord).join('')+'</div>'; return; }
+    if(!L.segs.some(x=>x.c)){ const t=L.segs.map(x=>x.t).join(''); if(/^\s*(hint|note|tip|n\.\s?b\.|забележка|бележка|съвет)\s*[:\-–]/i.test(t)) hint=true;
+      h+=`<div class="tl${hint?' tnote':''}">${esc(t)}</div>`; return; }
+    hint=false;
+    // a chord a few spaces before a word sits on the word (pages indent the words under a pickup chord)
+    const segs=L.segs.map(x=>Object.assign({},x));
+    segs.forEach((x,j)=>{ const m=x.c&&x.t.match(/^(\s+)(?=\S)/); if(m){ x.t=x.t.slice(m[1].length); if(j) segs[j-1].t+=m[1]; } });
+    // units: a chord (or an empty place for one) over a piece of text; the pieces of one word are kept together
+    const units=[]; segs.forEach(x=>{
       const m=x.t.match(/^(\S*\s*)([\s\S]*)$/), head=m[1], rest=m[2].match(/\S+\s*|\s+/g)||[];
-      return `<span class="tu">${x.c?chord(x):'<b class="tn"></b>'}<span>${esc(head)||'&nbsp;'}</span></span>`+rest.map(w=>`<span class="tu"><b class="tn"></b><span>${esc(w)}</span></span>`).join('');
-    }).join('')+'</div>';
+      units.push({h:x.c?chord(x):'<b class="tn"></b>',t:head});
+      rest.forEach(w=>units.push({h:'<b class="tn"></b>',t:w}));
+    });
+    let out='', word='', n=0;
+    const flush=()=>{ if(word){ out+=n>1?`<span class="wd">${word}</span>`:word; word=''; n=0; } };
+    units.forEach(u=>{ word+=`<span class="tu">${u.h}<span>${esc(u.t)||'&nbsp;'}</span></span>`; n++; if(!u.t||/\s$/.test(u.t)) flush(); });
+    flush(); h+='<div class="tl hc">'+out+'</div>';
   });
   close(); h+=TB(pl.at[part])+TB(pl.end); return h+'</div>';
 }
@@ -1739,13 +1780,23 @@ function showSong(i){
   $('nextBtn').disabled=!n; $('nextT').textContent=n?n.title:tr('End of setlist');
   if(metro.on&&metro.song!==s){ if(metro.song&&metro.song.title===s.title&&metro.song.list&&metro.song.list.id===LIST.id) metro.song=s; else metroStop(); }
   syncScrollUI(); if(scrolling) markLine(playLine,false);
-  fitVsw();
+  fitVsw(); fitTogether();
 }
+// A long line wraps on a phone: the rows that got no chord drop the empty chord row above their words
+// A chord wider than its syllable reaches over the next syllables (like a printed songbook) unless it would run into the next chord.
+function fitTogether(){ view.querySelectorAll('.together .tl.hc').forEach(l=>{
+  const us=[...l.querySelectorAll('.tu')]; us.forEach(u=>u.classList.remove('nc','push'));
+  const cs=[...l.querySelectorAll('.tu > .tc')], gap=parseFloat(getComputedStyle(l).fontSize)*.3, right=l.getBoundingClientRect().right;
+  cs.forEach((c,i)=>{ const r=document.createRange(); r.selectNodeContents(c); const me=r.getBoundingClientRect(), nx=cs[i+1];
+    let limit=right; if(nx){ const nr=nx.getBoundingClientRect(); if(Math.abs(nr.top-c.getBoundingClientRect().top)<4) limit=nr.left-gap; }
+    if(me.right>limit) c.parentNode.classList.add('push'); });
+  const rows=new Map(); us.forEach(u=>{ const k=Math.round(u.getBoundingClientRect().top); (rows.get(k)||rows.set(k,[]).get(k)).push(u); });
+  rows.forEach(r=>{ if(!r.some(u=>u.querySelector('.tc'))) r.forEach(u=>u.classList.add('nc')); }); }); }
 // The view names must never be cut off: phones with bigger system text or narrow screens get a smaller size, just enough to fit
 function fitVsw(){ const bs=[...view.querySelectorAll('.vsw button')]; if(!bs.length) return;
   bs.forEach(b=>b.style.fontSize=''); let f=parseFloat(getComputedStyle(bs[0]).fontSize), n=0;
   while(bs.some(b=>b.scrollWidth>b.clientWidth+1)&&f>9&&n++<30){ f-=.5; bs.forEach(b=>b.style.fontSize=f+'px'); } }
-{ let t, lastW=innerWidth; addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(()=>{ fitVsw(); if(innerWidth!==lastW){ lastW=innerWidth; if(cur>=0&&view.querySelector('.tab')&&!sheetOpen()) rerender(); } },60); }); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitVsw); }
+{ let t, lastW=innerWidth; addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(()=>{ fitVsw(); fitTogether(); if(innerWidth!==lastW){ lastW=innerWidth; if(cur>=0&&view.querySelector('.tab')&&!sheetOpen()) rerender(); } },60); }); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ fitVsw(); fitTogether(); }); }
 // "≈ 24 min left in this set" (this song included)
 function setLeft(s){
   const tl=gigTimeline(LIST); let out='';

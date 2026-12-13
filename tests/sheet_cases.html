@@ -16,7 +16,7 @@ t('label + chords, no colon', ()=>ch('Intro G D Em C'), ['Intro: G D Em C']);
 t('label in parens', ()=>[ch('(Chorus)\nC G\nla la'),ly('(Chorus)\nC G\nla la')], [['Chorus: C G'],'[Chorus]\nla la']);
 t('uppercase labels', ()=>ch('VERSE 1:\nAm G\nwords\nCHORUS\nF C'), ['VERSE 1: Am G','CHORUS: F C']);
 t('bulgarian labels', ()=>ch('Куплет 1:\nAm G\nдуми\nПрипев x2\nF C\nСоло\nE'), ['Куплет 1: Am G','Припев x2: F C','Соло: E']);
-t('chords over words (spaces)', ()=>[ch('[Verse 1]\nG          D\nI walked along\n   Em        C\nthe river side'),ly('[Verse 1]\nG          D\nI walked along\n   Em        C\nthe river side')], [['Verse 1: G D / Em C'],'[Verse 1]\nI walked along\nthe river side']);
+t('chords over words (spaces)', ()=>[ch('[Verse 1]\nG          D\nI walked along\n   Em        C\nthe river side'),ly('[Verse 1]\nG          D\nI walked along\n   Em        C\nthe river side')], [['Verse 1: G D Em C'],'[Verse 1]\nI walked along\nthe river side']);
 t('complex chords', ()=>ch('Verse\nCmaj7 A7sus4 F#m7b5 Bbadd9 Gdim7 E5 C/G Dm(maj7) A7(b9) Esus C+ Fm6'), ['Verse: Cmaj7 A7sus4 F#m7b5 Bbadd9 Gdim7 E5 C/G Dm(maj7) A7(b9) Esus C+ Fm6']);
 t('German H = B', ()=>ch('Verse\nE H C#m A\nHm7 G'), ['Verse: E B C#m A / Bm7 G']);
 t('German B = Bb when H is used', ()=>ch('Verse\nF B C\nH7 E'), ['Verse: F Bb C / B7 E']);
@@ -29,7 +29,7 @@ t('lyric starting with A is words', ()=>[ch('Verse\nG D\nA man walked in\nAm I w
 t('tab lines skipped', ()=>[ch('Riff\ne|-----0-----|\nB|---1---1---|\nG D'),ly('Riff\ne|-----0-----|\nB|---1---1---|\nG D')], [['Riff: G D'],'']);
 t('ultimate guitar header', ()=>{ const p=P('Tuning: E A D G B E\nKey: Am\nCapo: 2nd fret\n\n[Intro]\nAm G F\n\n[Verse 1]\nAm          G\nWords here'); return [p.key,p.capo,p.sections.length,p.lyrics]; }, ['Am','2',2,'[Verse 1]\nWords here']);
 t('chordpro inline', ()=>{ const p=P('{t:Song}\n{st:Band}\n[G]Hello [D/F#]there [Em]friend'); return [p.title,p.artist,ch('[G]Hello [D/F#]there [Em]friend'),p.lyrics]; }, ['Song','Band',['G D/F# Em'],'Hello there friend']);
-t('no labels at all', ()=>[ch('G D\nfirst line\nEm C\nsecond line'),ly('G D\nfirst line\nEm C\nsecond line')], [['G D / Em C'],'first line\nsecond line']);
+t('no labels at all', ()=>[ch('G D\nfirst line\nEm C\nsecond line'),ly('G D\nfirst line\nEm C\nsecond line')], [['G D Em C'],'first line\nsecond line']);
 t('blank lines split parts without labels', ()=>ch('G D\nline\n\nC F\nline two'), ['G D','C F']);
 t('only words', ()=>[P('just\nsome words\n\nmore').sections.length,ly('just\nsome words\n\nmore')], [0,'just\nsome words\n\nmore']);
 t('key guess skips notes', ()=>P('Intro\n(riff) G D').key, 'G');

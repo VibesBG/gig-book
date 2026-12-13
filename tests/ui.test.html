@@ -322,7 +322,7 @@ run([
    const b=S('Малка лодка'); ok('cyrillic, capo, artist', b.artist==='Сините птици'&&b.capo==='2'&&b.key==='Bm'&&/Плува малка лодка/.test(b.lyrics)&&b.sections[1].l==='Припев', b);
    ok('slash chords', S('Slow Train').sections[0].c[0]==='│ Am/F │ Am/C │ Am │ G │  /x2/ │', S('Slow Train').sections[0].c[0]);
    const w=S('Words Only'); ok('lyrics only', w.sections.length===0&&/Just the words here/.test(w.lyrics), w);
-   const s=S('Sunday Song'); ok('chords over words page', s.artist==='Plain Printers'&&s.key==='G'&&s.sections.length===2&&s.sections[0].c.length===2&&s.lyrics==='[Verse]\nI wake up on a Sunday\nand nothing has to happen\n\n[Chorus]\nSunday, stay a while', s);
+   const s=S('Sunday Song'); ok('chords over words page', s.artist==='Plain Printers'&&s.key==='G'&&s.sections.length===2&&s.sections[0].c.length===1&&s.lyrics==='[Verse]\nI wake up on a Sunday\nand nothing has to happen\n\n[Chorus]\nSunday, stay a while', s);
    ok('opens the gig', W.location.hash==='#'+g.id, W.location.hash); }],
  ['P2 PDF songs added to a gig skip the ones it has', async()=>{ const d=await open('#mybar',{'ag-gigs':[{id:'mybar',name:'Friday Bar',sets:[{name:'',songs:[{title:'Slow train',key:'C',capo:'',sections:[]}]}]}],'ag-seenWelcome':true});
    const buf=await (await fetch('fixtures/songs.pdf')).arrayBuffer(); await frame.contentWindow.importPdf(buf,'Club Night'); await sleep(200);
@@ -692,6 +692,42 @@ run([
        ok(`${big?'big ':''}${lang} ${v} ${w}px: switch on screen`, box.right<=d.documentElement.clientWidth+1, [box.right,d.documentElement.clientWidth]);
      } } }
    finally{ frame.style.width='500px'; } }],
+ ['TG1 Together never breaks a word where a chord sits inside it', async()=>{
+   const line='[Em]wa[C]lking do[G]wn the ri[D]ver ro[Em]ad and a[C]nother fa[G]ding li[D]ght be[Em]hind the ga[C]rden wa[G]ll';
+   const g=[{id:'tg',name:'T',sets:[{name:'',songs:[{title:'S',key:'Em',sections:[],sheet:'[Verse]\n'+line+'\n'+line}]}]}];
+   for(const sc of [1,1.3,1.6]){
+     const d=await open('#tg-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{view:'together',scale:sc}}); await sleep(100);
+     const us=[...d.querySelectorAll('.tl.hc .tu')], bad=[];
+     for(let i=0;i+1<us.length;i++){ const a=us[i].lastElementChild.textContent; if(a&&!/\s$/.test(a)&&us[i].closest('.tl')===us[i+1].closest('.tl')&&us[i].getBoundingClientRect().top!==us[i+1].getBoundingClientRect().top) bad.push(a+'|'+us[i+1].lastElementChild.textContent); }
+     ok('scale '+sc+': no word split over two lines', !bad.length, bad);
+   } }],
+ ['TG2 a wrapped line keeps no empty chord row on the rows without chords', async()=>{
+   const g=[{id:'tg',name:'T',sets:[{name:'',songs:[{title:'S',key:'Em',sections:[],sheet:'[Verse]\n[Em]one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'}]}]}];
+   const d=await open('#tg-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{view:'together',scale:1.3}}); await sleep(150);
+   const tops=[...new Set([...d.querySelectorAll('.tl.hc .tu')].map(u=>Math.round(u.getBoundingClientRect().top)))].sort((a,b)=>a-b);
+   ok('it wraps', tops.length>=3, tops);
+   const first=tops[1]-tops[0], later=tops[2]-tops[1];
+   ok('rows without chords are tighter', later<first*.8, [first,later]); }],
+ ['TG3 a chord a few spaces before a word sits on that word', async()=>{
+   const g=[{id:'tg',name:'T',sets:[{name:'',songs:[{title:'S',key:'Em',sections:[],sheet:'[Verse]\n[Em]  I’m here and [C] there'}]}]}];
+   const d=await open('#tg-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{view:'together'}}); await sleep(100);
+   const withCh=[...d.querySelectorAll('.tl.hc .tu')].filter(u=>u.querySelector('.tc')).map(u=>u.lastElementChild.textContent.trim());
+   ok('chords over words, not over spaces', JSON.stringify(withCh)===JSON.stringify(['I’m','there']), withCh); }],
+ ['TG5 a wide chord over a short syllable does not stretch the word, two chords never overlap', async()=>{
+   const g=[{id:'tg',name:'T',sets:[{name:'',songs:[{title:'S',key:'Em',sections:[],sheet:'[Verse]\nso ti[Dsus4]red, so a[Bm7]ware I [C][D]know'}]}]}];
+   const d=await open('#tg-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{view:'together'}}); await sleep(150);
+   const W=frame.contentWindow, wd=d.querySelector('.tl.hc .wd'), plain=d.createElement('span');
+   plain.textContent='tired, '; plain.style.cssText='white-space:pre;position:absolute'; d.querySelector('.tl.hc').appendChild(plain);
+   ok('“tired,” about as wide as its letters', wd.getBoundingClientRect().width<=plain.getBoundingClientRect().width+3, [wd.getBoundingClientRect().width,plain.getBoundingClientRect().width]); plain.remove();
+   const cs=[...d.querySelectorAll('.tl.hc .tc')].map(c=>{ const r=c.getBoundingClientRect(), rng=d.createRange(); rng.selectNodeContents(c); const t=rng.getBoundingClientRect(); return [t.left,t.right,Math.round(r.top)]; });
+   const over=cs.some((c,i)=>i&&cs[i-1][2]===c[2]&&cs[i-1][1]+2>c[0]);
+   ok('chords do not overlap', !over, cs); }],
+ ['TG4 a “Hint:” from the page is shown as a quiet note', async()=>{
+   const g=[{id:'tg',name:'T',sets:[{name:'',songs:[{title:'S',key:'Em',sections:[],sheet:'[Bridge]\nHint: the bass goes up\ntill G/B and back down.\n[D]And I know'}]}]}];
+   const d=await open('#tg-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{view:'together'}}); await sleep(100);
+   const ls=[...d.querySelectorAll('.together .tl')];
+   ok('both hint lines are notes', ls.filter(l=>l.classList.contains('tnote')).length===2, ls.map(l=>l.className+':'+l.textContent));
+   ok('the sung line is not', !ls.find(l=>/And I know/.test(l.textContent)).classList.contains('tnote')); }],
  ['G2 grips go round both ways: › on the last goes to the first, ‹ on the first to the last', async()=>{
    const g=[{id:'gr',name:'G',sets:[{name:'',songs:[{title:'S',key:'C',sections:[{l:'V',c:['│ G │']}]}]}]}];
    const d=await open('#gr-1',{'ag-gigs':g,'ag-seenWelcome':true});
