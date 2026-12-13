@@ -585,18 +585,39 @@ run([
    const d=await open('#tb-1',{'ag-gigs':g,'ag-seenWelcome':true});
    const order=()=>[...d.querySelectorAll('.sec-l,.tst .lbl,.tab .lbl')].map(x=>x.textContent.trim().toLowerCase()+(x.closest('.tab')?'*':''));
    ok('chords: tab right after the Solo part', order().join(' ')==='verse solo solo* chorus', order());
-   const pre=d.querySelector('.tab .tabpre').textContent;
-   ok('drawn as a tab', /^e\|-5-7-\|-/m.test(pre)&&/^B\|-----\|-8-/m.test(pre), pre);
+   const nums=()=>[...d.querySelectorAll('.tab svg text.tf')].map(x=>x.textContent);
+   ok('drawn as a tab', JSON.stringify(nums())==='["5","7","8"]'&&d.querySelectorAll('.tab svg line.ts').length===6, [nums(),d.querySelectorAll('.tab svg line.ts').length]);
    ok('can edit', !!d.querySelector('.tab [data-act="tabedit"]')&&!!d.querySelector('[data-act="tabnew"]'));
    ok('no "not transposed" note at the original key', !d.querySelector('.tabnote'));
    d.querySelector('[data-act="key+"]').click(); await sleep(120);
-   ok('frets stay, a note says so', /5-7/.test(d.querySelector('.tabpre').textContent)&&!!d.querySelector('.tabnote'));
+   ok('frets stay, a note says so', JSON.stringify(nums())==='["5","7","8"]'&&!!d.querySelector('.tabnote'));
    d.querySelector('[data-act="reset"]').click(); await sleep(100);
    d.querySelector('[data-v="together"]').click(); await sleep(150);
    ok('together: after the Solo part too', order().join(' ')==='verse solo solo* chorus', order());
    d.querySelector('[data-v="lyrics"]').click(); await sleep(150);
    ok('lyrics: no tab', !d.querySelector('.tab'));
    const W=frame.contentWindow; W.location.hash='example-1'; }],
+ ['TB4 a tab with rhythm: stems, beams, spacing by length; bass tabs; wraps on a narrow phone', async()=>{
+   const STD=['e','B','G','D','A','E'], n=f=>[f,'','','','',''];
+   const g=[{id:'tr',name:'T',sets:[{name:'',songs:[{title:'R',key:'Am',sections:[{l:'Solo',c:['│ Am │']}],
+     tabs:[{l:'Solo',at:'Solo',n:1,s:STD,cols:[n('5'),n('7'),n('8'),n('10'),'|',n('12')],d:['8','8','4','2',null,'1']},
+           {l:'Bass',at:'',n:1,s:['G','D','A','E'],cols:[['','','3',''],['','','5','']]}]}]}]}];
+   let d=await open('#tr-1',{'ag-gigs':g,'ag-seenWelcome':true}), W=frame.contentWindow;
+   const tab=d.querySelectorAll('.tab')[0], bass=d.querySelectorAll('.tab')[1];
+   const stems=[...tab.querySelectorAll('.stem')].map(x=>+x.dataset.c);
+   ok('stems on beats 0-3, none on the whole note', JSON.stringify(stems)==='[0,1,2,3]', stems);
+   ok('the two eighths share a beam', !!tab.querySelector('.beam[data-c0="0"][data-c1="1"]'));
+   const w=c=>+tab.querySelector(`g.tb[data-c="${c}"]`).dataset.w;
+   ok('spaced by length', w(5)>=2*w(0)&&w(3)>w(2)&&w(2)>w(0), [w(0),w(2),w(3),w(5)]);
+   ok('bass: 4 lines', bass.querySelectorAll('line.ts').length===4, bass.querySelectorAll('line.ts').length);
+   const long={l:'Long',at:'',n:1,s:STD,cols:[],d:[]};
+   for(let b=0;b<8;b++){ for(let i=0;i<8;i++){ long.cols.push(n(String(i+b))); long.d.push('8'); } long.cols.push('|'); long.d.push(null); }
+   g[0].sets[0].songs[0].tabs=[long]; d=await open('#tr-1',{'ag-gigs':g,'ag-seenWelcome':true}); W=frame.contentWindow;
+   d.getElementById('view').style.width='320px'; W.rerender(); await sleep(150);
+   const svgs=[...d.querySelectorAll('.tab svg')], vw=d.getElementById('view').clientWidth;
+   ok('wraps into 3 or more lines', svgs.length>=3, svgs.length);
+   ok('nothing wider than the screen', svgs.every(s=>s.getBoundingClientRect().width<=vw), [vw,svgs.map(s=>Math.round(s.getBoundingClientRect().width))]);
+   d.getElementById('view').style.width=''; }],
  ['TB2 tab editor: tap a string and frets, techniques, bar, chord mode, save, edit, delete', async()=>{
    const g=[{id:'te',name:'T',sets:[{name:'',songs:[{title:'Song',key:'Am',sections:[{l:'Verse',c:['│ Am │']},{l:'Solo',c:['│ Am │']}]}]}]}];
    const d=await open('#te-1',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow; W.confirm=()=>true;
@@ -616,7 +637,7 @@ run([
    let t=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].tabs;
    ok('saved', t&&t.length===1&&t[0].at==='Solo', t);
    ok('columns', JSON.stringify(t[0].cols)===JSON.stringify([['','','5','','',''],['','','7h','','',''],'|',['','1','0','','',''],['','12','','','','']]), t&&t[0].cols);
-   ok('shown in the song', /\|-5-7h-\|-/.test(d.querySelector('.tabpre').textContent), d.querySelector('.tabpre')&&d.querySelector('.tabpre').textContent);
+   ok('shown in the song', [...d.querySelectorAll('.tab svg text.tf')].map(x=>x.textContent).join(' ').startsWith('5 7h'));
    d.querySelector('[data-act="tabedit"]').click(); await sleep(150);
    ok('edit opens it', d.getElementById('tName').value==='Solo'&&cell(0,2).textContent.trim()==='5');
    d.getElementById('tMode').click(); await sleep(50);

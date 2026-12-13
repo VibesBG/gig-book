@@ -374,6 +374,22 @@ body{font-size:16px;letter-spacing:.005em}
 .tabpre{margin:0;font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;font-weight:500;font-size:calc(15px*var(--scale));line-height:1.35;white-space:pre;overflow-x:auto;color:var(--fg)}
 @media (min-width:760px){ .tabpre{font-size:calc(18px*var(--scale))} }
 .tabnote{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.tabsvg{--tabbg:var(--panel)}
+.tsv{display:block;max-width:100%;overflow:visible;margin:0 0 4px}
+.tsv .ts{stroke:var(--muted);stroke-width:1;opacity:.6}
+.tsv .tbl{stroke:var(--muted);stroke-width:1.5}
+.tsv .tn{fill:var(--muted);font-family:'IBM Plex Mono',ui-monospace,monospace}
+.tsv .tf{fill:var(--fg);font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;font-weight:600;stroke:var(--tabbg,var(--panel));stroke-width:6px;paint-order:stroke;stroke-linejoin:round}
+.tsv .stem,.tsv .flag{stroke:var(--fg);stroke-width:1.4;fill:none}
+.tsv .beam{stroke:var(--fg);stroke-width:3.2}
+.tsv .rest{stroke:var(--fg);stroke-width:1.6;fill:var(--fg)}
+.tsv path.rest{fill:none}
+.tsv .tdot{fill:var(--fg)}
+.tsv .bn{fill:var(--muted);font-family:var(--f-cond);font-weight:700}
+.tsv .bn.long{fill:#e5484d}
+.tsv .bn.short{fill:var(--accent)}
+.tsv .cur{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+.tsv .hit{fill:transparent;cursor:pointer}
 .addtab{margin:6px 0 4px}
 .together .tab{font-size:initial}
 /* tab editor */
@@ -527,6 +543,121 @@ function sanitizeSong(x){
   if(Array.isArray(x.tabs)){ const t=x.tabs.map(sanitizeTab).filter(Boolean).slice(0,20); if(t.length) y.tabs=t; }
   return y;
 }
+// Rhythm in a tab (v2): d[i] is the length of beat i ('1' whole … '16' sixteenth, '.' for a dot), null for a bar line
+const TAB_TS=['4/4','2/4','3/4','5/4','6/8','12/8'];
+const tabLen=code=>{ const m=/^(1|2|4|8|16)(\.?)$/.exec(String(code||'')); return m?(4/+m[1])*(m[2]?1.5:1):0; };
+const tsBeats=ts=>{ if(!TAB_TS.includes(ts)) return 4; const [n,q]=ts.split('/').map(Number); return n*4/q; };
+// the bars of a tab: columns between bar lines, with how long they are against the time signature
+function tabFill(cols,d,ts){
+  const full=tsBeats(ts), out=[]; let start=0, len=0, beats=0;
+  const close=end=>{ if(beats) out.push({start,end,len,state:Math.abs(len-full)<1e-9?'ok':len>full?'long':'short'}); };
+  cols.forEach((c,i)=>{ if(c==='|'){ close(i); start=i+1; len=0; beats=0; } else { len+=tabLen(d&&d[i]); beats++; } });
+  close(cols.length); return out;
+}
+// place the bar lines again from the lengths, from column `from` on (earlier bars stay)
+function tabRebar(cols,d,ts,from=0){
+  const full=tsBeats(ts); let start=0;
+  for(let i=Math.min(from,cols.length)-1;i>=0;i--) if(cols[i]==='|'){ start=i+1; break; }
+  const oc=[], od=[];
+  cols.forEach((c,i)=>{ if(c==='|'&&i>=from) return; oc.push(c); od.push(d?d[i]:null); });
+  const nc=oc.slice(0,start), nd=od.slice(0,start); let len=0;
+  for(let i=start;i<oc.length;i++){ nc.push(oc[i]); nd.push(od[i]);
+    if(oc[i]==='|'){ len=0; continue; }
+    len+=tabLen(od[i]); if(len>=full-1e-9){ nc.push('|'); nd.push(null); len=0; } }
+  return {cols:nc,d:nd};
+}
+// after Text mode: keep the lengths if the beats are still the same number
+function tabKeepD(oldCols,oldD,newCols){
+  if(!oldD) return null;
+  const lens=oldCols.map((c,i)=>c==='|'?null:oldD[i]).filter(x=>x!==null);
+  if(newCols.filter(c=>c!=='|').length!==lens.length) return null;
+  let k=0; return newCols.map(c=>c==='|'?null:lens[k++]);
+}
+// The tab editor's model: a state and actions, so every edit can be tested without a screen.
+// st = {s, cols, d (null in an old tab without rhythm), ts, c, r, len, dot, pend, clip, err}
+// The cursor is on column c (a beat or a bar line) and string r; c === cols.length is the place after the end to type into.
+function tabEditNew(tab,strings){
+  const t=tab||{}, s=(t.s||strings||TAB_STD).slice();
+  const cols=(t.cols||[]).map(c=>c==='|'?'|':s.map((_,i)=>String(c[i]||'')));
+  const d=tab?(Array.isArray(t.d)&&t.d.length===cols.length?t.d.slice():null):[];
+  return {s,cols,d,ts:TAB_TS.includes(t.ts)?t.ts:'4/4',c:cols.length,r:0,len:'8',dot:false,pend:null,clip:null,err:null};
+}
+function tabEdit(st,a){
+  const cols=st.cols.map(c=>c==='|'?'|':c.slice()), d=st.d?st.d.slice():null, N=st.s.length;
+  let {c,r,len,dot,ts,clip}=st, pend=null, err=null;
+  const code=()=>len+(dot?'.':''), beat=i=>i<cols.length&&cols[i]!=='|';
+  const empty=()=>Array(N).fill(''), clamp=()=>{ c=Math.max(0,Math.min(c,cols.length)); r=Math.max(0,Math.min(r,N-1)); };
+  const put=(i,col,dd)=>{ cols.splice(i,0,col); if(d) d.splice(i,0,dd===undefined?(col==='|'?null:code()):dd); };
+  const del=(i,n=1)=>{ cols.splice(i,n); if(d) d.splice(i,n); };
+  const show=()=>{ if(d&&beat(c)&&d[c]){ len=d[c].replace('.',''); dot=d[c].endsWith('.'); } };
+  // the bar around column i: [start, end) of its beats; a bar line belongs to the bar before it
+  const barAt=i=>{ let e=i; if(cols[e]==='|') e--; let start=0, end=cols.length;
+    for(let j=e;j>=0;j--) if(cols[j]==='|'){ start=j+1; break; }
+    for(let j=Math.max(e,0);j<cols.length;j++) if(cols[j]==='|'){ end=j; break; }
+    return {start,end}; };
+  // a beat just written at the very end: close the bar when it is full
+  const autoBar=()=>{ if(!d||cols[cols.length-1]==='|') return; const f=tabFill(cols,d,ts), last=f[f.length-1];
+    if(last&&last.end===cols.length&&last.state==='ok') put(cols.length,'|'); };
+  // a place to write: a new beat at the end, or after a bar line the cursor is on
+  const slot=()=>{ let fresh=false; if(c>=cols.length){ put(cols.length,empty()); c=cols.length-1; fresh=true; } else if(cols[c]==='|'){ put(c+1,empty()); c++; } return fresh; };
+  const paste=(i,bar)=>{ // put a copied bar in after the bar that ends at i
+    let at=i; if(cols[at]==='|') at++; else if(at>0){ put(at,'|'); at++; }
+    bar.cols.forEach((x,j)=>put(at+j,x==='|'?'|':x.slice(),d?(bar.d?bar.d[j]:code()):undefined));
+    if(at+bar.cols.length<cols.length&&cols[at+bar.cols.length]!=='|') put(at+bar.cols.length,'|');
+    else if(at+bar.cols.length===cols.length&&d) put(cols.length,'|');
+    return at; };
+  switch(a.k){
+    case 'tap': c=a.c; r=a.r; clamp(); show(); break;
+    case 'move': { r+=a.dr||0; let step=a.dc||0;
+      while(step){ const dir=Math.sign(step); c+=dir; while(c>0&&c<cols.length&&cols[c]==='|') c+=dir; step-=dir; }
+      clamp(); show(); break; }
+    case 'digit': case 'x': {
+      const p=st.pend, fresh=slot();
+      let v=a.k==='x'?'x':String(a.v);
+      if(a.k==='digit'&&p&&p.c===c&&p.r===r&&a.t-p.t<=1000&&/^\d$/.test(cols[c][r])&&+(cols[c][r]+v)<=24) v=cols[c][r]+v;
+      else if(a.k==='digit') pend={c,r,t:a.t};
+      if(v.length>1) pend=null;
+      cols[c][r]=v; if(fresh) autoBar(); break; }
+    case 'tech': {
+      if(!beat(c)||!cols[c][r]){ err='note'; break; }
+      cols[c][r]=(cols[c][r]+a.v).slice(0,8);
+      if(d&&/^[hp\/\\]$/.test(a.v)){ if(c+1<cols.length&&!(beat(c+1)&&!cols[c+1][r])) put(c+1,empty()); c++; }
+      break; }
+    case 'len': len=a.v; if(d&&beat(c)) d[c]=code(); break;
+    case 'dot': dot=!dot; if(d&&beat(c)) d[c]=code(); break;
+    case 'next':
+      if(c>=cols.length){ put(cols.length,empty()); autoBar(); c=cols.length; }
+      else { c++; while(c<cols.length&&cols[c]==='|') c++; show(); }
+      break;
+    case 'insert': put(c,empty()); break;
+    case 'delbeat': if(c<cols.length) del(c); clamp(); break;
+    case 'back':
+      if(c>=cols.length){ if(!cols.length) break; c=cols.length-1; if(cols[c]==='|'){ del(c); c=cols.length; break; } }
+      if(cols[c]==='|') del(c);
+      else if(cols[c][r]) cols[c][r]='';
+      else { del(c); if(c>0) c--; }
+      clamp(); break;
+    case 'bar': if(cols[c]==='|') del(c); else { put(c,'|'); c++; } break;
+    case 'barCopy': { const b=barAt(c); clip={cols:cols.slice(b.start,b.end).map(x=>x.slice()),d:d?d.slice(b.start,b.end):null}; break; }
+    case 'barPaste': case 'barDup': {
+      const b=barAt(c), src=a.k==='barDup'?{cols:cols.slice(b.start,b.end).map(x=>x.slice()),d:d?d.slice(b.start,b.end):null}:clip;
+      if(!src||!src.cols.length){ err='clip'; break; }
+      c=paste(b.end,src); break; }
+    case 'barDel': { const b=barAt(c); if(b.end<cols.length) del(b.start,b.end-b.start+1); else if(b.start>0) del(b.start-1,b.end-b.start+1); else del(b.start,b.end-b.start); c=b.start; clamp(); break; }
+    case 'barClear': { const b=barAt(c); for(let j=b.start;j<b.end;j++) cols[j]=empty(); break; }
+    case 'rebar': if(d){ const b=barAt(c), x=tabRebar(cols,d,ts,b.start); cols.splice(0,cols.length,...x.cols); d.splice(0,d.length,...x.d); clamp(); } break;
+    case 'ts': ts=TAB_TS.includes(a.v)?a.v:'4/4'; if(d){ const x=tabRebar(cols,d,ts,0); cols.splice(0,cols.length,...x.cols); d.splice(0,d.length,...x.d); clamp(); } break;
+    case 'rhythm': if(!d) return Object.assign({},st,{d:cols.map(x=>x==='|'?null:'8'),len:'8',dot:false,err:null,pend:null});
+  }
+  return {s:st.s,cols,d,ts,c,r,len,dot,pend,clip,err};
+}
+// what gets saved: an old tab is cleaned as before (no empty beats or bar lines at the ends); a rhythm tab keeps its rests
+function tabEditOut(st){
+  const cols=st.cols.map(c=>c==='|'?'|':c.slice()), d=st.d?st.d.slice():null, has=c=>Array.isArray(c)&&c.some(Boolean);
+  if(d){ while(cols.length&&cols[cols.length-1]==='|'){ cols.pop(); d.pop(); } }
+  else { while(cols.length&&(cols[cols.length-1]==='|'||!has(cols[cols.length-1]))) cols.pop(); while(cols.length&&cols[0]==='|') cols.shift(); }
+  const o={s:st.s.slice(),cols}; if(d) o.d=d; if(d&&st.ts!=='4/4') o.ts=st.ts; return o;
+}
 function sanitizeTab(t){
   if(!t||typeof t!=='object'||!Array.isArray(t.s)||!Array.isArray(t.cols)) return null;
   const s=t.s.slice(0,8).map(v=>str(v).trim().slice(0,3)||'?'); if(s.length<4) return null;
@@ -535,6 +666,8 @@ function sanitizeTab(t){
   const y={l:str(t.l).trim().slice(0,40),at:str(t.at).trim().slice(0,40),n:Math.max(1,Math.min(50,parseInt(t.n,10)||1)),s,cols};
   if(str(t.after).trim()){ y.after=str(t.after).trim().slice(0,40); y.an=Math.max(1,Math.min(50,parseInt(t.an,10)||1)); }
   else if(t.after==='') y.after='';
+  if(Array.isArray(t.d)&&t.d.length===cols.length&&cols.every((c,i)=>c==='|'?t.d[i]==null:tabLen(t.d[i])>0)) y.d=cols.map((c,i)=>c==='|'?null:String(t.d[i]));
+  if(TAB_TS.includes(t.ts)&&t.ts!=='4/4') y.ts=t.ts;
   return y;
 }
 function sanitizeGig(g){
@@ -1641,10 +1774,90 @@ function tabChars(together){
   let room=(view.clientWidth||innerWidth)-40; if(together&&matchMedia('(min-width:980px) and (orientation:landscape)').matches) room=(room-56)/2-24;
   return Math.max(16,Math.floor(room/tabCW[px]));
 }
+// Draw a tab as a real staff: string lines with the frets on them, bar lines and bar numbers,
+// and (when the tab has rhythm) stems, beams and rests under it. Wraps at bar lines to `width` px.
+// o.fs font size · o.cur {c,r} the editor's cursor · o.tap tap targets + the place after the end · o.marks bar fill marks
+const TAB_U={'1':4,'2':3,'4':2,'8':1.5,'16':1};
+function tabStaffSVG(t,width,o={}){
+  const N=t.s.length, cols=t.cols, d=Array.isArray(t.d)&&t.d.length===cols.length?t.d:null;
+  const fs=o.fs||15, g=Math.round(fs*1.1), u=fs*.95, cw=fs*.62, R=v=>Math.round(v*10)/10;
+  const nameW=Math.max(1,...t.s.map(x=>x.length))*cw+10, top=Math.round(fs*1.1), staffH=(N-1)*g;
+  const rhy=d?Math.round(g*2.4):0, yS=top+staffH+7, H=top+staffH+(d?rhy+14:12);
+  const has=c=>Array.isArray(c)&&c.some(Boolean);
+  const parse=code=>/^(1|2|4|8|16)(\.?)$/.exec(code||'')||[0,'8',''];
+  const colW=cols.map((c,i)=>{ if(c==='|') return u;
+    const txt=Math.max(1,...c.map(v=>v.length))*cw+fs*.7;
+    if(!d) return Math.max(u*2.2,txt);
+    const m=parse(d[i]); return Math.max(TAB_U[m[1]]*u*(m[2]?1.5:1)*1.15,txt); });
+  if(o.tap) colW.push(u*2.6);   // the place after the end
+  // systems: whole bars while they fit; a bar wider than the room is split between beats
+  const room=Math.max(60,width-nameW-8), systems=[]; let cur=[], curW=0, bar=[], barW=0;
+  const add=i=>{ if(curW+colW[i]>room&&cur.length){ systems.push(cur); cur=[]; curW=0; } cur.push(i); curW+=colW[i]; };
+  const flush=()=>{ if(!bar.length) return; if(curW+barW>room&&cur.length){ systems.push(cur); cur=[]; curW=0; }
+    if(barW>room) bar.forEach(add); else { cur.push(...bar); curW+=barW; } bar=[]; barW=0; };
+  cols.forEach((c,i)=>{ bar.push(i); barW+=colW[i]; if(c==='|') flush(); });
+  flush(); if(o.tap) add(cols.length);
+  if(cur.length||!systems.length) systems.push(cur);
+  // bar numbers, bar fill, and where each beat sits in its bar (for beams)
+  const barNo=[], pos=[]; let n=1, p=0;
+  cols.forEach((c,i)=>{ barNo[i]=n; pos[i]=p; if(c==='|'){ n++; p=0; } else if(d) p+=tabLen(d[i]); });
+  const fill={}; if(o.marks&&d) tabFill(cols,d,t.ts).forEach(b=>{ fill[b.start]=b; });
+  const grp=d&&/\/8$/.test(t.ts||'')?1.5:1;
+  const beamable=i=>d&&i<cols.length&&cols[i]!=='|'&&has(cols[i])&&/^(8|16)$/.test(parse(d[i])[1]);
+  const gid=i=>barNo[i]*1000+Math.floor(pos[i]/grp+1e-9);
+  return systems.map((sys,si)=>{
+    let x=nameW+4, h='', hits='', curH='';
+    // stretch a line to the full width (the last one only when it is nearly full anyway); the editor keeps natural widths
+    const nat=sys.reduce((a,i)=>a+colW[i],0), k=!o.tap&&nat>0&&(si<systems.length-1||nat>room*.7)?Math.min(2.5,room/nat):1;
+    const cwk={}; sys.forEach(i=>{ cwk[i]=colW[i]*k; });
+    const X={}; sys.forEach(i=>{ X[i]=x+cwk[i]/2; x+=cwk[i]; });
+    const W=Math.ceil(x+2), y=k=>top+k*g;
+    for(let k=0;k<N;k++) h+=`<line class="ts" x1="${R(nameW)}" x2="${R(x)}" y1="${y(k)}" y2="${y(k)}"/><text class="tn" x="${R(nameW-6)}" y="${R(y(k)+fs*.35)}" font-size="${R(fs*.8)}" text-anchor="end">${esc(t.s[k])}</text>`;
+    h+=`<line class="tbl" x1="${R(nameW)}" x2="${R(nameW)}" y1="${top}" y2="${top+staffH}"/>`;
+    const last=sys[sys.length-1];
+    if(!(last<cols.length&&cols[last]==='|')) h+=`<line class="tbl" x1="${R(x)}" x2="${R(x)}" y1="${top}" y2="${top+staffH}"/>`;
+    const ends={};
+    sys.forEach((i,j)=>{ const cx=X[i], w=cwk[i];
+      if(o.cur&&o.cur.c===i){ const bw=Math.min(w-2,fs*1.9);
+        curH=cols[i]==='|'||i===cols.length&&false?`<rect class="cur" x="${R(cx-bw/2)}" y="${top-4}" width="${R(bw)}" height="${staffH+8}" rx="4"/>`
+          :`<rect class="cur" x="${R(cx-bw/2)}" y="${R(y(o.cur.r)-g*.48)}" width="${R(bw)}" height="${R(g*.96)}" rx="4"/>`; }
+      if(o.tap) for(let k=0;k<N;k++) hits+=`<rect class="hit" data-c="${i}" data-r="${k}" x="${R(cx-w/2)}" y="${R(y(k)-g/2)}" width="${R(w)}" height="${g}"/>`;
+      if(i>=cols.length) return;
+      const c=cols[i];
+      if(c==='|'){ h+=`<line class="tbl" x1="${R(cx)}" x2="${R(cx)}" y1="${top}" y2="${top+staffH}"/>`; return; }
+      if(i===0||cols[i-1]==='|'||j===0&&false){ const f=fill[i]; if(i===0||cols[i-1]==='|') h+=`<text class="bn${f&&f.state!=='ok'&&(f.state==='long'||f.end<cols.length)?' '+f.state:''}" x="${R(cx-w/2+1)}" y="${R(fs*.85)}" font-size="${R(fs*.7)}">${barNo[i]}</text>`; }
+      let g2=`<g class="tb" data-c="${i}" data-w="${R(colW[i])}">`;
+      c.forEach((v,k)=>{ if(v) g2+=`<text class="tf" x="${R(cx)}" y="${R(y(k)+fs*.36)}" font-size="${fs}" text-anchor="middle">${esc(v)}</text>`; });
+      if(d){ const m=parse(d[i]);
+        if(has(c)){ if(m[1]!=='1'){ const yE=yS+(m[1]==='2'?rhy*.55:rhy*.85); ends[i]={x:cx,y:yE,v:m[1]};
+            g2+=`<line class="stem" data-c="${i}" x1="${R(cx)}" x2="${R(cx)}" y1="${yS}" y2="${R(yE)}"/>`; }
+          if(m[2]) g2+=`<circle class="tdot" cx="${R(cx+5)}" cy="${R(yS+rhy*.3)}" r="1.8"/>`; }
+        else { const ry=yS+rhy*.25;
+          g2+=m[1]==='1'||m[1]==='2'?`<rect class="rest" x="${R(cx-5)}" y="${R(m[1]==='1'?ry:ry+3)}" width="10" height="4"/>`
+            :m[1]==='4'?`<path class="rest" d="M${R(cx-2)},${R(ry-2)} l4,5 l-4,4 l4,5 l-4,-1"/>`
+            :`<circle class="rest" cx="${R(cx-2)}" cy="${R(ry+3)}" r="2"/>${m[1]==='16'?`<circle class="rest" cx="${R(cx-3)}" cy="${R(ry+8)}" r="2"/>`:''}<path class="rest" d="M${R(cx+3)},${R(ry+1)} L${R(cx-1)},${R(ry+14)}"/>`;
+          if(m[2]) g2+=`<circle class="tdot" cx="${R(cx+7)}" cy="${R(ry+5)}" r="1.8"/>`; } }
+      h+=g2+'</g>'; });
+    // beams join eighths / sixteenths inside one beat; a lone one gets a flag
+    if(d){ let run=[];
+      const done=()=>{ if(run.length>1){ const a=ends[run[0]], b=ends[run[run.length-1]];
+          h+=`<line class="beam" data-c0="${run[0]}" data-c1="${run[run.length-1]}" x1="${R(a.x)}" x2="${R(b.x)}" y1="${R(a.y)}" y2="${R(b.y)}"/>`;
+          run.forEach((i,j)=>{ if(ends[i].v!=='16') return; const nx=run[j+1], pv=run[j-1];
+            if(nx!==undefined&&ends[nx].v==='16') h+=`<line class="beam" x1="${R(ends[i].x)}" x2="${R(ends[nx].x)}" y1="${R(ends[i].y-5)}" y2="${R(ends[nx].y-5)}"/>`;
+            else if(!(pv!==undefined&&ends[pv].v==='16')) h+=`<line class="beam" x1="${R(ends[i].x)}" x2="${R(ends[i].x+(nx!==undefined?6:-6))}" y1="${R(ends[i].y-5)}" y2="${R(ends[i].y-5)}"/>`; }); }
+        else if(run.length===1){ const e=ends[run[0]]; h+=`<path class="flag" d="M${R(e.x)},${R(e.y)} l6,-6"/>`+(e.v==='16'?`<path class="flag" d="M${R(e.x)},${R(e.y-5)} l6,-6"/>`:''); }
+        run=[]; };
+      sys.forEach(i=>{ if(beamable(i)&&ends[i]&&(!run.length||gid(run[run.length-1])===gid(i)&&sys.indexOf(i)===sys.indexOf(run[run.length-1])+1)) run.push(i);
+        else { done(); if(beamable(i)&&ends[i]) run.push(i); } });
+      done(); }
+    return `<svg class="tsv" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img">${curH}${h}${hits}</svg>`;
+  }).join('');
+}
+const tabFs=()=>(innerWidth>=760?18:15)*(prefs.scale||1);
+function tabRoom(together){ let room=(view.clientWidth||innerWidth)-40-24; if(together&&matchMedia('(min-width:980px) and (orientation:landscape)').matches) room=(room-56)/2-24; return Math.max(120,room); }
 function tabHTML(t,i,ed,moved,together){
-  const text=tabSystems(t,tabChars(together)).map(c=>tabRender(t,c).join('\n')).join('\n\n');
   return `<div class="tab"><div class="tab-h"><span class="lbl">${esc(t.l||tr('Tab'))}</span>${ed?`<button class="tool" data-act="tabedit" data-i="${i}" aria-label="${tr('Edit the tab')}">✎</button>`:''}</div>`+
-    `<pre class="tabpre">${esc(text)}</pre>${moved?`<p class="tabnote">${tr('Tabs keep their frets: Key and Capo don’t change them.')}</p>`:''}</div>`;
+    `<div class="tabsvg" aria-label="${esc(tabRender(t,t.cols).join('\n'))}">${tabStaffSVG(t,tabRoom(together),{fs:tabFs(),marks:false})}</div>${moved?`<p class="tabnote">${tr('Tabs keep their frets: Key and Capo don’t change them.')}</p>`:''}</div>`;
 }
 // Save a changed song straight into its gig (like ✎ Edit does)
 function putSong(song,data){

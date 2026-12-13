@@ -364,6 +364,22 @@ body{font-size:16px;letter-spacing:.005em}
 .tabpre{margin:0;font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;font-weight:500;font-size:calc(15px*var(--scale));line-height:1.35;white-space:pre;overflow-x:auto;color:var(--fg)}
 @media (min-width:760px){ .tabpre{font-size:calc(18px*var(--scale))} }
 .tabnote{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.tabsvg{--tabbg:var(--panel)}
+.tsv{display:block;max-width:100%;overflow:visible;margin:0 0 4px}
+.tsv .ts{stroke:var(--muted);stroke-width:1;opacity:.6}
+.tsv .tbl{stroke:var(--muted);stroke-width:1.5}
+.tsv .tn{fill:var(--muted);font-family:'IBM Plex Mono',ui-monospace,monospace}
+.tsv .tf{fill:var(--fg);font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;font-weight:600;stroke:var(--tabbg,var(--panel));stroke-width:6px;paint-order:stroke;stroke-linejoin:round}
+.tsv .stem,.tsv .flag{stroke:var(--fg);stroke-width:1.4;fill:none}
+.tsv .beam{stroke:var(--fg);stroke-width:3.2}
+.tsv .rest{stroke:var(--fg);stroke-width:1.6;fill:var(--fg)}
+.tsv path.rest{fill:none}
+.tsv .tdot{fill:var(--fg)}
+.tsv .bn{fill:var(--muted);font-family:var(--f-cond);font-weight:700}
+.tsv .bn.long{fill:#e5484d}
+.tsv .bn.short{fill:var(--accent)}
+.tsv .cur{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+.tsv .hit{fill:transparent;cursor:pointer}
 .addtab{margin:6px 0 4px}
 .together .tab{font-size:initial}
 /* tab editor */
@@ -866,10 +882,90 @@ function tabChars(together){
   let room=(view.clientWidth||innerWidth)-40; if(together&&matchMedia('(min-width:980px) and (orientation:landscape)').matches) room=(room-56)/2-24;
   return Math.max(16,Math.floor(room/tabCW[px]));
 }
+// Draw a tab as a real staff: string lines with the frets on them, bar lines and bar numbers,
+// and (when the tab has rhythm) stems, beams and rests under it. Wraps at bar lines to `width` px.
+// o.fs font size · o.cur {c,r} the editor's cursor · o.tap tap targets + the place after the end · o.marks bar fill marks
+const TAB_U={'1':4,'2':3,'4':2,'8':1.5,'16':1};
+function tabStaffSVG(t,width,o={}){
+  const N=t.s.length, cols=t.cols, d=Array.isArray(t.d)&&t.d.length===cols.length?t.d:null;
+  const fs=o.fs||15, g=Math.round(fs*1.1), u=fs*.95, cw=fs*.62, R=v=>Math.round(v*10)/10;
+  const nameW=Math.max(1,...t.s.map(x=>x.length))*cw+10, top=Math.round(fs*1.1), staffH=(N-1)*g;
+  const rhy=d?Math.round(g*2.4):0, yS=top+staffH+7, H=top+staffH+(d?rhy+14:12);
+  const has=c=>Array.isArray(c)&&c.some(Boolean);
+  const parse=code=>/^(1|2|4|8|16)(\.?)$/.exec(code||'')||[0,'8',''];
+  const colW=cols.map((c,i)=>{ if(c==='|') return u;
+    const txt=Math.max(1,...c.map(v=>v.length))*cw+fs*.7;
+    if(!d) return Math.max(u*2.2,txt);
+    const m=parse(d[i]); return Math.max(TAB_U[m[1]]*u*(m[2]?1.5:1)*1.15,txt); });
+  if(o.tap) colW.push(u*2.6);   // the place after the end
+  // systems: whole bars while they fit; a bar wider than the room is split between beats
+  const room=Math.max(60,width-nameW-8), systems=[]; let cur=[], curW=0, bar=[], barW=0;
+  const add=i=>{ if(curW+colW[i]>room&&cur.length){ systems.push(cur); cur=[]; curW=0; } cur.push(i); curW+=colW[i]; };
+  const flush=()=>{ if(!bar.length) return; if(curW+barW>room&&cur.length){ systems.push(cur); cur=[]; curW=0; }
+    if(barW>room) bar.forEach(add); else { cur.push(...bar); curW+=barW; } bar=[]; barW=0; };
+  cols.forEach((c,i)=>{ bar.push(i); barW+=colW[i]; if(c==='|') flush(); });
+  flush(); if(o.tap) add(cols.length);
+  if(cur.length||!systems.length) systems.push(cur);
+  // bar numbers, bar fill, and where each beat sits in its bar (for beams)
+  const barNo=[], pos=[]; let n=1, p=0;
+  cols.forEach((c,i)=>{ barNo[i]=n; pos[i]=p; if(c==='|'){ n++; p=0; } else if(d) p+=tabLen(d[i]); });
+  const fill={}; if(o.marks&&d) tabFill(cols,d,t.ts).forEach(b=>{ fill[b.start]=b; });
+  const grp=d&&/\/8$/.test(t.ts||'')?1.5:1;
+  const beamable=i=>d&&i<cols.length&&cols[i]!=='|'&&has(cols[i])&&/^(8|16)$/.test(parse(d[i])[1]);
+  const gid=i=>barNo[i]*1000+Math.floor(pos[i]/grp+1e-9);
+  return systems.map((sys,si)=>{
+    let x=nameW+4, h='', hits='', curH='';
+    // stretch a line to the full width (the last one only when it is nearly full anyway); the editor keeps natural widths
+    const nat=sys.reduce((a,i)=>a+colW[i],0), k=!o.tap&&nat>0&&(si<systems.length-1||nat>room*.7)?Math.min(2.5,room/nat):1;
+    const cwk={}; sys.forEach(i=>{ cwk[i]=colW[i]*k; });
+    const X={}; sys.forEach(i=>{ X[i]=x+cwk[i]/2; x+=cwk[i]; });
+    const W=Math.ceil(x+2), y=k=>top+k*g;
+    for(let k=0;k<N;k++) h+=`<line class="ts" x1="${R(nameW)}" x2="${R(x)}" y1="${y(k)}" y2="${y(k)}"/><text class="tn" x="${R(nameW-6)}" y="${R(y(k)+fs*.35)}" font-size="${R(fs*.8)}" text-anchor="end">${esc(t.s[k])}</text>`;
+    h+=`<line class="tbl" x1="${R(nameW)}" x2="${R(nameW)}" y1="${top}" y2="${top+staffH}"/>`;
+    const last=sys[sys.length-1];
+    if(!(last<cols.length&&cols[last]==='|')) h+=`<line class="tbl" x1="${R(x)}" x2="${R(x)}" y1="${top}" y2="${top+staffH}"/>`;
+    const ends={};
+    sys.forEach((i,j)=>{ const cx=X[i], w=cwk[i];
+      if(o.cur&&o.cur.c===i){ const bw=Math.min(w-2,fs*1.9);
+        curH=cols[i]==='|'||i===cols.length&&false?`<rect class="cur" x="${R(cx-bw/2)}" y="${top-4}" width="${R(bw)}" height="${staffH+8}" rx="4"/>`
+          :`<rect class="cur" x="${R(cx-bw/2)}" y="${R(y(o.cur.r)-g*.48)}" width="${R(bw)}" height="${R(g*.96)}" rx="4"/>`; }
+      if(o.tap) for(let k=0;k<N;k++) hits+=`<rect class="hit" data-c="${i}" data-r="${k}" x="${R(cx-w/2)}" y="${R(y(k)-g/2)}" width="${R(w)}" height="${g}"/>`;
+      if(i>=cols.length) return;
+      const c=cols[i];
+      if(c==='|'){ h+=`<line class="tbl" x1="${R(cx)}" x2="${R(cx)}" y1="${top}" y2="${top+staffH}"/>`; return; }
+      if(i===0||cols[i-1]==='|'||j===0&&false){ const f=fill[i]; if(i===0||cols[i-1]==='|') h+=`<text class="bn${f&&f.state!=='ok'&&(f.state==='long'||f.end<cols.length)?' '+f.state:''}" x="${R(cx-w/2+1)}" y="${R(fs*.85)}" font-size="${R(fs*.7)}">${barNo[i]}</text>`; }
+      let g2=`<g class="tb" data-c="${i}" data-w="${R(colW[i])}">`;
+      c.forEach((v,k)=>{ if(v) g2+=`<text class="tf" x="${R(cx)}" y="${R(y(k)+fs*.36)}" font-size="${fs}" text-anchor="middle">${esc(v)}</text>`; });
+      if(d){ const m=parse(d[i]);
+        if(has(c)){ if(m[1]!=='1'){ const yE=yS+(m[1]==='2'?rhy*.55:rhy*.85); ends[i]={x:cx,y:yE,v:m[1]};
+            g2+=`<line class="stem" data-c="${i}" x1="${R(cx)}" x2="${R(cx)}" y1="${yS}" y2="${R(yE)}"/>`; }
+          if(m[2]) g2+=`<circle class="tdot" cx="${R(cx+5)}" cy="${R(yS+rhy*.3)}" r="1.8"/>`; }
+        else { const ry=yS+rhy*.25;
+          g2+=m[1]==='1'||m[1]==='2'?`<rect class="rest" x="${R(cx-5)}" y="${R(m[1]==='1'?ry:ry+3)}" width="10" height="4"/>`
+            :m[1]==='4'?`<path class="rest" d="M${R(cx-2)},${R(ry-2)} l4,5 l-4,4 l4,5 l-4,-1"/>`
+            :`<circle class="rest" cx="${R(cx-2)}" cy="${R(ry+3)}" r="2"/>${m[1]==='16'?`<circle class="rest" cx="${R(cx-3)}" cy="${R(ry+8)}" r="2"/>`:''}<path class="rest" d="M${R(cx+3)},${R(ry+1)} L${R(cx-1)},${R(ry+14)}"/>`;
+          if(m[2]) g2+=`<circle class="tdot" cx="${R(cx+7)}" cy="${R(ry+5)}" r="1.8"/>`; } }
+      h+=g2+'</g>'; });
+    // beams join eighths / sixteenths inside one beat; a lone one gets a flag
+    if(d){ let run=[];
+      const done=()=>{ if(run.length>1){ const a=ends[run[0]], b=ends[run[run.length-1]];
+          h+=`<line class="beam" data-c0="${run[0]}" data-c1="${run[run.length-1]}" x1="${R(a.x)}" x2="${R(b.x)}" y1="${R(a.y)}" y2="${R(b.y)}"/>`;
+          run.forEach((i,j)=>{ if(ends[i].v!=='16') return; const nx=run[j+1], pv=run[j-1];
+            if(nx!==undefined&&ends[nx].v==='16') h+=`<line class="beam" x1="${R(ends[i].x)}" x2="${R(ends[nx].x)}" y1="${R(ends[i].y-5)}" y2="${R(ends[nx].y-5)}"/>`;
+            else if(!(pv!==undefined&&ends[pv].v==='16')) h+=`<line class="beam" x1="${R(ends[i].x)}" x2="${R(ends[i].x+(nx!==undefined?6:-6))}" y1="${R(ends[i].y-5)}" y2="${R(ends[i].y-5)}"/>`; }); }
+        else if(run.length===1){ const e=ends[run[0]]; h+=`<path class="flag" d="M${R(e.x)},${R(e.y)} l6,-6"/>`+(e.v==='16'?`<path class="flag" d="M${R(e.x)},${R(e.y-5)} l6,-6"/>`:''); }
+        run=[]; };
+      sys.forEach(i=>{ if(beamable(i)&&ends[i]&&(!run.length||gid(run[run.length-1])===gid(i)&&sys.indexOf(i)===sys.indexOf(run[run.length-1])+1)) run.push(i);
+        else { done(); if(beamable(i)&&ends[i]) run.push(i); } });
+      done(); }
+    return `<svg class="tsv" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img">${curH}${h}${hits}</svg>`;
+  }).join('');
+}
+const tabFs=()=>(innerWidth>=760?18:15)*(prefs.scale||1);
+function tabRoom(together){ let room=(view.clientWidth||innerWidth)-40-24; if(together&&matchMedia('(min-width:980px) and (orientation:landscape)').matches) room=(room-56)/2-24; return Math.max(120,room); }
 function tabHTML(t,i,ed,moved,together){
-  const text=tabSystems(t,tabChars(together)).map(c=>tabRender(t,c).join('\n')).join('\n\n');
   return `<div class="tab"><div class="tab-h"><span class="lbl">${esc(t.l||tr('Tab'))}</span>${ed?`<button class="tool" data-act="tabedit" data-i="${i}" aria-label="${tr('Edit the tab')}">✎</button>`:''}</div>`+
-    `<pre class="tabpre">${esc(text)}</pre>${moved?`<p class="tabnote">${tr('Tabs keep their frets: Key and Capo don’t change them.')}</p>`:''}</div>`;
+    `<div class="tabsvg" aria-label="${esc(tabRender(t,t.cols).join('\n'))}">${tabStaffSVG(t,tabRoom(together),{fs:tabFs(),marks:false})}</div>${moved?`<p class="tabnote">${tr('Tabs keep their frets: Key and Capo don’t change them.')}</p>`:''}</div>`;
 }
 // Save a changed song straight into its gig (like ✎ Edit does)
 function putSong(song,data){
