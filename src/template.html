@@ -400,8 +400,26 @@ body{font-size:16px;letter-spacing:.005em}
 .tprow .wide{flex:2.2 1 0;font-size:15px}
 .tprow button{flex:1 1 0;min-width:0;height:42px;padding:0;border-radius:10px;border:0;background:var(--chip);color:var(--fg);font:700 17px var(--f-cond);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .tprow button[hidden]{display:none}
-.tdig button{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:19px}
-.tprow .tech{color:var(--accent);font-family:'IBM Plex Mono',ui-monospace,monospace}
+.ttools .tsp{flex:1}
+.ticon{width:40px;height:36px;padding:0;border:0;border-radius:10px;background:var(--chip);color:var(--fg);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.ticon:disabled{opacity:.3;cursor:default}
+.tneck{overflow-x:auto;overflow-y:hidden;border-radius:12px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.neck{display:block}
+.neck .nk{fill:#221c15}
+.neck .fw{stroke:#7d7466;stroke-width:2}
+.neck .nut{stroke:#e8e0cf;stroke-width:5}
+.neck .st{stroke:#d8cfbd}
+.neck .inl{fill:#5a5044}
+.neck .fnum{fill:var(--muted);font:600 10px var(--f-cond)}
+.neck .curs{fill:var(--accent-soft)}
+.neck .nn{fill:var(--accent)}
+.neck .nt{fill:var(--accent-ink);font:700 12px 'IBM Plex Mono',ui-monospace,monospace}
+.neck .hit{fill:transparent;cursor:pointer}
+[data-theme="light"] .neck .nk{fill:#efe2cc} [data-theme="light"] .neck .fw{stroke:#a39580} [data-theme="light"] .neck .st{stroke:#6e6455} [data-theme="light"] .neck .nut{stroke:#4a4035} [data-theme="light"] .neck .inl{fill:#c9b89c}
+.tlen button{height:40px}
+.tdotb{font-size:24px;line-height:1}
+.tprow .tnext{flex:2.4 1 0;background:var(--accent);color:var(--accent-ink);gap:2px;font:700 16px var(--f-body)}
+.ttech button{height:36px;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:17px}
 .tprow button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .tprow button:disabled{opacity:.35;cursor:default}
 .tbarm{flex-wrap:wrap}
@@ -549,7 +567,7 @@ const BG={
  'Update your browser to open this link, or ask for the file.':'Обнови браузъра си, за да отвориш този линк, или поискай файла.',
  'Lyrics':'Текст','The gig just changed on another device. Here it is now — do that again.':'Участието току-що се промени на друго устройство. Ето го сега — направи го пак.','Throw away the changes to this tab?':'Да откажа ли промените в табулатурата?','Replace the tabs in this song with the ones you pasted?':'Да заменя ли табулатурите в песента с поставените?','Cues, who starts, lyrics you forget…':'Кой започва, сигнали, думи, които забравяш…','Singers: Lyrics · two on one tablet: Together':'Певци: Текст · двама на един таблет: Заедно','Delete':'Изтрий','Back':'Назад','＋ Add a tab':'＋ Табулатура','Tab':'Табулатура','Edit the tab':'Редактирай табулатурата','New tab':'Нова табулатура','Solo':'Соло','Where':'Къде',
  'Top of the song':'В началото на песента','End of the song':'В края на песента','As text':'Като текст','As a grid':'Като решетка','Chord':'Акорд','Bar line':'Такт','Insert a space':'Вмъкни място',
- 'Muted note':'Заглушена нота','Time':'Размер','Add rhythm':'Добави ритъм','As a staff':'Като табулатура','Whole note':'Цяла нота','Half note':'Половинка','Quarter note':'Четвъртинка','Eighth note':'Осминка','Sixteenth note':'Шестнадесетина','Dotted':'С точка','String up':'Струна нагоре','String down':'Струна надолу','Next beat':'Следващ удар','Insert a beat':'Вмъкни удар','Delete the beat':'Изтрий удара','Bar…':'Такт…','Bar':'Такт','Undo':'Отмени','Redo':'Върни','Copy bar':'Копирай такта','Paste after':'Постави след','Duplicate':'Дублирай','Clear':'Изчисти','Delete bar':'Изтрий такта','Re-bar from here':'Подреди тактовете оттук','Copy a bar first':'Първо копирай такт','Re-bar the whole tab for {0}?':'Да подредя ли тактовете за {0}?','The number of notes changed, so the rhythm will be dropped. Go on?':'Броят на нотите се промени, затова ритъмът ще се изгуби. Продължавам ли?','Next':'Напред','Play a note first':'Първо изсвири нота','Can’t read this tab':'Не мога да прочета тази табулатура','Add some notes first':'Първо добави ноти',
+ 'Muted note':'Заглушена нота','Fretboard':'Гриф','Rest':'Пауза','More':'Още','Install the app':'Инсталирай приложението','Install':'Инсталирай','An icon on your home screen; works without internet':'Иконка на началния екран; работи и без интернет','iPhone/iPad: open Gig Book in Safari, tap Share, then “Add to Home Screen”. Android: Chrome menu ⋮, then “Install app” or “Add to Home screen”. Computer: in Chrome or Edge, the install icon at the right end of the address bar.':'iPhone/iPad: отвори Gig Book в Safari, натисни „Сподели“, после „Добави към началния екран“ (Add to Home Screen). Android: менюто ⋮ на Chrome, после „Инсталиране на приложението“ или „Добавяне към началния екран“. Компютър: в Chrome или Edge — иконката за инсталиране в десния край на адресната лента.','Time':'Размер','Add rhythm':'Добави ритъм','As a staff':'Като табулатура','Whole note':'Цяла нота','Half note':'Половинка','Quarter note':'Четвъртинка','Eighth note':'Осминка','Sixteenth note':'Шестнадесетина','Dotted':'С точка','String up':'Струна нагоре','String down':'Струна надолу','Next beat':'Следващ удар','Insert a beat':'Вмъкни удар','Delete the beat':'Изтрий удара','Bar…':'Такт…','Bar':'Такт','Undo':'Отмени','Redo':'Върни','Copy bar':'Копирай такта','Paste after':'Постави след','Duplicate':'Дублирай','Clear':'Изчисти','Delete bar':'Изтрий такта','Re-bar from here':'Подреди тактовете оттук','Copy a bar first':'Първо копирай такт','Re-bar the whole tab for {0}?':'Да подредя ли тактовете за {0}?','The number of notes changed, so the rhythm will be dropped. Go on?':'Броят на нотите се промени, затова ритъмът ще се изгуби. Продължавам ли?','Next':'Напред','Play a note first':'Първо изсвири нота','Can’t read this tab':'Не мога да прочета тази табулатура','Add some notes first':'Първо добави ноти',
  'Delete this tab?':'Да изтрия ли табулатурата?','Tab deleted':'Табулатурата е изтрита','Tabs keep their frets: Key and Capo don’t change them.':'Табулатурата пази ладовете си: Тон и Капо не я променят.',
 
  'Tabs in this song: {0}. Edit them in the song with ✎ on each tab.':'Табулатури в песента: {0}. Редактират се в самата песен с ✎ на всяка.',
@@ -612,7 +630,7 @@ const HELP={en:[
  ['Key, capo and chords','Key − / + transposes the whole song. Capo − / + keeps the sound and changes the shapes. Tap any chord to see how to play it.'],
  ['Chords and lyrics','Every song can have chords and lyrics. Switch with Chords | Together | Lyrics at the top of the song. In Lyrics, ▶ scrolls the words at the speed shown at the bottom. Singers: Aa › Open songs in › Lyrics; two people on one tablet: Together. Add or fix lyrics in ✎ Edit. Search finds any line of the lyrics too.'],
  ['Together: chords over the words','The Together view puts every chord right over its word, big enough for two people on one tablet. Paste a song from Ultimate Guitar in ✎ Edit, or tap “Merge chords and lyrics” there for a song you already have, then move the chords into place with spaces.'],
- ['Tabs for a solo','At the end of a song (Chords or Together) tap ＋ Add a tab and pick where it goes. Tap a place on a string and type the fret (1 then 2 quickly = 12); the cursor stays, so more strings make a chord, and ▶ goes to the next beat (at the end it adds a rest). Pick the length (whole … sixteenth, • for a dot) before typing: the notes are spaced by it and a bar line comes by itself when the bar is full. h p / \\ go on to the next note; b ~ x stay on the note. ⇤ inserts a beat, ✕ deletes it, | adds or removes a bar line, ▤ Bar copies, pastes, duplicates, clears or deletes a bar and re-bars from there. ↶ ↷ undo. A red bar number means the bar is too long. Old tabs without rhythm: Add rhythm. “As text” lets you paste or type a tab.'],
+ ['Tabs for a solo','At the end of a song (Chords or Together) tap ＋ Add a tab and pick where it goes. Tap a beat on the tab, then tap the strings on the fretboard below it: every tap puts that fret on that string, so several strings make a chord (tap a dot again to take it off). Next › goes to the next beat. Pick the length first (whole … sixteenth, • for a dot, the rest sign for a rest): the notes are spaced by it and a bar line comes by itself when the bar is full. h p / \\ go on to the next note; b ~ x stay on the note; ⌫ deletes. ⋯ holds the rest: insert or delete a beat, a bar line, copy, paste, duplicate, clear or delete a bar, re-bar from here. ↶ ↷ (top) undo. A keyboard works too: digits, arrows, Space. A red bar number means the bar is too long. Old tabs without rhythm: Add rhythm. “As text” lets you paste or type a tab.'],
  ['Tempo','Tap ♩ or BPM at the bottom to type the tempo or change it with −/+, tap along with “Tap tempo”, or start the metronome. “Count in 4” clicks four beats and keeps going. ▶ counts in too and clicks along with the song. Tap the dot at the top to stop the click.'],
  ['How long it runs','Give a song its length in ✎ Edit (3:45). The gig page shows how long each set runs and the whole gig with breaks (a song with no length counts as 3:30, marked ≈). Set a start time in ✎ Edit gig and every song shows when it starts. In a song you see how long is left in the set.'],
  ['On stage','▶ counts you in with four clicks, then follows the song line by line at its tempo: the line you play stays near the top. − / + nudge the tempo. In Chords, tap a line to start from it, or to jump there while playing; in Together and Lyrics ▶ scrolls at the speed shown at the bottom (each song keeps its own). Songs in 3/4 or 6/8: set Beats in ✎ Edit. Swipe left or right for the next or previous song. A Bluetooth page-turner pedal works too (arrow keys or Page Up / Page Down). Turn on “Keep screen on” in Aa.'],
@@ -630,7 +648,7 @@ const HELP={en:[
  ['Тон, капо и акорди','Тон − / + транспонира цялата песен. Капо − / + пази звученето и сменя позициите. Натисни акорд, за да видиш как се хваща.'],
  ['Акорди и текст','Всяка песен може да има акорди и текст. Сменяй ги с Акорди | Заедно | Текст горе в песента. В Текст ▶ скролва думите със скоростта, показана долу. Певци: Aa › Отваряй песните в › Текст; двама на един таблет: Заедно. Добавяй или поправяй текста в ✎ Редактирай. Търсенето намира и ред от текста.'],
  ['Заедно: акорди над текста','Изгледът „Заедно“ слага всеки акорд точно над думата му, достатъчно едро за двама на един таблет. Постави песен от Ultimate Guitar в ✎ Редактирай или натисни там „Слей акорди и текст“ за песен, която вече имаш, и премести акордите на място с интервали.'],
- ['Табулатура за соло','В края на песента (Акорди или Заедно) натисни ＋ Табулатура и избери къде да е. Докосни място на струна и напиши лада (бързо 1 и 2 = 12); курсорът остава, така че още струни правят акорд, а ▶ минава на следващия удар (в края добавя пауза). Преди да пишеш, избери продължителността (цяла … шестнадесетина, • за точка): нотите се разполагат според нея, а тактовата черта идва сама, когато тактът се напълни. h p / \\ минават към следващата нота; b ~ x остават на нотата. ⇤ вмъква удар, ✕ го изтрива, | слага или маха тактова черта, ▤ Такт копира, поставя, дублира, изчиства или изтрива такт и подрежда тактовете оттам. ↶ ↷ отменят. Червен номер на такт значи, че тактът е твърде дълъг. Стари табулатури без ритъм: „Добави ритъм“. „Като текст“ позволява да поставиш или напишеш табулатура.'],
+ ['Табулатура за соло','В края на песента (Акорди или Заедно) натисни ＋ Добави табулатура и избери къде да е. Докосни удар в табулатурата, после струните на грифа под нея: всяко докосване слага този лад на тази струна, така няколко струни правят акорд (докосни точката пак, за да я махнеш). Напред › минава на следващия удар. Първо избери продължителността (цяла … шестнайсетина, • за точка, знакът за пауза за пауза): нотите се разполагат според нея, а тактовата черта идва сама, когато тактът се напълни. h p / \\ минават на следващата нота; b ~ x остават на нотата; ⌫ трие. В ⋯ е останалото: вмъкни или изтрий удар, тактова черта, копирай, постави, дублирай, изчисти или изтрий такт, раздели на тактове оттук. ↶ ↷ (горе) — отмяна. Работи и клавиатура: цифри, стрелки, интервал. Червен номер на такт значи, че тактът е твърде дълъг. Стари табулатури без ритъм: Добави ритъм. „Като текст“ — за поставяне или писане на табулатура като текст.'],
  ['Темпо','Натисни ♩ или BPM долу, за да напишеш темпото или да го смениш с −/+, почукай с „Почукай темпо“ или пусни метронома. „Отброй 4“ брои четири удара и продължава. ▶ също отброява и щрака заедно с песента. Натисни точката горе, за да спреш метронома.'],
  ['Колко трае','Дай дължина на песента в ✎ Редактирай (3:45). Страницата на участието показва колко трае всеки сет и цялото участие с почивките (песен без дължина се смята за 3:30, със знак ≈). Сложи начален час в ✎ Редактирай участието и до всяка песен пише кога започва. В песента виждаш колко остава до края на сета.'],
  ['На сцената','▶ отброява четири удара и после следва песента ред по ред в нейното темпо: редът, който свириш, стои горе. − / + леко сменят темпото. В Акорди натисни ред, за да започнеш от него или да скочиш там по време на свирене; в Заедно и Текст ▶ скролва със скоростта, показана долу (всяка песен пази своята). Песни в 3/4 или 6/8: задай Удари в ✎ Редактирай. Плъзни наляво или надясно за следваща или предишна песен. Работи и Bluetooth педал за страници (стрелки или Page Up / Page Down). Включи „Екранът да не гасне“ в Aa.'],
@@ -646,7 +664,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=7;
+const ABOUT_V=8;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -986,6 +1004,32 @@ const LEN_ICON=v=>{ const head=v==='1'||v==='2'?'<ellipse cx="7" cy="17" rx="4.2
   const flags=v==='8'?'<path d="M11 3 q6 4 4 10" fill="none" stroke="currentColor" stroke-width="1.6"/>':v==='16'?'<path d="M11 3 q6 4 4 9 M11 8 q6 4 4 9" fill="none" stroke="currentColor" stroke-width="1.6"/>':'';
   return `<svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true">${head}${stem}${flags}</svg>`; };
 const LEN_NAME={'1':'Whole note','2':'Half note','4':'Quarter note','8':'Eighth note','16':'Sixteenth note'};
+const ICO={
+  undo:'<path d="M8 6 3 11l5 5M3.5 11H14a5 5 0 0 1 0 10h-3" />',
+  redo:'<path d="m16 6 5 5-5 5M20.5 11H10a5 5 0 0 0 0 10h3" />',
+  more:'<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
+  next:'<path d="m9 5 7 7-7 7" />',
+  rest:'<path d="M10 3l4 5-3.5 3.5L15 16c-3-1.5-5-.5-3 4" />'};
+const icon=(k,size=22)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
+// A small guitar neck: strings in the staff's order, frets 0-24. The cursor beat's notes are dots, so a chord shows its shape.
+function neckSVG(st){
+  const N=st.s.length, fw=38, f0=32, sh=24, top=15, W=f0+24*fw+2, H=top+N*sh+4;
+  const X=f=>f===0?f0/2:f0+(f-.5)*fw, Y=k=>top+k*sh+sh/2, here=Array.isArray(st.cols[st.c])?st.cols[st.c]:null;
+  let h=`<rect class="nk" x="0" y="${top}" width="${W}" height="${N*sh}" rx="6"/>`;
+  for(let f=1;f<=24;f++){ const x=f0+f*fw;
+    h+=`<line class="fw" x1="${x}" x2="${x}" y1="${top}" y2="${top+N*sh}"/>`;
+    if([3,5,7,9,12,15,17,19,21,24].includes(f)){ const cx=X(f), mid=top+N*sh/2;
+      h+=f%12===0?`<circle class="inl" cx="${cx}" cy="${mid-sh}" r="4"/><circle class="inl" cx="${cx}" cy="${mid+sh}" r="4"/>`:`<circle class="inl" cx="${cx}" cy="${mid}" r="4"/>`;
+      h+=`<text class="fnum" x="${cx}" y="11" text-anchor="middle">${f}</text>`; } }
+  h+=`<text class="fnum" x="${f0/2}" y="11" text-anchor="middle">0</text><line class="nut" x1="${f0}" x2="${f0}" y1="${top}" y2="${top+N*sh}"/>`;
+  h+=`<rect class="curs" x="0" y="${Y(st.r)-sh/2}" width="${W}" height="${sh}"/>`;
+  for(let k=0;k<N;k++) h+=`<line class="st" x1="0" x2="${W}" y1="${Y(k)}" y2="${Y(k)}" stroke-width="${(1+k*1.6/Math.max(1,N-1)).toFixed(2)}"/>`;
+  if(here) here.forEach((v,k)=>{ const m=/^\d+/.exec(v||''), f=m?+m[0]:v==='x'?0:-1; if(f<0||f>24) return;
+    h+=`<circle class="nn" cx="${X(f)}" cy="${Y(k)}" r="11"/><text class="nt" x="${X(f)}" y="${Y(k)+4.5}" text-anchor="middle">${esc(v.length>3?v.slice(0,3):v)}</text>`; });
+  for(let k=0;k<N;k++) for(let f=0;f<=24;f++){ const x=f===0?0:f0+(f-1)*fw, w=f===0?f0:fw;
+    h+=`<rect class="hit" data-k="set" data-r="${k}" data-v="${f}" x="${x}" y="${Y(k)-sh/2}" width="${w}" height="${sh}"><title>${esc(st.s[k])} ${f}</title></rect>`; }
+  return `<svg class="neck" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="${tr('Fretboard')}">${h}</svg>`;
+}
 function openTabEditor(song,idx){
   const k=C(song), all=[], cnt={};
   const addPart=l=>{ if(!l) return; const key=l.trim().toLowerCase(); cnt[key]=(cnt[key]||0)+1; all.push({l,n:cnt[key]}); };
@@ -1004,28 +1048,31 @@ function openTabEditor(song,idx){
     <div class="tw"><label>${tr('Title')}<input id="tName" value="${esc(t.l)}" maxlength="40" autocomplete="off"></label>
       <label>${tr('Where')}<select id="tWhere">${opts.map(o=>`<option value="${esc(o.v)}"${o.v===cur?' selected':''}>${esc(o.t)}</option>`).join('')}</select></label></div>
     <div class="ttools"><label class="tts">${tr('Time')} <select id="tTs">${TAB_TS.map(x=>`<option>${x}</option>`).join('')}</select></label>
-      <button class="tbtn" id="tRhythm">${tr('Add rhythm')}</button><button class="linkbtn" id="tMode">${tr('As text')}</button></div>
+      <button class="tbtn" id="tRhythm">${tr('Add rhythm')}</button><span class="tsp"></span>
+      ${B('undo',icon('undo'),undefined,`class="ticon" aria-label="${tr('Undo')}"`)}${B('redo',icon('redo'),undefined,`class="ticon" aria-label="${tr('Redo')}"`)}
+      <button class="linkbtn" id="tMode">${tr('As text')}</button></div>
     <div class="tstaff" id="tStaff" data-c="0" data-r="0"></div>
     <textarea id="tText" class="chart tabtext" hidden autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
     <div class="tpanel" id="tPanel">
-      <div class="tprow tdig">${[0,1,2,3,4,5,6,7,8,9].map(n=>B('digit',n,String(n))).join('')}</div>
-      <div class="tprow">${B('x','x',undefined,`aria-label="${tr('Muted note')}"`)}${['h','p','/','\\','b','~'].map(x=>B('tech',esc(x),x,'class="tech"')).join('')}${B('back','⌫',undefined,`aria-label="${tr('Delete')}"`)}</div>
-      <div class="tprow tlen" id="tLens">${['1','2','4','8','16'].map(v=>B('len',LEN_ICON(v),v,`aria-label="${tr(LEN_NAME[v])}"`)).join('')}${B('dot','•',undefined,`aria-label="${tr('Dotted')}"`)}
-        ${B('insert','⇤',undefined,`aria-label="${tr('Insert a beat')}"`)}${B('delbeat','✕',undefined,`aria-label="${tr('Delete the beat')}"`)}${B('bar','|',undefined,`aria-label="${tr('Bar line')}"`)}</div>
-      <div class="tprow tnav">${B('move','◀',undefined,`data-dc="-1" aria-label="${tr('Back')}"`)}${B('move','▲',undefined,`data-dr="-1" aria-label="${tr('String up')}"`)}${B('move','▼',undefined,`data-dr="1" aria-label="${tr('String down')}"`)}${B('next','▶',undefined,`aria-label="${tr('Next beat')}"`)}
-        ${B('barmenu','▤ '+tr('Bar'),undefined,`aria-label="${tr('Bar…')}" aria-expanded="false" class="wide"`)}${B('undo','↶',undefined,`aria-label="${tr('Undo')}"`)}${B('redo','↷',undefined,`aria-label="${tr('Redo')}"`)}</div>
-      <div class="tprow tbarm" id="tBarMenu" hidden>${B('barCopy',tr('Copy bar'))}${B('barPaste',tr('Paste after'))}${B('barDup',tr('Duplicate'))}${B('barClear',tr('Clear'))}${B('barDel',tr('Delete bar'))}${B('rebar',tr('Re-bar from here'))}</div>
+      <div class="tneck" id="tNeck"></div>
+      <div class="tprow tlen" id="tLens">${['1','2','4','8','16'].map(v=>B('len',LEN_ICON(v),v,`aria-label="${tr(LEN_NAME[v])}"`)).join('')}${B('dot','<b class="tdotb">•</b>',undefined,`aria-label="${tr('Dotted')}"`)}${B('rest',icon('rest'),undefined,`aria-label="${tr('Rest')}"`)}
+        ${B('next',`${tr('Next')} ${icon('next',18)}`,undefined,`class="tnext" aria-label="${tr('Next beat')}"`)}</div>
+      <div class="tprow ttech">${['h','p','/','\\','b','~'].map(x=>B('tech',esc(x),x)).join('')}${B('x','x',undefined,`aria-label="${tr('Muted note')}"`)}${B('back','⌫',undefined,`aria-label="${tr('Delete')}"`)}${B('barmenu',icon('more'),undefined,`aria-label="${tr('More')}" aria-expanded="false"`)}</div>
+      <div class="tprow tbarm" id="tBarMenu" hidden>${B('insert',tr('Insert a beat'))}${B('delbeat',tr('Delete the beat'))}${B('bar',tr('Bar line'))}${B('barCopy',tr('Copy bar'))}${B('barPaste',tr('Paste after'))}${B('barDup',tr('Duplicate'))}${B('barClear',tr('Clear'))}${B('barDel',tr('Delete bar'))}${B('rebar',tr('Re-bar from here'))}</div>
     </div>
     <div class="acts"><button class="tbtn primary" id="tSave">${tr('Save')}</button><button class="tbtn" id="tCancel">${tr('Cancel')}</button>${old?`<button class="tbtn" id="tDelete">${tr('Delete')}</button>`:''}</div></div>`,()=>{
+    const ed=document.querySelector('.tabed2'); let neckFirst=true;
     const draw=()=>{
       const host=$('tStaff'), w=host.clientWidth||($('sheetHost').clientWidth-40)||320;
       host.innerHTML=tabStaffSVG({s:st.s,cols:st.cols,d:st.d,ts:st.ts},w,{fs:17,gap:1.75,cur:{c:st.c,r:st.r},tap:true,marks:true});
       host.dataset.c=st.c; host.dataset.r=st.r;
-      $('tLens').querySelectorAll('[data-k="len"],[data-k="dot"]').forEach(b=>{ b.hidden=!st.d; b.setAttribute('aria-pressed',b.dataset.k==='dot'?st.dot:b.dataset.v===st.len); });
+      const nk=$('tNeck'), sl=nk.scrollLeft; nk.innerHTML=neckSVG(st);
+      if(neckFirst){ neckFirst=false; const fr=st.cols.flatMap(c=>Array.isArray(c)?c.map(v=>parseInt(v,10)).filter(n=>n>=0):[]); const lo=fr.length?Math.min(...fr):0; nk.scrollLeft=lo>3?32+(lo-2)*38:0; } else nk.scrollLeft=sl;
+      $('tLens').querySelectorAll('[data-k="len"],[data-k="dot"],[data-k="rest"]').forEach(b=>{ b.hidden=!st.d; if(b.dataset.k!=='rest') b.setAttribute('aria-pressed',b.dataset.k==='dot'?st.dot:b.dataset.v===st.len); });
       $('tTs').parentNode.hidden=!st.d; $('tTs').value=st.ts; $('tRhythm').hidden=!!st.d;
-      $('tBarMenu').hidden=!menu; $('tPanel').querySelector('[data-k="barmenu"]').setAttribute('aria-expanded',menu);
+      $('tBarMenu').hidden=!menu; ed.querySelector('[data-k="barmenu"]').setAttribute('aria-expanded',menu);
       $('tBarMenu').querySelector('[data-k="rebar"]').hidden=!st.d;
-      $('tPanel').querySelector('[data-k="undo"]').disabled=!hist.length; $('tPanel').querySelector('[data-k="redo"]').disabled=!fut.length;
+      ed.querySelector('[data-k="undo"]').disabled=!hist.length; ed.querySelector('[data-k="redo"]').disabled=!fut.length;
       const el=host.querySelector('.cur'); if(el&&el.scrollIntoView) el.scrollIntoView({block:'nearest',inline:'nearest'});
     };
     const body=x=>JSON.stringify([x.cols,x.d,x.ts]);
@@ -1036,9 +1083,10 @@ function openTabEditor(song,idx){
     const undo=()=>{ if(!hist.length) return; fut.push(st); st=Object.assign({},hist.pop(),{pend:null,clip:st.clip}); draw(); };
     const redo=()=>{ if(!fut.length) return; hist.push(st); st=Object.assign({},fut.pop(),{clip:st.clip}); draw(); };
     $('tStaff').onclick=e=>{ const h=e.target.closest('.hit'); if(h) run({k:'tap',c:+h.dataset.c,r:+h.dataset.r}); };
-    $('tPanel').onclick=e=>{ const b=e.target.closest('button[data-k]'); if(!b||b.disabled) return; const k=b.dataset.k;
+    ed.onclick=e=>{ const b=e.target.closest('[data-k]'); if(!b||b.disabled||!ed.contains(b)||b.closest('#tStaff')) return; const k=b.dataset.k;
       if(k==='undo') undo(); else if(k==='redo') redo();
       else if(k==='barmenu'){ menu=!menu; draw(); }
+      else if(k==='set') run({k,r:+b.dataset.r,v:b.dataset.v});
       else if(k==='digit') run({k,v:b.dataset.v,t:performance.now()});
       else if(k==='len'||k==='tech') run({k,v:b.dataset.v});
       else if(k==='move') run({k,dc:+(b.dataset.dc||0),dr:+(b.dataset.dr||0)});
@@ -1227,10 +1275,20 @@ function openSongChords(){
   });
   openSheet(tr('Chords in {0}',s.title),diagramsHTML(uniq));
 }
+// Install: the browser's own install when it offers one (Chrome, Edge, Android), otherwise the steps (iPhone: Share → Add to Home Screen)
+let installEv=null;
+addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEv=e; });
+addEventListener('appinstalled',()=>{ installEv=null; });
+const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function doInstall(){
+  if(installEv){ const e=installEv; installEv=null; closeSheetQuiet(); e.prompt(); return; }
+  openSheet(tr('Install the app'),`<p class="hint" style="font-size:16px;line-height:1.5">${tr('iPhone/iPad: open Gig Book in Safari, tap Share, then “Add to Home Screen”. Android: Chrome menu ⋮, then “Install app” or “Add to Home screen”. Computer: in Chrome or Edge, the install icon at the right end of the address bar.')}</p>`);
+}
 function segHTML(id,opts,val){ return `<div class="seg" id="${id}">`+opts.map(([v,l])=>`<button data-v="${v}" aria-pressed="${String(v)===String(val)}">${l}</button>`).join('')+'</div>'; }
 function openOptions(){
   openSheet(tr('Settings'),`<div class="opts">
     ${DEMO?'':`<div class="opt"><span>${tr('What is Gig Book?')}<small>${tr('What it does, a demo and answers')}</small></span><a class="tbtn" href="welcome.html">${tr('Open')}</a></div>`}
+    ${DEMO||installed()?'':`<div class="opt"><span>${tr('Install the app')}<small>${tr('An icon on your home screen; works without internet')}</small></span><button class="tbtn primary" id="oInstall">${tr('Install')}</button></div>`}
     <div class="opt"><span>${tr('Language')}<small>English · Български</small></span>${segHTML('optLang',[['en','EN'],['bg','БГ']],prefs.lang)}</div>
     <div class="opt"><span>${tr('Text size')}<small id="sizeLbl">${Math.round(prefs.scale*100)}%</small></span>${segHTML('optSize',[['-','A−'],['+','A+']],'')}</div>
     <div class="opt"><span>${tr('Look')}<small>${tr('Stage is dark, Daylight for sun')}</small></span>${segHTML('optTheme',[['dark',tr('Stage')],['light',tr('Daylight')]],isDark()?'dark':'light')}</div>
@@ -1259,6 +1317,7 @@ function openOptions(){
     if($('oSaveAll')) $('oSaveAll').onclick=()=>saveFile(GIGS,'my-gigs.setlist.json');
     $('oLoad').onclick=()=>{closeSheetQuiet();pickFile()};
     $('oHelp').onclick=openHelp;
+    if($('oInstall')) $('oInstall').onclick=doInstall;
     if($('oSync')) $('oSync').onclick=()=>openAccount();
   });
 }

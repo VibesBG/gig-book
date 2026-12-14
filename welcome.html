@@ -10,6 +10,8 @@
 <meta property="og:image" content="https://vibesbg.github.io/gig-book/screenshot.png">
 <link rel="icon" href="pick-192.png">
 <link rel="apple-touch-icon" href="pick-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e1015">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Extra+Condensed:wght@700;800&family=Fira+Sans+Condensed:wght@600;700;800&family=Fira+Sans:wght@400;500;600;700&display=swap">
 <style>
@@ -46,6 +48,9 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;letter-spacing:0;line-heig
 .btns{display:flex;flex-wrap:wrap;gap:10px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:14px;font:600 17px var(--f-body);text-decoration:none;border:1px solid transparent;color:var(--fg);background:var(--chip)}
 .btn.open{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn[hidden]{display:none}
+button.btn{cursor:pointer}
+.installhow{font-size:16px!important;color:var(--fg)!important;background:var(--panel);border-radius:14px;padding:14px 16px;margin:14px 0 0!important;max-width:640px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
 .chips span{font:600 14px var(--f-body);color:var(--muted);background:var(--chip);border-radius:999px;padding:4px 12px}
 section{padding:46px 0;border-top:1px solid var(--line)}
@@ -114,7 +119,8 @@ en:{
   title:'Gig Book — chords, lyrics and setlists for your gigs',
   h1:'Your gig.<br><em>On one screen.</em>',
   sub:'Chords, lyrics and the setlist for every gig on your phone or tablet. Change the key in one tap, let the song scroll by itself, and share every gig with your band.',
-  open:'Open the app', tryIt:'Try it here ↓',
+  open:'Open the app', tryIt:'Try it here ↓', install:'Install the app',
+  installHow:'iPhone/iPad: open this page in Safari, tap Share, then “Add to Home Screen”. Android: Chrome menu ⋮, then “Install app” or “Add to Home screen”. Computer: in Chrome or Edge, the install icon at the right end of the address bar.',
   chips:['Phone · tablet · computer','Works without internet','English · Български'],
   demoH:'Try it', demoLead:'This is the real app with an example gig. Tap around — nothing you do here is saved.',
   safe:'The example resets every time. Your own gigs on this device are not touched.',
@@ -126,6 +132,7 @@ en:{
     gig:['The whole gig','Sets, a break and a start time. Every song shows when it starts and how long the gig runs. Tap a song to open it.']},
   newsH:'What’s new',
   news:[
+    ['2026-12-14','A fretboard for tabs, and Install',"The tab editor now has a small guitar neck instead of a keypad: tap a beat, then tap the strings on the neck — several strings make a chord, and you see its shape. One row of note lengths with a big Next, the rarely used things under ⋯, undo at the top, no more arrows. And an Install button (here and in Aa): Gig Book goes on your home screen or desktop like any app and works without internet."],
     ['2026-12-14','A new tab editor','Tabs now look like real tabs — string lines, frets on them, bar numbers — and have rhythm: pick whole to sixteenth (with a dot) for every note, see stems and beams under the tab, and bar lines come by themselves. Tap right on the string to write, fix with insert / delete, copy or duplicate whole bars, undo. Old tabs open as they were; “Add rhythm” gives them lengths. Bandmates should update the app so they keep the rhythm too.'],
     ['2026-12-14','Tidy songs from Ultimate Guitar','Chords shows pasted songs in even rows of four, a repeated row once with ×2 (songs you already pasted too). Together keeps every word whole, a wide chord no longer stretches a word, wrapped lines have no empty gaps, and a “Hint:” from the page is a quiet note. Grips now go round from the last back to the first.'],
     ['2026-12-10','Better pasting','reads more chords (C2, A4, C(add9), C6/9 — with grips), German H/B in every view, tabs with repeat signs, and no longer drops lyric lines that start with words like “Print” or “Created”.'],
@@ -159,7 +166,8 @@ bg:{
   title:'Gig Book — акорди, текстове и сетлисти за участията ти',
   h1:'Цялото участие.<br><em>На един екран.</em>',
   sub:'Акорди, текстове и сетлист за всяко участие на телефона или таблета. Смени тона с едно натискане, остави песента сама да се скролва и сподели всяко участие с групата.',
-  open:'Отвори приложението', tryIt:'Пробвай тук ↓',
+  open:'Отвори приложението', tryIt:'Пробвай тук ↓', install:'Инсталирай приложението',
+  installHow:'iPhone/iPad: отвори страницата в Safari, натисни „Сподели“, после „Добави към началния екран“ (Add to Home Screen). Android: менюто ⋮ на Chrome, после „Инсталиране на приложението“ или „Добавяне към началния екран“. Компютър: в Chrome или Edge — иконката за инсталиране в десния край на адресната лента.',
   chips:['Телефон · таблет · компютър','Работи без интернет','Български · English'],
   demoH:'Пробвай', demoLead:'Това е истинското приложение с примерно участие. Натискай свободно — нищо от тук не се записва.',
   safe:'Примерът се връща в началото всеки път. Твоите участия на това устройство не се пипат.',
@@ -171,6 +179,7 @@ bg:{
     gig:['Цялото участие','Сетове, почивка и начален час. До всяка песен пише кога започва и колко трае цялото участие. Натисни песен, за да я отвориш.']},
   newsH:'Какво ново',
   news:[
+    ['2026-12-14','Гриф за табулатурите и Инсталирай','Редакторът на табулатури вече има малък гриф на китара вместо клавиатура с копчета: докосни удар, после струните на грифа — няколко струни правят акорд и виждаш формата му. Един ред продължителности с голямо „Напред“, рядко ползваното е в ⋯, отмяната е горе, стрелките ги няма. И бутон „Инсталирай“ (тук и в Aa): Gig Book отива на началния екран или на работния плот като всяко приложение и работи без интернет.'],
     ['2026-12-14','Нов редактор на табулатура','Табулатурите вече изглеждат като истински — линии на струните, ладовете върху тях, номера на тактовете — и имат ритъм: избираш от цяла до шестнадесетина (и с точка) за всяка нота, под табулатурата се виждат опашки и ребра, а тактовите черти идват сами. Пишеш направо върху струната, поправяш с вмъкване/триене, копираш или дублираш цели тактове, отменяш. Старите табулатури се отварят както са си; „Добави ритъм“ им дава продължителности. Колегите от групата да обновят приложението, за да пазят ритъма.'],
     ['2026-12-14','Подредени песни от Ultimate Guitar','Акорди показва поставените песни в равни редове по четири, а повтарящ се ред — веднъж с ×2 (и вече поставените). Заедно пази всяка дума цяла, широк акорд не разтяга думата, пренесените редове нямат празни дупки, а „Hint:“ от страницата е тиха бележка. Хватките вече се въртят от последната обратно към първата.'],
     ['2026-12-10','По-добро поставяне','разпознава повече акорди (C2, A4, C(add9), C6/9 — с хватки), немските H/B във всеки изглед, табулатури със знаци за повторение и вече не губи редове от текста, които започват с думи като „Print“ или „Created“.'],
@@ -207,12 +216,19 @@ const pick=()=>{ try{ const s=localStorage.getItem('gb-welcome-lang'); if(s==='b
   return /^bg\b/i.test(navigator.language||'')?'bg':'en'; };
 let L=pick(), tab='chords';
 const demoSrc=()=>'index.html?demo&lang='+L+(tab==='lyrics'?'&view=lyrics':'')+TABS[tab];
+// Install: the browser's own install when it offers one (Chrome, Edge, Android), otherwise the steps; hidden once installed
+let installEv=null;
+const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEv=e; });
+addEventListener('appinstalled',()=>{ installEv=null; const b=document.getElementById('install'); if(b) b.hidden=true; const h=document.getElementById('installHow'); if(h) h.hidden=true; });
+if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 function render(){
   const t=T[L]; document.documentElement.lang=L; document.title=t.title;
   document.querySelectorAll('#langSw button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===L)));
   document.getElementById('page').innerHTML=`
   <div class="hero"><h1>${t.h1}</h1><p>${esc(t.sub)}</p>
-    <div class="btns"><a class="btn open" href="./">${esc(t.open)}</a><a class="btn" href="#try">${esc(t.tryIt)}</a></div>
+    <div class="btns"><a class="btn open" href="./">${esc(t.open)}</a><button class="btn" id="install"${installed()?' hidden':''}>${esc(t.install)}</button><a class="btn" href="#try">${esc(t.tryIt)}</a></div>
+    <p class="installhow" id="installHow" hidden>${esc(t.installHow)}</p>
     <div class="chips">${t.chips.map(c=>`<span>${esc(c)}</span>`).join('')}</div></div>
   <section id="news"><h2>${esc(t.newsH)}</h2><ul>${t.news.map(([d,h,x])=>`<li><time datetime="${d}">${fmtDate(d)}</time><div><b>${esc(h)}</b> — ${esc(x)}</div></li>`).join('')}</ul></section>
   <section id="try"><h2>${esc(t.demoH)}</h2><p class="lead">${esc(t.demoLead)}</p>
@@ -223,6 +239,8 @@ function render(){
   <section class="faq"><h2>${esc(t.faqH)}</h2>${t.faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>
   <div class="end"><h2>${esc(t.endH)}</h2><p>${esc(t.endP)}</p><div class="btns"><a class="btn open" href="./">${esc(t.open)}</a></div></div>`;
   showHint();
+  document.getElementById('install').onclick=()=>{ if(installEv){ const e=installEv; installEv=null; e.prompt(); return; }
+    const h=document.getElementById('installHow'); h.hidden=!h.hidden; };
   document.querySelectorAll('.dtab').forEach(b=>b.onclick=()=>go(b.dataset.tab,false));
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go,true));
 }
@@ -236,7 +254,7 @@ function go(k,scroll){
 document.querySelectorAll('#langSw button').forEach(b=>b.onclick=()=>{ if(b.dataset.l===L) return; L=b.dataset.l; try{ localStorage.setItem('gb-welcome-lang',L); }catch(e){} render(); });
 render();
 // the app's ⓘ shows a dot until this number has been seen; bump it with every new item in news
-const NEWS_V=7; try{ localStorage.setItem('gb-about-seen',String(NEWS_V)); }catch(e){}
+const NEWS_V=8; try{ localStorage.setItem('gb-about-seen',String(NEWS_V)); }catch(e){}
 </script>
 </body>
 </html>

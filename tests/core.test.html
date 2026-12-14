@@ -118,6 +118,17 @@ eq('F4 h on the last note of a full bar goes on after the bar line', ()=>run(FUL
 eq('F5 the bar menu right after a full bar works on that bar', ()=>{ const a=run(FULL(),'barDup'); const b=run(FULL(),'barCopy'); return [a.cols.map(c=>c==='|'?'|':c[0]).join(''),b.clip&&b.clip.cols.length]; }, ['5555|5555|',4]);
 eq('F5 delete bar at the end removes the bar just written', ()=>run(FULL(),'barDel').cols.length, 0);
 eq('F13 a technique at the end place goes on the note before it', ()=>{ const st=run(tabEditNew({s:TAB_STD,cols:[B6('5')]}),{k:'tap',c:1,r:1},{k:'tech',v:'b'}); return st.cols[0][1]; }, '5b');
+// the fretboard: set a fret on a string at the cursor beat
+const SET=(r,v)=>({k:'set',r,v});
+eq('G1 a fret on a string at the end place makes a beat', ()=>{ const st=run(NEW(),SET(2,'12')); return [st.cols,st.d,st.c,st.r]; }, [[['','','12','','','']],['8'],0,2]);
+eq('G1 more strings on the same beat make a chord', ()=>run(NEW(),SET(5,'3'),SET(4,'2'),SET(3,'0')).cols, [['','','','0','2','3']]);
+eq('G1 the same fret again takes it off', ()=>run(NEW(),SET(5,'3'),SET(4,'2'),SET(4,'2')).cols, [['','','','','','3']]);
+eq('G1 another fret on that string replaces it', ()=>run(NEW(),SET(1,'5'),SET(1,'7')).cols[0][1], '7');
+eq('G1 after a full bar the next beat starts a new bar', ()=>run(tabEditNew(tabEditOut(FULL())),SET(0,'7')).cols.map(c=>c==='|'?'|':c[0]), ['5','5','5','5','|','7']);
+eq('G1 a beat written at the end can close the bar', ()=>{ let st=run(NEW(),{k:'len',v:'2'},SET(0,'1'),'next',SET(0,'2')); return st.cols.map(c=>c==='|'?'|':c[0]); }, ['1','2','|']);
+eq('G2 Rest at the end adds a rest', ()=>{ const st=run(NEW(),SET(0,'5'),'next','rest'); return [st.cols.map(c=>c[0]),st.c]; }, [['5',''],2]);
+eq('G2 Rest on a beat empties it and goes on', ()=>{ const st=run(NEW(),SET(0,'5'),'next',SET(0,'7'),{k:'tap',c:0,r:0},'rest'); return [st.cols.map(c=>c[0]),st.c]; }, [['','7'],1]);
+eq('G1 on a bar line: the beat goes after it', ()=>run(FULL(),{k:'tap',c:4,r:0},SET(0,'9')).cols.map(c=>c==='|'?'|':c[0]), ['5','5','5','5','|','9']);
 // tablature: columns <-> ASCII, wrapping, placement, paste, sanitize
 const STD=['e','B','G','D','A','E'], col=(...c)=>c, E6=['','','','','',''];
 const TX=['e|-----5-7-|-8-|','B|---8-----|---|','G|-7-------|---|','D|---------|---|','A|---------|---|','E|---------|---|'];

@@ -101,3 +101,19 @@ A tab stays `{l, at, n, after, an, s, cols}`; `cols` keeps its meaning (an array
 - Exact spacing per length (suggested widths: 16th 1, 8th 1.5, quarter 2, half 3, whole 4 units, a dot ×1.5), stem/beam drawing (beams group eighths/sixteenths within a beat of the time signature), SVG vs. positioned HTML.
 - The two-digit timeout, and how h/p/b look on the drawn staff (letters between numbers like Songsterr's arcs are optional).
 - Tests: core tests for `d`/`ts` sanitize, bar filling, bar copy/paste/delete, undo; UI tests for tapping, typing two-digit frets, lengths, the guard; screenshots at phone width for both editor and view.
+
+## Addendum (2026-12-14, night): input v2.1 — a fretboard instead of a keypad
+
+Owner's feedback on v38: he likes the editor much more, but the input "feels like a Nokia with buttons". He doesn't like the arrows, and finds it ugly: some arrows blue, others white (emoji glyphs), plus a huge keypad. He asked for something more interactive and left the design to me while he sleeps (my calls, to confirm in the morning):
+
+- **A fretboard replaces the digits and the arrows.**
+  - What it is: a small guitar neck under the staff, with strings drawn in the staff's order, frets 0–24, a nut, and inlay dots at 3 5 7 9 12 15 17 19 21 24. It scrolls sideways.
+  - Tapping string × fret puts that fret on that string at the cursor's beat (reducer action `set {r, v}`). Tapping the same fret again takes it off.
+  - Several strings on one beat make a chord, and the neck shows the beat's notes as dots, so you see the shape.
+  - Physical keyboard digits and arrows still work.
+- **Moving around**: tap the staff, plus one big **Next ›** button. The ◀ ▲ ▼ ▶ buttons are gone.
+- **One compact row**: note-length icons (whole … sixteenth, dot), Rest, Next ›.
+- **One thin technique row**: h p / \ b ~ x.
+- **A ⋯ menu** holds the rarely used actions: insert beat, delete beat, bar line, copy / paste / duplicate / clear / delete bar, re-bar.
+- **Undo / redo** sit as icons in the top row.
+- **Same style everywhere**: every icon is drawn as SVG in the text colour (no emoji, so nothing comes out blue on Windows/Android).

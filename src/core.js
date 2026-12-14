@@ -156,6 +156,10 @@ function tabEdit(st,a){
       else if(a.k==='digit') pend={c,r,t:a.t};
       if(v.length>1) pend=null;
       cols[c][r]=v; if(fresh) autoBar(); break; }
+    case 'set': {   // the fretboard: fret v on string a.r at the cursor beat; the same fret again takes it off
+      r=Math.max(0,Math.min(a.r,N-1)); const v=String(a.v).slice(0,8);
+      if(beat(c)&&cols[c][r]===v){ cols[c][r]=''; break; }
+      const fresh=slot(); cols[c][r]=v; if(fresh) autoBar(); break; }
     case 'tech': {
       let at=c; if(!beat(at)||!cols[at][r]){ at=c-1; while(at>=0&&cols[at]==='|') at--; }   // at the end place: the note before it
       if(at<0||!beat(at)||!cols[at][r]){ err='note'; break; }
@@ -168,6 +172,10 @@ function tabEdit(st,a){
     case 'next':
       if(c>=cols.length){ closeFull(); put(cols.length,empty()); autoBar(); c=cols.length; }
       else { c++; while(c<cols.length&&cols[c]==='|') c++; show(); }
+      break;
+    case 'rest':   // this beat becomes a rest (or a rest at the end), then on to the next beat
+      if(beat(c)){ cols[c]=empty(); c++; while(c<cols.length&&cols[c]==='|') c++; show(); }
+      else { if(c<cols.length) c=cols.length; closeFull(); put(cols.length,empty()); autoBar(); c=cols.length; }
       break;
     case 'insert': put(c,empty()); break;
     case 'delbeat': if(c<cols.length) del(c); clamp(); break;

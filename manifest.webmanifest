@@ -1,25 +1,61 @@
 {
+ "id": "./",
  "name": "Gig Book",
  "short_name": "Gig Book",
  "description": "Chords and lyrics for your gigs, the same on every phone and tablet in the band",
+ "lang": "en",
+ "dir": "ltr",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "any",
  "background_color": "#0e1015",
  "theme_color": "#0e1015",
+ "categories": [
+  "music",
+  "productivity",
+  "entertainment"
+ ],
  "icons": [
   {
    "src": "pick-192.png",
    "sizes": "192x192",
    "type": "image/png",
-   "purpose": "any maskable"
+   "purpose": "any"
   },
   {
    "src": "pick-512.png",
    "sizes": "512x512",
    "type": "image/png",
-   "purpose": "any maskable"
+   "purpose": "any"
+  },
+  {
+   "src": "pick-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "pick-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "screenshot.png",
+   "sizes": "500x1000",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "A song: chords, key and capo"
+  },
+  {
+   "src": "screenshot-list.png",
+   "sizes": "500x900",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "A gig: the setlist"
   }
  ],
  "share_target": {

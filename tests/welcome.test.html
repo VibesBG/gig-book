@@ -6,7 +6,7 @@ const ok=(name,cond,info)=>{ if(cond) n++; else fails.push('FAIL: '+name+(info!=
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const open=lang=>new Promise(res=>{ if(lang) localStorage.setItem('gb-welcome-lang',lang); else localStorage.removeItem('gb-welcome-lang');
   frame.onload=()=>setTimeout(()=>res(frame.contentDocument),400); frame.src='../welcome.html?'+Math.random(); });
-const demoLoaded=d=>new Promise(res=>{ const f=d.getElementById('demo'); let t=0; const check=()=>{ try{ if(f.contentDocument&&f.contentDocument.readyState==='complete'&&f.contentDocument.getElementById('view')&&f.contentDocument.getElementById('view').children.length) return setTimeout(()=>res(f),250); }catch(e){} if(++t<60) setTimeout(check,100); else res(f); }; check(); });
+const demoLoaded=d=>new Promise(res=>{ const f=d.getElementById('demo'); f.scrollIntoView({block:'center'}); /* the demo loads lazily: only once it is on screen */ let t=0; const check=()=>{ try{ if(f.contentDocument&&f.contentDocument.readyState==='complete'&&f.contentDocument.getElementById('view')&&f.contentDocument.getElementById('view').children.length) return setTimeout(()=>res(f),250); }catch(e){} if(++t<60) setTimeout(check,100); else res(f); }; check(); });
 async function run(tests){ for(const [name,fn] of tests){ try{ await fn(); }catch(e){ fails.push('ERROR: '+name+' '+e.message); } }
   const out=document.createElement('pre'); out.textContent=fails.length?fails.join('\n'):'PASS '+n; document.body.appendChild(out); fetch('/result',{method:'POST',body:out.textContent}).catch(()=>{}); }
 const before=JSON.stringify(Object.keys(localStorage).filter(k=>k.startsWith('ag-')).sort().map(k=>[k,localStorage.getItem(k)]));
@@ -45,5 +45,17 @@ run([
    const items=[...d.querySelectorAll('#news li')]; ok(l+' 3+ items', items.length>=3, items.length);
    const dates=items.map(x=>x.querySelector('time').getAttribute('datetime')); ok(l+' newest first', dates.join()===[...dates].sort().reverse().join(), dates);
    ok(l+' seen', localStorage.getItem('gb-about-seen')===String(W.eval('NEWS_V'))); } }],
+ ['W7 Install the app: the browser’s own install when it offers one, otherwise the steps; gone once installed', async()=>{
+   const d=await open('en'), W=frame.contentWindow;
+   ok('manifest linked (so the browser can offer install here)', !!d.querySelector('link[rel="manifest"]'));
+   const btn=()=>d.getElementById('install');
+   ok('install button in the top part', !!btn()&&!!btn().closest('.hero'));
+   btn().click(); await sleep(50);
+   ok('no browser install: the steps are shown', /Home Screen/i.test((d.getElementById('installHow')||{}).textContent||''), (d.getElementById('installHow')||{}).textContent);
+   let asked=0; const e=new Event('beforeinstallprompt',{cancelable:true}); e.prompt=()=>{ asked++; return Promise.resolve(); }; e.userChoice=Promise.resolve({outcome:'accepted'});
+   W.dispatchEvent(e); await sleep(30); btn().click(); await sleep(50);
+   ok('browser install used', asked===1, asked);
+   W.dispatchEvent(new Event('appinstalled')); await sleep(30);
+   ok('hidden once installed', !btn()||btn().hidden); }],
 ]);
 </script>
