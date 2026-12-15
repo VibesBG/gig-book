@@ -244,6 +244,16 @@ function validateGigFile(o){
   return gigs.length===o.gigs.length?{ok:true,gigs}:{ok:false,error:'broken gig in file'};
 }
 const makeGigFile=(gigs,today)=>({kind:'setlists-gigs',v:1,made:today,gigs:clone(gigs)});
+// A gig from a file with another id but the same name as one gig here is that gig: it takes the id here,
+// so loading it updates the gig (and, when the gig is shared, the band gets it) instead of adding a second one.
+function matchImport(existing,incoming){
+  const key=n=>String(n||'').trim().toLowerCase(), taken=new Set();
+  return clone(incoming).map(g=>{
+    if(existing.some(e=>e.id===g.id)){ taken.add(g.id); return g; }
+    const same=existing.filter(e=>key(e.name)&&key(e.name)===key(g.name));
+    if(same.length===1&&!taken.has(same[0].id)&&!incoming.some(x=>x.id===same[0].id)){ taken.add(same[0].id); g.id=same[0].id; }
+    return g; });
+}
 const importConflicts=(existing,incoming)=>incoming.filter(g=>existing.some(e=>e.id===g.id)).map(g=>g.id);
 // Updating a gig from a file someone sent: their songs come in, and songs you have that
 // weren't in the file stay (added at the end), so a partial send never deletes anything.

@@ -664,7 +664,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=8;
+const ABOUT_V=9;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -1640,6 +1640,8 @@ function importText(text,name){
     closeSheetQuiet(); toast(tr('Lyrics loaded'));
     const first=pack.gigs[0].id; if(location.hash==='#'+first) route(); else location.hash=first; return; }
   const v=validateGigFile(o); if(!v.ok){ toast(tr('That isn’t a setlist file')); return; }
+  { const was=v.gigs.map(g=>g.id); v.gigs=matchImport(GIGS.map(plainGig),v.gigs);   // same name = the same gig (keeps a shared gig shared)
+    if(o.songs&&typeof o.songs==='object'){ const s={}; v.gigs.forEach((g,i)=>{ if(o.songs[was[i]]) s[g.id]=o.songs[was[i]]; }); o.songs=s; } }
   if(o.from!==undefined){ offerGigs(v.gigs,senderName(o.from),o.state); return; }   // a file someone sent with ↗ Send
   const clash=importConflicts(GIGS,v.gigs);
   if(!clash.length){ finishImport(v.gigs,'keep',o.songs); return; }
@@ -1772,7 +1774,7 @@ async function receiveLink(code){
   let o=null, old=false; try{ o=await unpackShare(code); }catch(e){ old=e&&e.message==='old browser'; }
   const v=validateGigFile(o);
   if(!v.ok){ openSheet(tr('Link not working'),`<p class="hint">${tr(old?'Update your browser to open this link, or ask for the file.':'This link is broken or was cut off. Ask for it again, or ask for the file.')}</p>`); return; }
-  offerGigs(v.gigs,senderName(o.from),o.state);
+  offerGigs(matchImport(GIGS.map(plainGig),v.gigs),senderName(o.from),o.state);
 }
 function offerGigs(gigs,from,state){
   const g=gigs[0], titles=songTitles(g).map(x=>x.title), have=gigs.some(x=>gigById(x.id));

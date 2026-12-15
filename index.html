@@ -730,6 +730,16 @@ function validateGigFile(o){
   return gigs.length===o.gigs.length?{ok:true,gigs}:{ok:false,error:'broken gig in file'};
 }
 const makeGigFile=(gigs,today)=>({kind:'setlists-gigs',v:1,made:today,gigs:clone(gigs)});
+// A gig from a file with another id but the same name as one gig here is that gig: it takes the id here,
+// so loading it updates the gig (and, when the gig is shared, the band gets it) instead of adding a second one.
+function matchImport(existing,incoming){
+  const key=n=>String(n||'').trim().toLowerCase(), taken=new Set();
+  return clone(incoming).map(g=>{
+    if(existing.some(e=>e.id===g.id)){ taken.add(g.id); return g; }
+    const same=existing.filter(e=>key(e.name)&&key(e.name)===key(g.name));
+    if(same.length===1&&!taken.has(same[0].id)&&!incoming.some(x=>x.id===same[0].id)){ taken.add(same[0].id); g.id=same[0].id; }
+    return g; });
+}
 const importConflicts=(existing,incoming)=>incoming.filter(g=>existing.some(e=>e.id===g.id)).map(g=>g.id);
 // Updating a gig from a file someone sent: their songs come in, and songs you have that
 // weren't in the file stay (added at the end), so a partial send never deletes anything.
@@ -1582,7 +1592,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=8;
+const ABOUT_V=9;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -2558,6 +2568,8 @@ function importText(text,name){
     closeSheetQuiet(); toast(tr('Lyrics loaded'));
     const first=pack.gigs[0].id; if(location.hash==='#'+first) route(); else location.hash=first; return; }
   const v=validateGigFile(o); if(!v.ok){ toast(tr('That isn’t a setlist file')); return; }
+  { const was=v.gigs.map(g=>g.id); v.gigs=matchImport(GIGS.map(plainGig),v.gigs);   // same name = the same gig (keeps a shared gig shared)
+    if(o.songs&&typeof o.songs==='object'){ const s={}; v.gigs.forEach((g,i)=>{ if(o.songs[was[i]]) s[g.id]=o.songs[was[i]]; }); o.songs=s; } }
   if(o.from!==undefined){ offerGigs(v.gigs,senderName(o.from),o.state); return; }   // a file someone sent with ↗ Send
   const clash=importConflicts(GIGS,v.gigs);
   if(!clash.length){ finishImport(v.gigs,'keep',o.songs); return; }
@@ -2690,7 +2702,7 @@ async function receiveLink(code){
   let o=null, old=false; try{ o=await unpackShare(code); }catch(e){ old=e&&e.message==='old browser'; }
   const v=validateGigFile(o);
   if(!v.ok){ openSheet(tr('Link not working'),`<p class="hint">${tr(old?'Update your browser to open this link, or ask for the file.':'This link is broken or was cut off. Ask for it again, or ask for the file.')}</p>`); return; }
-  offerGigs(v.gigs,senderName(o.from),o.state);
+  offerGigs(matchImport(GIGS.map(plainGig),v.gigs),senderName(o.from),o.state);
 }
 function offerGigs(gigs,from,state){
   const g=gigs[0], titles=songTitles(g).map(x=>x.title), have=gigs.some(x=>gigById(x.id));

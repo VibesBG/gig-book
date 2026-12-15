@@ -114,6 +114,14 @@ try{
   await until(()=>!D().getElementById('aIn').disabled); D().getElementById('aIn').click();
   ok('joined through the app',!!await until(()=>E('GIGS').some(x=>x.name==='Saturday Bar')&&/^#mybar/.test(W().location.hash)),W().location.hash);
   ok('member sees no Edit gig',!D().querySelector('[data-act="editgig"]'));
+  // ---- the owner adds songs later: the member's app gets them (live, and after reopening)
+  const more=n=>({sets:[{name:'',songs:['Band Tune','Tune X','Tune Y'].concat(Array.from({length:n},(_,i)=>'New '+(i+1))).map(x=>({title:x,key:'E',capo:'',sections:[]}))}]});
+  await fs.updateDoc(ref,{data:JSON.stringify(more(6)),rev:'o1',updated:Date.now(),by:me.uid});
+  ok('member gets the owner\'s new songs (app open)',!!await until(()=>{ const g=E('GIGS').find(x=>x.name==='Saturday Bar'); return g&&g.sets[0].songs.length===9; },20000),E('GIGS').map(x=>[x.id,x.name,x.sets[0].songs.length]));
+  await load('#mybar');
+  await fs.updateDoc(ref,{data:JSON.stringify(more(10)),rev:'o2',updated:Date.now(),by:me.uid});
+  ok('member gets more new songs (after reopening)',!!await until(()=>{ const g=E('GIGS').find(x=>x.name==='Saturday Bar'); return g&&g.sets[0].songs.length===13; },20000),E('GIGS').map(x=>[x.id,x.name,x.sets[0].songs.length]));
+  ok('member has one copy of the gig',E('GIGS').filter(x=>x.name==='Saturday Bar').length===1,E('GIGS').map(x=>[x.id,x.name]));
   const del=E('GIGS').filter(x=>x.id!=='mybar'); W().commit(del);
   ok('member delete = leave',!!await until(async()=>!(await fs.getDoc(ref)).data().memberIds.includes(bm.uid)));
   ok('gig still there for owner',(await fs.getDoc(ref)).exists());
@@ -123,6 +131,21 @@ try{
   localStorage.clear(); localStorage.setItem('ag-seenWelcome','true'); localStorage.setItem('ag-cloud','true');
   await load(''); await W().cloudLoad(); await E('cloud').fb.auth.signInWithEmailAndPassword(E('cloud').auth,me.email,pass);
   await until(()=>E('GIGS').some(x=>x.id==='mybar'));
+  // ---- the owner updates the shared gig by loading a file: the band member gets the new songs
+  { const inv=(await fs.getDoc(ref)).data().invite; await fs.updateDoc(bref,{memberIds:fs.arrayUnion(bm.uid),joinWith:inv,['people.'+bm.uid]:'Bassist'}); }
+  await until(()=>E('cloud').roles.mybar&&E('cloud').roles.mybar.r.memberIds.includes(bm.uid));
+  const fileGig=(id,n)=>({kind:'setlists-gigs',v:1,made:'2026-12-15',gigs:[{id,name:'Saturday Bar',sets:[{name:'',songs:Array.from({length:n},(_,i)=>({title:'File '+(i+1),key:'C',capo:'',sections:[]}))}]}]});
+  W().importText(JSON.stringify(fileGig('mybar',20)),'Saturday Bar'); await sleep(300);
+  ok('loading the same gig asks Replace or Keep both',!!D().getElementById('impReplace'));
+  D().getElementById('impReplace').click();
+  ok('file update reaches the band member',!!await until(async()=>JSON.parse((await fs.getDoc(bref)).data().data).sets[0].songs.length===20,20000));
+  ok('still one gig of that name on the owner device',E('GIGS').filter(x=>x.name==='Saturday Bar').length===1,E('GIGS').map(x=>[x.id,x.name]));
+  // the same gig from a file made elsewhere (another id, same name) also updates the shared gig, not a new one beside it
+  W().importText(JSON.stringify(fileGig('saturday',25)),'Saturday Bar'); await sleep(300);
+  ok('same name, other id: still asks Replace or Keep both',!!D().getElementById('impReplace'));
+  if(D().getElementById('impReplace')) D().getElementById('impReplace').click();
+  ok('…and the band member gets those songs',!!await until(async()=>JSON.parse((await fs.getDoc(bref)).data().data).sets[0].songs.length===25,20000));
+  ok('…still one gig of that name',E('GIGS').filter(x=>x.name==='Saturday Bar').length===1,E('GIGS').map(x=>[x.id,x.name]));
   W().commit(E('GIGS').filter(x=>x.id!=='mybar').map(E('plainGig')));
   ok('owner delete removes it from the cloud',!!await until(()=>fs.getDoc(ref).then(x=>!x.exists(),e=>/permission-denied/.test(e.code))));   // a gig that isn't there can't be read either
   await E('cloud').fb.auth.signOut(E('cloud').auth);
