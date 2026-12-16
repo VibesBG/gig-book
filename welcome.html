@@ -132,6 +132,7 @@ en:{
     gig:['The whole gig','Sets, a break and a start time. Every song shows when it starts and how long the gig runs. Tap a song to open it.']},
   newsH:'What’s new',
   news:[
+    ['2026-12-16','Tabs use the whole width','A tab no longer jumps to a second line while there is room beside it: it is drawn for the width it really has, and one that is only a little too long gets slightly smaller instead of a new line.'],
     ['2026-12-16','Together: one column','On a wide screen lying sideways, Together no longer splits the song into two columns, so when it scrolls you never lose the start of the song: it reads top to bottom, always.'],
     ['2026-12-15','Loading a file keeps the band in','Loading a gig from a file with the same name as a gig you already have now updates that gig (it asks Replace or Keep both) instead of quietly adding a second one. So a shared gig stays shared and your band gets the new songs.'],
     ['2026-12-14','A fretboard for tabs, and Install',"The tab editor now has a small guitar neck instead of a keypad: tap a beat, then tap the strings on the neck — several strings make a chord, and you see its shape. One row of note lengths with a big Next, the rarely used things under ⋯, undo at the top, no more arrows. And an Install button (here and in Aa): Gig Book goes on your home screen or desktop like any app and works without internet."],
@@ -181,6 +182,7 @@ bg:{
     gig:['Цялото участие','Сетове, почивка и начален час. До всяка песен пише кога започва и колко трае цялото участие. Натисни песен, за да я отвориш.']},
   newsH:'Какво ново',
   news:[
+    ['2026-12-16','Табулатурите ползват цялата ширина','Табулатурата вече не минава на нов ред, когато до нея има място: рисува се за ширината, която наистина има, а ако е съвсем малко по-дълга, става леко по-дребна вместо да се пренесе.'],
     ['2026-12-16','„Заедно“ в една колона','На широк легнал екран „Заедно“ вече не дели песента на две колони, така че при превъртане никога не губиш началото на песента: чете се отгоре надолу, винаги.'],
     ['2026-12-15','Файлът вече не изкарва групата','Зареждане на гиг от файл със същото име като гиг, който вече имаш, сега обновява този гиг (пита Замени или Запази и двата), вместо тихо да добави втори. Така споделеният гиг си остава споделен и групата получава новите песни.'],
     ['2026-12-14','Гриф за табулатурите и Инсталирай','Редакторът на табулатури вече има малък гриф на китара вместо клавиатура с копчета: докосни удар, после струните на грифа — няколко струни правят акорд и виждаш формата му. Един ред продължителности с голямо „Напред“, рядко ползваното е в ⋯, отмяната е горе, стрелките ги няма. И бутон „Инсталирай“ (тук и в Aa): Gig Book отива на началния екран или на работния плот като всяко приложение и работи без интернет.'],
@@ -258,7 +260,7 @@ function go(k,scroll){
 document.querySelectorAll('#langSw button').forEach(b=>b.onclick=()=>{ if(b.dataset.l===L) return; L=b.dataset.l; try{ localStorage.setItem('gb-welcome-lang',L); }catch(e){} render(); });
 render();
 // the app's ⓘ shows a dot until this number has been seen; bump it with every new item in news
-const NEWS_V=10; try{ localStorage.setItem('gb-about-seen',String(NEWS_V)); }catch(e){}
+const NEWS_V=11; try{ localStorage.setItem('gb-about-seen',String(NEWS_V)); }catch(e){}
 </script>
 </body>
 </html>

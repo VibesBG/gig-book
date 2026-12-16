@@ -663,7 +663,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=10;
+const ABOUT_V=11;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -920,6 +920,9 @@ function tabStaffSVG(t,width,o={}){
     if(!d) return Math.max(u*2.2,txt);
     const m=parse(d[i]); return Math.max(TAB_U[m[1]]*u*(m[2]?1.5:1)*1.15,txt); }
   if(o.tap) colW.push(u*2.6);   // the place after the end
+  // o.fit: a tab only a little too wide for one line gets a smaller font (down to 80%) instead of a second line
+  if(o.fit){ const sum=colW.reduce((a,b)=>a+b,0), s=(width-18)/(sum+nameW-10);
+    if(s<1&&s>=.8) return tabStaffSVG(t,width,Object.assign({},o,{fit:false,fs:fs*s*.995})); }
   // systems: whole bars while they fit; a bar wider than the room is split between beats
   const room=Math.max(60,width-nameW-8), systems=[]; let cur=[], curW=0, bar=[], barW=0;
   const add=i=>{ if(curW+colW[i]>room&&cur.length){ systems.push(cur); cur=[]; curW=0; } cur.push(i); curW+=colW[i]; };
@@ -984,10 +987,17 @@ function tabStaffSVG(t,width,o={}){
   }).join('');
 }
 const tabFs=()=>(innerWidth>=760?18:15)*(prefs.scale||1);
-function tabRoom(together){ let room=(view.clientWidth||innerWidth)-40-24; if(together&&matchMedia('(min-width:980px) and (orientation:landscape)').matches) room=(room-56)/2-24; return Math.max(120,room); }
+// A first guess at the width (the view minus the tab box padding); fitTabs then redraws each tab for the width its box really has
+function tabRoom(){ return Math.max(120,(view.clientWidth||innerWidth)-40-24); }
+const TABV=new Map(); let tabSeq=0;
+const tabSVGFor=(t,w)=>tabStaffSVG(t,w,{fs:tabFs(),marks:false,fit:true});
+function fitTabs(){ const seen=new Set();
+  view.querySelectorAll('.tabsvg[data-tv]').forEach(el=>{ const id=+el.dataset.tv, t=TABV.get(id); seen.add(id); if(!t) return;
+    const w=Math.floor(el.clientWidth); if(w>0&&Math.abs(w-(+el.dataset.w||0))>2){ el.dataset.w=w; el.innerHTML=tabSVGFor(t,w); } });
+  [...TABV.keys()].forEach(id=>{ if(!seen.has(id)) TABV.delete(id); }); }
 function tabHTML(t,i,ed,moved,together){
   return `<div class="tab"><div class="tab-h"><span class="lbl">${esc(t.l||tr('Tab'))}</span>${ed?`<button class="tool" data-act="tabedit" data-i="${i}" aria-label="${tr('Edit the tab')}">✎</button>`:''}</div>`+
-    `<div class="tabsvg" aria-label="${esc(tabRender(t,t.cols).join('\n'))}">${tabStaffSVG(t,tabRoom(together),{fs:tabFs(),marks:false})}</div>${moved?`<p class="tabnote">${tr('Tabs keep their frets: Key and Capo don’t change them.')}</p>`:''}</div>`;
+    `<div class="tabsvg" data-tv="${(TABV.set(++tabSeq,t),tabSeq)}" data-w="${tabRoom()}" aria-label="${esc(tabRender(t,t.cols).join('\n'))}">${tabSVGFor(t,tabRoom())}</div>${moved?`<p class="tabnote">${tr('Tabs keep their frets: Key and Capo don’t change them.')}</p>`:''}</div>`;
 }
 // Save a changed song straight into its gig (like ✎ Edit does)
 function putSong(song,data){
@@ -1189,7 +1199,7 @@ function showSong(i){
   $('nextBtn').disabled=!n; $('nextT').textContent=n?n.title:tr('End of setlist');
   if(metro.on&&metro.song!==s){ if(metro.song&&metro.song.title===s.title&&metro.song.list&&metro.song.list.id===LIST.id) metro.song=s; else metroStop(); }
   syncScrollUI(); if(scrolling) markLine(playLine,false);
-  fitVsw(); fitTogether();
+  fitVsw(); fitTogether(); fitTabs();
 }
 // A long line wraps on a phone: the rows that got no chord drop the empty chord row above their words
 // A chord wider than its syllable reaches over the next syllables (like a printed songbook) unless it would run into the next chord.
@@ -1205,7 +1215,7 @@ function fitTogether(){ view.querySelectorAll('.together .tl.hc').forEach(l=>{
 function fitVsw(){ const bs=[...view.querySelectorAll('.vsw button')]; if(!bs.length) return;
   bs.forEach(b=>b.style.fontSize=''); let f=parseFloat(getComputedStyle(bs[0]).fontSize), n=0;
   while(bs.some(b=>b.scrollWidth>b.clientWidth+1)&&f>9&&n++<30){ f-=.5; bs.forEach(b=>b.style.fontSize=f+'px'); } }
-{ let t, lastW=innerWidth; addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(()=>{ fitVsw(); fitTogether(); if(innerWidth!==lastW){ lastW=innerWidth; if(cur>=0&&view.querySelector('.tab')&&!sheetOpen()) rerender(); } },60); }); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ fitVsw(); fitTogether(); }); }
+{ let t; addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(()=>{ fitVsw(); fitTogether(); fitTabs(); },60); }); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ fitVsw(); fitTogether(); }); }
 // "≈ 24 min left in this set" (this song included)
 function setLeft(s){
   const tl=gigTimeline(LIST); let out='';

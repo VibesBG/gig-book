@@ -796,6 +796,21 @@ run([
      const xs=new Set([...d.querySelectorAll('.together .tst')].map(e=>Math.round(e.getBoundingClientRect().left)));
      ok('all sections start at the same left edge', xs.size===1, [...xs]); }
    finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
+ ['TG7 A tab uses the whole width it has: no early wrap, never wider than its box', async()=>{
+   const n=(r,v)=>{ const c=['','','','','','']; c[r]=v; return c; }, two=(r1,v1,r2,v2)=>{ const c=n(r1,v1); c[r2]=v2; return c; };
+   const cols=[n(4,'0'),n(2,'2'),n(3,'2'),n(1,'0'),n(4,'0'),two(1,'0h1',3,'0h2'),n(4,'0'),n(1,'0'),n(3,'0'),'|',n(1,'1p0'),n(4,'0'),n(3,'0'),n(2,'0'),'|',n(3,'x4')];
+   const STD=['e','B','G','D','A','E'], tab={l:'Intro',at:'Intro',n:1,s:STD,cols,d:cols.map(c=>c==='|'?null:'8')};
+   const g=[{id:'tw',name:'T',sets:[{name:'',songs:[{title:'S',key:'Am',sections:[{l:'Intro',c:['│ Am │']},{l:'Chorus',c:['│ Am │ C │']}],sheet:'[Intro]\n[Am]\n\n[Chorus]\n[Am]la [C]la',tabs:[tab]}]}]}];
+   try{ for(const [w,h,v] of [[1400,800,'together'],[1400,800,'chords'],[900,700,'together'],[500,900,'chords'],[360,700,'together']]){
+       frame.style.width=w+'px'; frame.style.height=h+'px';
+       const d=await open('#tw-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{view:v}}); await sleep(200);
+       const box=d.querySelector('.tabsvg'), svs=[...d.querySelectorAll('.tabsvg .tsv')];
+       ok(`${v} ${w}px: tab shown`, !!box&&svs.length>0);
+       if(!box) continue;
+       ok(`${v} ${w}px: never wider than its box`, svs.every(s=>s.getBoundingClientRect().width<=box.clientWidth+1), [svs.map(s=>s.getBoundingClientRect().width),box.clientWidth]);
+       if(w>=900) ok(`${v} ${w}px: two short bars stay on one line`, svs.length===1, svs.length);
+     } }
+   finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
  ['TG1 Together never breaks a word where a chord sits inside it', async()=>{
    const line='[Em]wa[C]lking do[G]wn the ri[D]ver ro[Em]ad and a[C]nother fa[G]ding li[D]ght be[Em]hind the ga[C]rden wa[G]ll';
    const g=[{id:'tg',name:'T',sets:[{name:'',songs:[{title:'S',key:'Em',sections:[],sheet:'[Verse]\n'+line+'\n'+line}]}]}];
