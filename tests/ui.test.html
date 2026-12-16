@@ -785,6 +785,17 @@ run([
        ok(`${big?'big ':''}${lang} ${v} ${w}px: switch on screen`, box.right<=d.documentElement.clientWidth+1, [box.right,d.documentElement.clientWidth]);
      } } }
    finally{ frame.style.width='500px'; } }],
+ ['TG6 Together is one column, also on a wide landscape screen (two columns lose the top half when it scrolls)', async()=>{
+   const line='[Em]walking down the [C]river road and [G]another [D]light';
+   const g=[{id:'tg',name:'T',sets:[{name:'',songs:[{title:'S',key:'Em',sections:[],sheet:Array.from({length:8},(_,i)=>'[Verse '+(i+1)+']\n'+line+'\n'+line).join('\n\n')}]}]}];
+   frame.style.width='1400px'; frame.style.height='800px';
+   try{ const d=await open('#tg-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{view:'together'}}); await sleep(150);
+     const t=d.querySelector('.together'), W=frame.contentWindow;
+     ok('together shown', !!t);
+     ok('one column', t&&['auto','1'].includes(W.getComputedStyle(t).columnCount), t&&W.getComputedStyle(t).columnCount);
+     const xs=new Set([...d.querySelectorAll('.together .tst')].map(e=>Math.round(e.getBoundingClientRect().left)));
+     ok('all sections start at the same left edge', xs.size===1, [...xs]); }
+   finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
  ['TG1 Together never breaks a word where a chord sits inside it', async()=>{
    const line='[Em]wa[C]lking do[G]wn the ri[D]ver ro[Em]ad and a[C]nother fa[G]ding li[D]ght be[Em]hind the ga[C]rden wa[G]ll';
    const g=[{id:'tg',name:'T',sets:[{name:'',songs:[{title:'S',key:'Em',sections:[],sheet:'[Verse]\n'+line+'\n'+line}]}]}];

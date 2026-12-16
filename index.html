@@ -346,7 +346,6 @@ body{font-size:16px;letter-spacing:.005em}
 .together{font-size:calc(22px*var(--scale));line-height:1.25;max-width:60ch;margin-top:6px}
 @media (min-width:760px){ .together{font-size:calc(27px*var(--scale))} }
 .tst{margin:0 0 1em;padding-left:.6em}
-@media (min-width:980px) and (orientation:landscape){ .together{max-width:none;columns:2;column-gap:56px} .tst{break-inside:avoid} }
 .tst.cho{box-shadow:inset 3px 0 0 var(--accent)}
 .tst .lbl{display:block;font-family:var(--f-display);font-weight:800;font-size:.8em;color:var(--muted);margin-bottom:.2em}
 .tst.cho .lbl{color:var(--accent)}
@@ -1592,7 +1591,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=9;
+const ABOUT_V=10;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
