@@ -37,6 +37,21 @@ run([
    const s=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0];
    ok('title', s&&s.title==='Test', s); ok('sections', s&&JSON.stringify(s.sections)===JSON.stringify([{l:'Verse',c:['G │ D │ Am │  /x2/']}]), s&&s.sections);
    ok('listed in editor', d.querySelectorAll('.it').length===1); }],
+ ['T3 a new song with a title already in the gig offers to replace it (keeps its place and tabs)', async()=>{
+   const STD=['e','B','G','D','A','E'], mk=()=>[{id:'u1',name:'Mine',sets:[{name:'',songs:[{title:'First',key:'C',capo:'',sections:[]},{title:'Nalei',key:'Am',capo:'',sections:[{l:'Verse',c:['A │ D │']}],tabs:[{l:'Intro',at:'',n:1,s:STD,cols:[['','','','','','5']]}]},{title:'Last',key:'C',capo:'',sections:[]}]}]}];
+   const add=async(d,ans)=>{ let asked=''; frame.contentWindow.confirm=m=>{ asked=m; return ans; };
+     d.getElementById('addSong').click(); await sleep(100);
+     d.getElementById('fTitle').value=' nalei '; d.getElementById('fKey').value='Am'; d.getElementById('fChart').value='Verse\nAm | C | G | F';
+     d.getElementById('fSave').click(); await sleep(120); return asked; };
+   let d=await open('#edit-u1',{'ag-gigs':mk()});
+   let asked=await add(d,true), songs=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs;
+   ok('asks', /Nalei/.test(asked), asked);
+   ok('replaced, not added', songs.length===3&&songs.map(x=>x.title).join()==='First,nalei,Last', songs.map(x=>x.title));
+   ok('new chords', JSON.stringify(songs[1].sections)===JSON.stringify([{l:'Verse',c:['Am │ C │ G │ F']}]), songs[1].sections);
+   ok('tabs kept', songs[1].tabs&&songs[1].tabs.length===1, songs[1].tabs);
+   d=await open('#edit-u1',{'ag-gigs':mk()});
+   await add(d,false); songs=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs;
+   ok('No adds a second one', songs.length===4&&songs[1].title==='Nalei', songs.map(x=>x.title)); }],
  ['T3 rename keeps saved state', async()=>{ const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-song:mybar:Tune A':{t:2,c:0,note:'hi'}});
    d.querySelector('[data-act="edit"]').click(); await sleep(100);
    ok('chart prefilled', d.getElementById('fChart').value==='Verse\nA | D', d.getElementById('fChart').value);
