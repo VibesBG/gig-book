@@ -841,10 +841,11 @@ run([
      frame.style.width='412px';
      const d=await open('#vw-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{lang,view:v}});
      if(big){ const st=d.createElement('style'); st.textContent='.vsw button,.tb .tbtn,.step{font-size:20px}'; d.head.appendChild(st); frame.contentWindow.dispatchEvent(new Event('resize')); await sleep(120); }
-     for(const w of [320,340,360,375,393,412,430,480,520,560,640,760]){
+     for(const w of [320,340,360,375,393,412,430,480,520,560,640,760,1024,1280]){
        frame.style.width=w+'px'; await sleep(140);
        const bs=[...d.querySelectorAll('.vsw button')], box=d.querySelector('.vsw').getBoundingClientRect();
        ok(`${big?'big ':''}${lang} ${v} ${w}px: names fit`, bs.every(b=>b.scrollWidth<=b.clientWidth+1), bs.map(b=>b.textContent+' '+b.scrollWidth+'/'+b.clientWidth+' '+getComputedStyle(b).fontSize).join(', '));
+       if(w>=1024&&!big) ok(`${lang} ${v} ${w}px: room enough, so the names keep their full size`, bs.every(b=>!b.style.fontSize), bs.map(b=>b.style.fontSize));
        ok(`${big?'big ':''}${lang} ${v} ${w}px: switch on screen`, box.right<=d.documentElement.clientWidth+1, [box.right,d.documentElement.clientWidth]);
      } } }
    finally{ frame.style.width='500px'; } }],
