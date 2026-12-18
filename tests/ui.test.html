@@ -494,6 +494,36 @@ run([
    d.getElementById('fSave').click(); await sleep(150);
    const saved=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0];
    ok('saved as chords inside the words', saved.sheet==='[Verse]\n[Am]la la [F]la', saved.sheet); }],
+ ['QP1 ＋ Paste a song: reads the clipboard at once, title and key on top, the rest folded, Save always in sight', async()=>{
+   const SONG='Morning Road Chords by The Test Band\nKey: G\n[Verse 1]\nG              D\nWalking down an empty road\nEm             C\nCarrying a heavy load\n\n[Chorus]\nC        G\nSing it loud';
+   const d=await open('#edit-u1',{'ag-gigs':[{id:'u1',name:'Mine',sets:[{name:'',songs:[]}]}],'ag-seenWelcome':true}); const W=frame.contentWindow;
+   Object.defineProperty(W.navigator,'clipboard',{configurable:true,value:{readText:()=>Promise.resolve(SONG)}});
+   d.getElementById('pasteSong').click(); await sleep(250);
+   ok('title from the paste', d.getElementById('fTitle').value==='Morning Road', d.getElementById('fTitle').value);
+   ok('artist and key too', d.getElementById('fArtist').value==='The Test Band'&&d.getElementById('fKey').value==='G');
+   ok('the paste box is gone', d.getElementById('fPasteBox').hidden);
+   ok('a line says what was found', !d.getElementById('fFound').hidden&&/2/.test(d.getElementById('fFound').textContent), d.getElementById('fFound').textContent);
+   const more=d.getElementById('fMore'); ok('chords and lyrics are folded away', more&&!more.open&&more.contains(d.getElementById('fChart'))&&more.contains(d.getElementById('fSheet')));
+   ok('title is above everything else', d.getElementById('fTitle').compareDocumentPosition(d.getElementById('fMore'))&4);
+   const sv=d.getElementById('fSave').getBoundingClientRect(); ok('Save is on screen without scrolling', sv.bottom<=W.innerHeight&&sv.top>0, [sv.top,sv.bottom,W.innerHeight]);
+   d.getElementById('fSave').click(); await sleep(150);
+   const song=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0];
+   ok('saved with its chords over the words', song&&song.title==='Morning Road'&&/\[G\]Walking/.test(song.sheet||''), song); }],
+ ['QP2 no clipboard access: the paste box waits on top, pasting into it reads it at once, then the title gets the focus', async()=>{
+   const d=await open('#edit-u1',{'ag-gigs':[{id:'u1',name:'Mine',sets:[{name:'',songs:[]}]}],'ag-seenWelcome':true}); const W=frame.contentWindow;
+   Object.defineProperty(W.navigator,'clipboard',{configurable:true,value:{readText:()=>Promise.reject(new Error('no'))}});
+   d.getElementById('pasteSong').click(); await sleep(200);
+   const box=d.getElementById('fPasteBox'); ok('box shown', !box.hidden);
+   ok('box comes first', box.compareDocumentPosition(d.getElementById('fTitle'))&4);
+   d.getElementById('fPaste').value='[Verse]\nAm    F\nla la la'; d.getElementById('fPaste').dispatchEvent(new W.Event('paste')); await sleep(150);
+   ok('read without pressing a button', d.getElementById('fSheet').value==='[Verse]\nAm    F\nla la la', d.getElementById('fSheet').value);
+   ok('no title in the paste: the title field gets the focus', d.activeElement===d.getElementById('fTitle'), d.activeElement&&d.activeElement.id); }],
+ ['QP3 ✎ Edit an old song shows every field, Save stays in sight', async()=>{
+   const g=[{id:'u1',name:'Mine',sets:[{name:'',songs:[{title:'Old',key:'C',capo:'',sections:[{l:'Verse',c:['│ C │ G │']}],lyrics:'la\nla\nla\nla\nla\nla\nla\nla\nla\nla\nla\nla\nla\nla'}]}]}];
+   const d=await open('#u1-1',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow;
+   d.querySelector('[data-act="edit"]').click(); await sleep(150);
+   ok('nothing folded', !d.getElementById('fMore')||d.getElementById('fMore').open);
+   const sv=d.getElementById('fSave').getBoundingClientRect(); ok('Save on screen', sv.bottom<=W.innerHeight&&sv.top>0, [sv.top,sv.bottom,W.innerHeight]); }],
  ['TBP a pasted song with a tab under a [Solo] label with a note after it shows the tab, in both views', async()=>{
    const txt="[Verse 1]\n \nCmaj7        B7                Em7\n   la la la la la la\n \n[Solo] (all positions relative to capo on 1st fret)\n \n   Cmaj7        B7          Bbmaj7       A7        Abmaj7       G7           Cmaj7   F13\ne|-7--5-------7--5h7------|-5--3-------5---------|-------------------------|---------10-------\nB|------8--5--------------|------6--3------------|-8--6-------8--6h8----6--|-----8------------\nG|------------------------|----------------------|------8--5---------------|-9----------------\nD|------------------------|----------------------|-------------------------|------------------\nA|------------------------|----------------------|-------------------------|------------------\nE|------------------------|----------------------|-------------------------|------------------\n---|\n---|\n---| x2\n---|\n---|\n---|\n \n \n[Interlude]\n \nCmaj7    B7    Em7    Dm7  G7  Cmaj7    B7    Em7\n";
    for(const v of ['chords','together']){

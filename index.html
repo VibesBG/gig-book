@@ -227,6 +227,12 @@ input.bigbpm{display:block;width:100%;max-width:220px;margin:6px auto 2px;backgr
 .sheet{width:100%;max-width:720px;max-height:82vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-bottom:0;
   border-radius:18px 18px 0 0;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .sheet-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+/* the editor's Save row stays at the bottom of the sheet, so a long song never hides it */
+.fsave{position:sticky;z-index:3;bottom:calc(-20px - env(safe-area-inset-bottom,0px));margin:14px 0 calc(-20px - env(safe-area-inset-bottom,0px));
+  padding:10px 0 calc(12px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line)}
+#fMore{margin-top:6px}
+#fMore>summary{cursor:pointer;padding:12px 0;font-weight:800;color:var(--accent);list-style-position:inside}
+.hint.found{color:var(--fg);font-weight:700}
 .sheet-h h3{flex:1;min-width:0;margin:0;font-family:var(--f-display);font-weight:800;font-size:26px;letter-spacing:.02em}
 .diagrams{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
 .dg{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
@@ -1106,6 +1112,7 @@ function pasteSheet(text){
       else if(k==='c'||k==='comment'){ lines.push(sheetLabel(v)?v:''); raws.push(sheetLabel(v)?v:''); }
       else if(/^eo/.test(k)){ lines.push(''); raws.push(''); } return; }
     const cp=capoIn(raw.trim()); if(cp&&!isChordOnly(raw)){ out.capo=cp; return; }
+    if(/^(?:key|тоналност|bpm|tempo|темпо)\s*[:\-]/i.test(tt)){ lines.push(raw); return; }   // read for the key, never shown in the words
     // ChordPro words with [C]hords inside: chords go on their own line above the words
     const inl=[...raw.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1].trim());
     if(inl.length&&inl.every(isChordWord)&&raw.replace(/\[[^\]]+\]/g,'').trim()){ lines.push(inl.join(' ')); lines.push(raw.replace(/\[[^\]]+\]/g,'')); raws.push(raw); return; }
@@ -1516,7 +1523,7 @@ const BG={
  'Delete this tab?':'Да изтрия ли табулатурата?','Tab deleted':'Табулатурата е изтрита','The frets moved with the key. ✎ edits the tab as it was written.':'Ладовете са преместени с тоналността. ✎ редактира табулатурата както е написана.',
 
  'Tabs in this song: {0}. Edit them in the song with ✎ on each tab.':'Табулатури в песента: {0}. Редактират се в самата песен с ✎ на всяка.',
- 'Tabs found in the paste: {0}. They are saved with the song.':'Табулатури в поставеното: {0}. Ще се запазят с песента.','“{0}” is already in this gig. Replace it with this one? (Cancel adds a second one.)':'„{0}“ вече е в участието. Да я заменя ли с тази? (Отказ добавя втора.)','new':'ново','Together':'Заедно','Chords over the words':'Акорди над текста','Merge chords and lyrics':'Слей акорди и текст','Add the lyrics first':'Първо добави текста','Add the chords first':'Първо добави акордите',
+ 'Chords, lyrics and more':'Акорди, текст и още','Read it. Parts: {0}':'Готово. Части: {0}','tabs: {0}':'табулатури: {0}','Check the title and key, then Save.':'Провери заглавието и тона и натисни Запази.','Tabs found in the paste: {0}. They are saved with the song.':'Табулатури в поставеното: {0}. Ще се запазят с песента.','“{0}” is already in this gig. Replace it with this one? (Cancel adds a second one.)':'„{0}“ вече е в участието. Да я заменя ли с тази? (Отказ добавя втора.)','new':'ново','Together':'Заедно','Chords over the words':'Акорди над текста','Merge chords and lyrics':'Слей акорди и текст','Add the lyrics first':'Първо добави текста','Add the chords first':'Първо добави акордите',
  'Replace what is in Chords over the words?':'Да заменя ли написаното в „Акорди над текста“?','Draft ready: move each chord over its word with spaces, then Save.':'Черновата е готова: премести всеки акорд над думата му с интервали и запази.','words of the song':'думите на песента',
  'For the Together view. A line of chords over each line of words, as on Ultimate Guitar. Pasting a song fills it for you.':'За изгледа „Заедно“. Ред акорди над всеки ред текст, както в Ultimate Guitar. Ако поставиш песен, се попълва само.',
  'For chords over the words: ✎ Edit, then paste the song from Ultimate Guitar or tap “Merge chords and lyrics”.':'За акорди над текста: ✎ Редактирай, после постави песента от Ultimate Guitar или натисни „Слей акорди и текст“.','This song has no chords over the words yet':'Тази песен още няма акорди над текста','Diagrams':'Хватки','Show':'Покажи','No lyrics yet. Tap ✎ Edit to add them.':'Още няма текст. Натисни ✎ Редактирай, за да го добавиш.','Paste or type the lyrics here':'Постави или напиши текста тук',
@@ -1609,7 +1616,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=13;
+const ABOUT_V=14;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -2479,29 +2486,42 @@ function showGigEditor(id){
 }
 function openSongEditor(gigId,song,opts){ opts=opts||{};
   const s=song||{title:'',artist:'',key:'',capo:'',sections:[]};
-  openSheet(song?tr('Edit song'):tr('New song'),`<div class="form">
-    <label>${tr('Title')}<input id="fTitle" value="${esc(s.title)}" maxlength="80" autocomplete="off"></label>
+  // ＋ Paste a song: the paste first, then only what you still have to type; chords, lyrics and the rest are folded away
+  const quick=!song&&!!(opts.paste||opts.text);
+  const F={meta:`    <label>${tr('Title')}<input id="fTitle" value="${esc(s.title)}" maxlength="80" autocomplete="off"></label>
     <label>${tr('Artist')}<input id="fArtist" value="${esc(s.artist||'')}" maxlength="80" autocomplete="off"></label>
     <div class="frow"><label>${tr('Key')}<input id="fKey" value="${esc(s.key||'')}" placeholder="G, Am…" maxlength="6" autocomplete="off" autocorrect="off"></label>
       <label>${tr('Capo')}<input id="fCapo" type="number" inputmode="numeric" min="0" max="9" value="${esc(s.capo||'')}" placeholder="0"></label>
       <label>BPM<input id="fBpm" type="number" inputmode="numeric" min="30" max="240" value="${s.bpm||''}" placeholder="–"></label>
       <label>${tr('Beats')}<input id="fBeats" type="number" inputmode="numeric" min="2" max="12" value="${s.beats||4}"></label>
       <label>${tr('Length')}<input id="fDur" inputmode="decimal" placeholder="3:30" maxlength="5" value="${s.dur?fmtDur(s.dur):''}" autocomplete="off"></label></div>
-    <label>${tr('Chords')}<textarea id="fChart" class="chart" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Verse&#10;G | D | Am | C  x2">${esc(serializeChart(s.sections))}</textarea></label>
+`,chords:`    <label>${tr('Chords')}<textarea id="fChart" class="chart" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Verse&#10;G | D | Am | C  x2">${esc(serializeChart(s.sections))}</textarea></label>
     <p class="hint">${tr('Section name on its own line. Chords separated by {0}. Add {1} at the end of a line to repeat it.','<b>|</b>','<b>x2</b>')} <button class="linkbtn" id="fSample">${tr('Show example')}</button> <button class="linkbtn" id="fPasteBtn">${tr('Paste a chord sheet')}</button></p>
-    <div id="fPasteBox" hidden><label>${tr('Paste the whole song: chords over the words, [Verse] labels or ChordPro')}<textarea id="fPaste" class="chart" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label>
+`,pbox:`    <div id="fPasteBox" hidden><label>${tr('Paste the whole song: chords over the words, [Verse] labels or ChordPro')}<textarea id="fPaste" class="chart" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label>
       <div class="acts" style="margin-top:8px"><button class="tbtn primary" id="fSplit">${tr('Split into chords and lyrics')}</button>${navigator.clipboard&&navigator.clipboard.readText?`<button class="tbtn" id="fClip">${tr('📋 Paste from clipboard')}</button>`:''}</div>
       <p class="hint">${tr('From Ultimate Guitar or any chords site: select the whole song, copy it, then paste it here.')}</p></div>
-    <label>${tr('Lyrics')}<textarea id="fLyrics" class="lyr" placeholder="${tr('Paste or type the lyrics here')}">${esc(s.lyrics||'')}</textarea></label>
+`,rest:`    <label>${tr('Lyrics')}<textarea id="fLyrics" class="lyr" placeholder="${tr('Paste or type the lyrics here')}">${esc(s.lyrics||'')}</textarea></label>
     <label>${tr('Chords over the words')}<textarea id="fSheet" class="chart" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="[Verse]&#10;Am        F&#10;${tr('words of the song')}">${esc(s.sheet?sheetToTwoLines(s.sheet):'')}</textarea></label>
     <p class="hint">${tr('For the Together view. A line of chords over each line of words, as on Ultimate Guitar. Pasting a song fills it for you.')} <button class="linkbtn" id="fMerge">${tr('Merge chords and lyrics')}</button></p>
     <p class="hint">${tr('Leave an empty line between verses. Write Chorus on its own line above the chorus to mark it.')}</p>
     <p class="hint" id="fTabsInfo"${(s.tabs||[]).length?'':' hidden'}>${tr('Tabs in this song: {0}. Edit them in the song with ✎ on each tab.',(s.tabs||[]).length)}</p>
-    <div class="acts"><button class="tbtn primary" id="fSave">${tr('Save')}</button><button class="tbtn" id="fCancel">${tr('Cancel')}</button>${song?`<button class="tbtn" id="fDelete">${tr('Delete song')}</button>`:''}</div></div>`,()=>{
+`};
+  openSheet(song?tr('Edit song'):tr('New song'),`<div class="form">${quick?`${F.pbox}<p class="hint found" id="fFound" hidden></p>${F.meta}<details id="fMore"><summary>${tr('Chords, lyrics and more')}</summary>${F.chords}${F.rest}</details>`:F.meta+F.chords+F.pbox+F.rest}
+    <div class="acts fsave"><button class="tbtn primary" id="fSave">${tr('Save')}</button><button class="tbtn" id="fCancel">${tr('Cancel')}</button>${song?`<button class="tbtn" id="fDelete">${tr('Delete song')}</button>`:''}</div></div>`,()=>{
     $('fCancel').onclick=closeSheetQuiet;
     $('fPasteBtn').onclick=()=>{ $('fPasteBox').hidden=false; $('fPaste').focus(); };
     if($('fClip')) $('fClip').onclick=()=>navigator.clipboard.readText().then(t=>{ if(!t.trim()){ toast(tr('The clipboard is empty')); return; } $('fPaste').value=t; $('fSplit').click(); },()=>{ toast(tr('Paste it into the box (long-press › Paste)')); $('fPaste').focus(); });
     if(opts.paste||opts.text){ $('fPasteBox').hidden=false; if(opts.text){ $('fPaste').value=opts.text; setTimeout(()=>$('fSplit').click(),0); } else setTimeout(()=>$('fPaste').focus(),50); }
+    // ＋ Paste a song reads the clipboard right away (the tap allows it); only a song is taken, anything else waits for you in the box
+    if(opts.paste&&navigator.clipboard&&navigator.clipboard.readText) navigator.clipboard.readText().then(t=>{
+      if(!t||!t.trim()||!$('fPaste')||$('fPaste').value.trim()||$('fPasteBox').hidden) return;
+      const p=pasteSheet(t); if(!p.sections.length&&!p.sheet) return;
+      $('fPaste').value=t; $('fSplit').click(); }).catch(()=>{});
+    // in ＋ Paste a song the clipboard button is the main one, on top, and the box is smaller
+    if(quick&&$('fClip')){ const row=document.createElement('div'), clip=$('fClip'); row.className='acts'; row.style.margin='0 0 12px'; row.appendChild(clip);
+      clip.classList.add('primary'); $('fSplit').classList.remove('primary'); $('fPasteBox').prepend(row); $('fPaste').style.cssText='height:150px;min-height:150px'; }
+    // pasting into the box reads it at once, no button to press
+    $('fPaste').addEventListener('paste',()=>setTimeout(()=>{ if($('fPaste')&&$('fPaste').value.trim()) $('fSplit').click(); },0));
     let pasteTabs=null;
     $('fSplit').onclick=()=>{ const p=pasteSheet($('fPaste').value);
       if(!p.sections.length&&!p.lyrics){ toast(tr('No chords or words found')); return; }
@@ -2510,7 +2530,11 @@ function openSongEditor(gigId,song,opts){ opts=opts||{};
       if(p.tabs&&!((song&&song.tabs&&song.tabs.length)&&!confirm(tr('Replace the tabs in this song with the ones you pasted?')))){ pasteTabs=p.tabs; $('fTabsInfo').hidden=false; $('fTabsInfo').textContent=tr('Tabs found in the paste: {0}. They are saved with the song.',p.tabs.length); }
       if(p.title&&!$('fTitle').value.trim()) $('fTitle').value=p.title; if(p.artist&&!$('fArtist').value.trim()) $('fArtist').value=p.artist;
       if(p.key&&!$('fKey').value.trim()) $('fKey').value=p.key; if(p.capo&&!$('fCapo').value) $('fCapo').value=p.capo;
-      $('fPaste').value=''; $('fPasteBox').hidden=true; toast(tr('Done. Check it, then Save.')); };
+      $('fPaste').value=''; $('fPasteBox').hidden=true; toast(tr('Done. Check it, then Save.'));
+      if(quick){ const parts=p.sections.filter(x=>x.l).length||p.sections.length;
+        $('fFound').hidden=false; $('fFound').textContent=tr('Read it. Parts: {0}',parts)+(p.tabs?' · '+tr('tabs: {0}',p.tabs.length):'')+'. '+tr('Check the title and key, then Save.');
+        $('fTitle').closest('.sheet').scrollTop=0;
+        if(!$('fTitle').value.trim()) $('fTitle').focus(); else if(document.activeElement) document.activeElement.blur(); } };
     $('fMerge').onclick=()=>{
       const secs=parseChart($('fChart').value), lyr=$('fLyrics').value;
       if(!secs.length||!lyr.trim()){ toast(tr(secs.length?'Add the lyrics first':'Add the chords first')); return; }

@@ -621,6 +621,7 @@ function pasteSheet(text){
       else if(k==='c'||k==='comment'){ lines.push(sheetLabel(v)?v:''); raws.push(sheetLabel(v)?v:''); }
       else if(/^eo/.test(k)){ lines.push(''); raws.push(''); } return; }
     const cp=capoIn(raw.trim()); if(cp&&!isChordOnly(raw)){ out.capo=cp; return; }
+    if(/^(?:key|тоналност|bpm|tempo|темпо)\s*[:\-]/i.test(tt)){ lines.push(raw); return; }   // read for the key, never shown in the words
     // ChordPro words with [C]hords inside: chords go on their own line above the words
     const inl=[...raw.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1].trim());
     if(inl.length&&inl.every(isChordWord)&&raw.replace(/\[[^\]]+\]/g,'').trim()){ lines.push(inl.join(' ')); lines.push(raw.replace(/\[[^\]]+\]/g,'')); raws.push(raw); return; }

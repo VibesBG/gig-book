@@ -132,6 +132,7 @@ en:{
     gig:['The whole gig','Sets, a break and a start time. Every song shows when it starts and how long the gig runs. Tap a song to open it.']},
   newsH:'What’s new',
   news:[
+    ['2026-12-18','Paste a song in two taps','＋ Paste a song now reads what you copied the moment you tap it (or the moment you paste into the box), with no button to press. Title, artist and key come first; chords, lyrics and the rest are folded away, and Save stays at the bottom of the screen in every song editor, so there is no more scrolling up and down. A Key: line from the site no longer lands in the words either.'],
     ['2026-12-18','Tabs follow the key','Change the Key or the Capo and the tab moves with the chords, so the solo stays in tune with the song. ✎ still edits the tab as it was written. And a tab pasted from a site no longer leaves its chord names and wrapped line ends above the song.'],
     ['2026-12-16','Same song again? Replace it','Adding a song whose title is already in the gig (say, a better version pasted from a site) now asks whether to replace the old one. It keeps its place in the set and its tabs; Cancel still adds a second one.'],
     ['2026-12-16','Tabs use the whole width','A tab no longer jumps to a second line while there is room beside it: it is drawn for the width it really has, and one that is only a little too long gets slightly smaller instead of a new line.'],
@@ -184,6 +185,7 @@ bg:{
     gig:['Цялото участие','Сетове, почивка и начален час. До всяка песен пише кога започва и колко трае цялото участие. Натисни песен, за да я отвориш.']},
   newsH:'Какво ново',
   news:[
+    ['2026-12-18','Песен с две докосвания','„＋ Постави песен“ вече чете копираното още щом го докоснеш (или щом поставиш в полето), без бутон за натискане. Отгоре са заглавие, изпълнител и тон; акордите, текстът и останалото са сгънати, а „Запази“ стои най-долу на екрана във всеки редактор на песен, така че няма повече скролване нагоре-надолу. И редът „Key:“ от сайта вече не влиза в текста.'],
     ['2026-12-18','Табулатурата следва тоналността','Смениш ли Тона или Капото, табулатурата се мести заедно с акордите и сольото остава в тоналността на песента. ✎ пак редактира табулатурата така, както е написана. А табулатура, поставена от сайт, вече не оставя над песента имената на акордите си и пренесените краища на редовете.'],
     ['2026-12-16','Същата песен отново? Замени я','Когато добавиш песен с име, което вече е в участието (например по-добра версия от сайт), приложението пита дали да замени старата. Тя остава на мястото си в сета и запазва табулатурите си; „Отказ“ пак добавя втора.'],
     ['2026-12-16','Табулатурите ползват цялата ширина','Табулатурата вече не минава на нов ред, когато до нея има място: рисува се за ширината, която наистина има, а ако е съвсем малко по-дълга, става леко по-дребна вместо да се пренесе.'],
@@ -264,7 +266,7 @@ function go(k,scroll){
 document.querySelectorAll('#langSw button').forEach(b=>b.onclick=()=>{ if(b.dataset.l===L) return; L=b.dataset.l; try{ localStorage.setItem('gb-welcome-lang',L); }catch(e){} render(); });
 render();
 // the app's ⓘ shows a dot until this number has been seen; bump it with every new item in news
-const NEWS_V=13; try{ localStorage.setItem('gb-about-seen',String(NEWS_V)); }catch(e){}
+const NEWS_V=14; try{ localStorage.setItem('gb-about-seen',String(NEWS_V)); }catch(e){}
 </script>
 </body>
 </html>
