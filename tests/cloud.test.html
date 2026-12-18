@@ -121,6 +121,9 @@ try{
   await load('#mybar');
   await fs.updateDoc(ref,{data:JSON.stringify(more(10)),rev:'o2',updated:Date.now(),by:me.uid});
   ok('member gets more new songs (after reopening)',!!await until(()=>{ const g=E('GIGS').find(x=>x.name==='Saturday Bar'); return g&&g.sets[0].songs.length===13; },20000),E('GIGS').map(x=>[x.id,x.name,x.sets[0].songs.length]));
+  // ---- a song's own scroll speed travels with the gig
+  { const m=more(10); m.sets[0].songs[0].spd=7; await fs.updateDoc(ref,{data:JSON.stringify(m),rev:'o3',updated:Date.now(),by:me.uid}); }
+  ok('member gets the owner\u2019s scroll speed for the song',!!await until(()=>{ const g=E('GIGS').find(x=>x.name==='Saturday Bar'); return g&&g.sets[0].songs[0].spd===7; },20000),E('GIGS').map(x=>[x.name,x.sets[0].songs[0].spd]));
   ok('member has one copy of the gig',E('GIGS').filter(x=>x.name==='Saturday Bar').length===1,E('GIGS').map(x=>[x.id,x.name]));
   const del=E('GIGS').filter(x=>x.id!=='mybar'); W().commit(del);
   ok('member delete = leave',!!await until(async()=>!(await fs.getDoc(ref)).data().memberIds.includes(bm.uid)));
@@ -139,6 +142,8 @@ try{
   ok('loading the same gig asks Replace or Keep both',!!D().getElementById('impReplace'));
   D().getElementById('impReplace').click();
   ok('file update reaches the band member',!!await until(async()=>JSON.parse((await fs.getDoc(bref)).data().data).sets[0].songs.length===20,20000));
+  { const gs=JSON.parse(localStorage.getItem('ag-gigs')); gs.find(x=>x.id==='mybar').sets[0].songs[0].spd=12; W().commit(gs); }
+  ok('the owner\u2019s speed for a song goes up to the shared gig',!!await until(async()=>JSON.parse((await fs.getDoc(bref)).data().data).sets[0].songs[0].spd===12,20000));
   ok('still one gig of that name on the owner device',E('GIGS').filter(x=>x.name==='Saturday Bar').length===1,E('GIGS').map(x=>[x.id,x.name]));
   // the same gig from a file made elsewhere (another id, same name) also updates the shared gig, not a new one beside it
   W().importText(JSON.stringify(fileGig('saturday',25)),'Saturday Bar'); await sleep(300);

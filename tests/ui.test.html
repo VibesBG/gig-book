@@ -299,6 +299,21 @@ run([
    d.getElementById('tempoBtn').click(); await sleep(50); ok('speed sheet', !!d.getElementById('spd')); d.getElementById('sheetClose').click(); await sleep(50);
    frame.contentWindow.location.hash='example-1'; await sleep(100);
    ok('chords-only song falls back to chords', !!d.querySelector('.sec')); }],
+ ['SP1 every song keeps its own scroll speed, saved in the song, so the band scrolls the same', async()=>{
+   const g=[{id:'u1',name:'Mine',sets:[{name:'',songs:[{title:'Slow',key:'C',capo:'',sections:[],lyrics:'a\nb\nc'},{title:'Fast',key:'C',capo:'',sections:[],lyrics:'a\nb\nc'}]}]}];
+   let d=await open('#u1-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{view:'lyrics'}}); const W=frame.contentWindow;
+   const setSpeed=async v=>{ d.getElementById('tempoBtn').click(); await sleep(80); const i=d.getElementById('spd'); i.value=String(v); i.dispatchEvent(new W.Event('change')); await sleep(50); d.getElementById('sheetClose').click(); await sleep(900); };
+   await setSpeed(6);
+   W.location.hash='u1-2'; await sleep(150); await setSpeed(20);
+   const songs=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs;
+   ok('saved in each song', songs[0].spd===6&&songs[1].spd===20, songs.map(x=>x.spd));
+   W.location.hash='u1-1'; await sleep(150);
+   ok('back on the first song: its own speed', d.getElementById('scrollSpd').textContent==='6', d.getElementById('scrollSpd').textContent);
+   // a bandmate's phone: only the gig came in (no saved state of their own) and it scrolls at the same speeds
+   d=await open('#u1-2',{'ag-gigs':JSON.parse(localStorage.getItem('ag-gigs')),'ag-seenWelcome':true,'ag-prefs':{view:'lyrics',speed:9,spd2:1}});
+   ok('the bandmate gets 20 on Fast', d.getElementById('scrollSpd').textContent==='20', d.getElementById('scrollSpd').textContent);
+   frame.contentWindow.location.hash='u1-1'; await sleep(150);
+   ok('and 6 on Slow', d.getElementById('scrollSpd').textContent==='6', d.getElementById('scrollSpd').textContent); }],
  ['M3 lyrics in the song editor, and found by search', async()=>{ const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true});
    d.querySelector('[data-act="edit"]').click(); await sleep(100);
    d.getElementById('fLyrics').value='Verse\nNobody knows the trouble\n\nChorus\nGlory glory'; d.getElementById('fSave').click(); await sleep(150);

@@ -73,6 +73,7 @@ function sanitizeSong(x){
   if(Array.isArray(x.sources)) y.sources=x.sources.filter(u=>typeof u==='string'&&/^https?:\/\//i.test(u));
   if(str(x.webNote)) y.webNote=str(x.webNote);
   { const d=parseInt(x.dur,10); if(d>=10&&d<=3600) y.dur=d; }
+  { const v=Math.round(+x.spd); if(v>=1&&v<=30) y.spd=v; }   // its own scroll speed, shared with the band
   if(x.tip&&typeof x.tip==='object') y.tip={en:str(x.tip.en),bg:str(x.tip.bg)};
   if(typeof x.lyrics==='string'&&x.lyrics.trim()) y.lyrics=x.lyrics.replace(/\r/g,'').slice(0,30000);
   if(typeof x.sheet==='string'&&x.sheet.trim()) y.sheet=x.sheet.replace(/\r/g,'').slice(0,40000);
