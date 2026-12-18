@@ -1080,7 +1080,7 @@ const UG_JUNK_LATE=/^(difficulty|tuning|author|last update|strumming|tonality|tr
 function pasteSheet(text){
   const out={title:'',artist:'',capo:''}, lines=[], raws=[];   // raws keep the spacing, for chords over words
   // tabs are kept apart, each with the part it was under (and the part before, in case that part has no chords)
-  const tabG=[], cnt={}, lab={cur:'',prev:''}, lk=x=>x.trim().toLowerCase(); let seen=false, begun=false;
+  const tabG=[], cnt={}, lab={cur:'',prev:''}, lk=x=>x.trim().toLowerCase(); let seen=false, begun=false, inTab=false;
   // the site's own markup ([ch]G[/ch], [tab]) if the text came from its source
   text=String(text||'').replace(/\r/g,'').replace(/\[ch\]([^\[]*)\[\/ch\]/gi,'$1').replace(/\[\/?tab\]/gi,'');
   text.split('\n').forEach(raw=>{
@@ -1090,8 +1090,14 @@ function pasteSheet(text){
     if((begun?UG_JUNK_LATE:UG_JUNK).test(raw.trim())&&!sheetLabel(raw.trim())) return;
     const tt=raw.trim();
     if(isTabLine(tt)){ const k=lab.cur+'#'+(cnt[lk(lab.cur)]||0); let g=tabG[tabG.length-1];
-      if(!g||g.k!==k){ g={k,l:lab.cur||'Tab',at:lab.cur||(seen?'':'^'),n:cnt[lk(lab.cur)]||1,after:lab.prev,an:lab.prev?cnt[lk(lab.prev)]||1:0,lines:[]}; tabG.push(g); }
-      g.lines.push(raw); return; }
+      if(!g||g.k!==k){ g={k,l:lab.cur||'Tab',at:lab.cur||(seen?'':'^'),n:cnt[lk(lab.cur)]||1,after:lab.prev,an:lab.prev?cnt[lk(lab.prev)]||1:0,lines:[]}; tabG.push(g);
+        // the chord names a site writes over a tab belong to the tab, not to the song's chords
+        const pl=lines[lines.length-1], pr=raws[raws.length-1];
+        if(pl!==undefined&&pl===pr&&pl.trim()&&isChordOnly(pl)){ lines.pop(); raws.pop(); } }
+      g.lines.push(raw); inTab=true; return; }
+    // a tab too wide for the site wraps: the ends of its lines ("---|", "---| x2") come on lines of their own
+    if(inTab&&/^[-–]+\|[-–|\s]*(?:x\s*\d+)?$/i.test(tt)) return;
+    if(tt) inTab=false;
     if(tt){ const sl=sheetLabel(tt); if(sl){ lab.prev=lab.cur; lab.cur=sl.l; cnt[lk(sl.l)]=(cnt[lk(sl.l)]||0)+1; } else seen=true; }
     const d=raw.trim().match(/^\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}$/i);
     if(d){ const k=d[1].toLowerCase(), v=(d[2]||'').trim();
@@ -1243,6 +1249,18 @@ function mergeDraft(sections,lyrics){
 const TAB_STD=['e','B','G','D','A','E'];
 const TAB_RX=/^\s*([A-Ga-g][#b]?)\s*[|:](.*)$/;
 // ASCII tab lines (one or more systems, blank lines between them allowed) -> {s, cols}; null if there's no tab
+// A tab moved with the key: every fret by n semitones (bends and slides too, "x4" repeat notes stay).
+// If a note would fall below the nut, or above fret 24, the whole tab moves an octave, so the melody keeps its shape.
+function tabShift(t,n){
+  n=Math.round(+n||0); if(!n||!t||!Array.isArray(t.cols)) return t;
+  const rx=/(^|[^x\d])(\d+)/gi, frets=[];
+  t.cols.forEach(c=>{ if(Array.isArray(c)) c.forEach(v=>{ String(v||'').replace(rx,(m,a,d)=>{ frets.push(+d); return m; }); }); });
+  if(!frets.length) return t;
+  let k=n; const lo=Math.min(...frets), hi=Math.max(...frets);
+  while(lo+k<0) k+=12; while(hi+k>24&&lo+k-12>=0) k-=12;
+  if(!k) return t;
+  return Object.assign({},t,{cols:t.cols.map(c=>Array.isArray(c)?c.map(v=>String(v||'').replace(rx,(m,a,d)=>a+(+d+k))):c)});
+}
 function tabParse(lines){
   const systems=[]; let cur=[];
   const flush=()=>{ if(cur.length>=4) systems.push(cur); cur=[]; };
@@ -1495,7 +1513,7 @@ const BG={
  'Lyrics':'Текст','The gig just changed on another device. Here it is now — do that again.':'Участието току-що се промени на друго устройство. Ето го сега — направи го пак.','Throw away the changes to this tab?':'Да откажа ли промените в табулатурата?','Replace the tabs in this song with the ones you pasted?':'Да заменя ли табулатурите в песента с поставените?','Cues, who starts, lyrics you forget…':'Кой започва, сигнали, думи, които забравяш…','Singers: Lyrics · two on one tablet: Together':'Певци: Текст · двама на един таблет: Заедно','Delete':'Изтрий','Back':'Назад','＋ Add a tab':'＋ Табулатура','Tab':'Табулатура','Edit the tab':'Редактирай табулатурата','New tab':'Нова табулатура','Solo':'Соло','Where':'Къде',
  'Top of the song':'В началото на песента','End of the song':'В края на песента','As text':'Като текст','As a grid':'Като решетка','Chord':'Акорд','Bar line':'Такт','Insert a space':'Вмъкни място',
  'Muted note':'Заглушена нота','Fretboard':'Гриф','Rest':'Пауза','More':'Още','Install the app':'Инсталирай приложението','Install':'Инсталирай','An icon on your home screen; works without internet':'Иконка на началния екран; работи и без интернет','iPhone/iPad: open Gig Book in Safari, tap Share, then “Add to Home Screen”. Android: Chrome menu ⋮, then “Install app” or “Add to Home screen”. Computer: in Chrome or Edge, the install icon at the right end of the address bar.':'iPhone/iPad: отвори Gig Book в Safari, натисни „Сподели“, после „Добави към началния екран“ (Add to Home Screen). Android: менюто ⋮ на Chrome, после „Инсталиране на приложението“ или „Добавяне към началния екран“. Компютър: в Chrome или Edge — иконката за инсталиране в десния край на адресната лента.','Time':'Размер','Add rhythm':'Добави ритъм','As a staff':'Като табулатура','Whole note':'Цяла нота','Half note':'Половинка','Quarter note':'Четвъртинка','Eighth note':'Осминка','Sixteenth note':'Шестнадесетина','Dotted':'С точка','String up':'Струна нагоре','String down':'Струна надолу','Next beat':'Следващ удар','Insert a beat':'Вмъкни удар','Delete the beat':'Изтрий удара','Bar…':'Такт…','Bar':'Такт','Undo':'Отмени','Redo':'Върни','Copy bar':'Копирай такта','Paste after':'Постави след','Duplicate':'Дублирай','Clear':'Изчисти','Delete bar':'Изтрий такта','Re-bar from here':'Подреди тактовете оттук','Copy a bar first':'Първо копирай такт','Re-bar the whole tab for {0}?':'Да подредя ли тактовете за {0}?','The number of notes changed, so the rhythm will be dropped. Go on?':'Броят на нотите се промени, затова ритъмът ще се изгуби. Продължавам ли?','Next':'Напред','Play a note first':'Първо изсвири нота','Can’t read this tab':'Не мога да прочета тази табулатура','Add some notes first':'Първо добави ноти',
- 'Delete this tab?':'Да изтрия ли табулатурата?','Tab deleted':'Табулатурата е изтрита','Tabs keep their frets: Key and Capo don’t change them.':'Табулатурата пази ладовете си: Тон и Капо не я променят.',
+ 'Delete this tab?':'Да изтрия ли табулатурата?','Tab deleted':'Табулатурата е изтрита','The frets moved with the key. ✎ edits the tab as it was written.':'Ладовете са преместени с тоналността. ✎ редактира табулатурата както е написана.',
 
  'Tabs in this song: {0}. Edit them in the song with ✎ on each tab.':'Табулатури в песента: {0}. Редактират се в самата песен с ✎ на всяка.',
  'Tabs found in the paste: {0}. They are saved with the song.':'Табулатури в поставеното: {0}. Ще се запазят с песента.','“{0}” is already in this gig. Replace it with this one? (Cancel adds a second one.)':'„{0}“ вече е в участието. Да я заменя ли с тази? (Отказ добавя втора.)','new':'ново','Together':'Заедно','Chords over the words':'Акорди над текста','Merge chords and lyrics':'Слей акорди и текст','Add the lyrics first':'Първо добави текста','Add the chords first':'Първо добави акордите',
@@ -1591,7 +1609,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=12;
+const ABOUT_V=13;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -1794,7 +1812,7 @@ const CHO_RX=/^(chorus|refrain|hook|припев|рефрен)/i;
 // Chords over the words: each chord sits over the letter it lands on; a line wraps between words, never inside one
 function togetherHTML(sheet,shift,flats,tabs,ed,moved){
   let h='<div class="together">', open=false, part=-1;
-  const lines=sheetLines(sheet), pl=placeTabs(tabs||[],lines.filter(L=>L.k==='label').map(L=>L.l)), TB=l=>(l||[]).map(j=>tabHTML(tabs[j],j,ed,moved,true)).join('');
+  const lines=sheetLines(sheet), pl=placeTabs(tabs||[],lines.filter(L=>L.k==='label').map(L=>L.l)), TB=l=>(l||[]).map(j=>tabHTML(tabs[j],j,ed,shift,true)).join('');
   h+=TB(pl.start);
   const close=()=>{ if(open){ h+='</div>'; open=false; } }, start=lbl=>{ close(); h+=`<div class="tst${lbl&&CHO_RX.test(lbl)?' cho':''}">`+(lbl?`<span class="lbl">${esc(lbl)}</span>`:''); open=true; };
   const chord=x=>x.note?`<b class="tc note">${esc(x.c)}</b>`:(v=>`<b class="tc" role="button" tabindex="0" data-ch="${esc(v)}">${esc(v)}</b>`)(xform(x.c,shift,flats));
@@ -1923,9 +1941,10 @@ function fitTabs(){ const seen=new Set();
   view.querySelectorAll('.tabsvg[data-tv]').forEach(el=>{ const id=+el.dataset.tv, t=TABV.get(id); seen.add(id); if(!t) return;
     const w=Math.floor(el.clientWidth); if(w>0&&Math.abs(w-(+el.dataset.w||0))>2){ el.dataset.w=w; el.innerHTML=tabSVGFor(t,w); } });
   [...TABV.keys()].forEach(id=>{ if(!seen.has(id)) TABV.delete(id); }); }
-function tabHTML(t,i,ed,moved,together){
+function tabHTML(t0,i,ed,shift,together){
+  const t=tabShift(t0,shift), moved=t!==t0;
   return `<div class="tab"><div class="tab-h"><span class="lbl">${esc(t.l||tr('Tab'))}</span>${ed?`<button class="tool" data-act="tabedit" data-i="${i}" aria-label="${tr('Edit the tab')}">✎</button>`:''}</div>`+
-    `<div class="tabsvg" data-tv="${(TABV.set(++tabSeq,t),tabSeq)}" data-w="${tabRoom()}" aria-label="${esc(tabRender(t,t.cols).join('\n'))}">${tabSVGFor(t,tabRoom())}</div>${moved?`<p class="tabnote">${tr('Tabs keep their frets: Key and Capo don’t change them.')}</p>`:''}</div>`;
+    `<div class="tabsvg" data-tv="${(TABV.set(++tabSeq,t),tabSeq)}" data-w="${tabRoom()}" aria-label="${esc(tabRender(t,t.cols).join('\n'))}">${tabSVGFor(t,tabRoom())}</div>${moved?`<p class="tabnote">${tr('The frets moved with the key. ✎ edits the tab as it was written.')}</p>`:''}</div>`;
 }
 // Save a changed song straight into its gig (like ✎ Edit does)
 function putSong(song,data){
@@ -2107,7 +2126,7 @@ function showSong(i){
   if(mode==='lyrics') h+=s.lyrics||s.sheet?`<div class="lyrics">${lyricsHTML(s.lyrics||sheetPlain(s.sheet))}</div>`:`<p class="empty">${LIST.ex?'':tr('No lyrics yet. Tap ✎ Edit to add them.')}</p>`;
   else if(mode==='together') h+=togetherHTML(s.sheet,shift,flats,tabs,ed,moved);
   else { const parts=[], secPart=[]; k.sections.forEach(sec=>{ if(sec.l||!parts.length) parts.push(sec.l); secPart.push(parts.length-1); });
-    const pl=placeTabs(tabs,parts), TB=l=>(l||[]).map(j=>tabHTML(tabs[j],j,ed,moved,false)).join('');
+    const pl=placeTabs(tabs,parts), TB=l=>(l||[]).map(j=>tabHTML(tabs[j],j,ed,shift,false)).join('');
     h+=TB(pl.start);
     k.sections.forEach((sec,si)=>{
     h+=`<div class="sec${sec.l?'':' cont'}${/^(chorus|refrain|hook|припев|рефрен)/i.test(sec.l||'')?' cho':''}"><div class="sec-l">${esc(sec.l)}</div><div class="sec-b">`+

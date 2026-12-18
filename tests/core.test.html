@@ -24,6 +24,13 @@ eq('R3 C6/9 and C(add9) get grips', ()=>['C6/9','C(add9)','C2'].map(n=>voicings(
 eq('R4 German H/B in chords over words too', ()=>pasteSheet('[Verse]\nF        B\nla la la la la\nH7    E\nla la la').sheet, '[Verse]\n[F]la la la [Bb]la la\n[B7]la la [E]la');
 eq('R5 a tab with both E strings written as E keeps six strings', ()=>{ const p=tabParse(['E|---0---|','B|---1---|','G|---0---|','D|---2---|','A|---3---|','E|-------|']); return [p.s.length,p.cols.length]; }, [6,1]);
 eq('R5 bass systems back to back still split', ()=>tabParse(['G|--2--|','D|-----|','A|-----|','E|-----|','G|--4--|','D|-----|','A|-----|','E|-----|']).cols.length, 3);
+{ const T='[Verse]\nC   G\nla la\n\n[Solo] (capo 1)\n\n   C      G\ne|-7--5--|-5--3--------\nB|-------|-------------\nG|-------|-------------\nD|-------|-------------\nA|-------|-------------\nE|-------|-------------\n---|\n---|\n---| x2\n---|\n---|\n---|\n\n[Outro]\nC  G\nla la';
+eq('R6b the chord names over a tab go with the tab, not into the song', ()=>{ const p=pasteSheet(T); return [p.tabs.length,p.tabs[0].at,p.sections.map(x=>x.l+':'+x.c.join('/'))]; }, [1,'Solo',['Verse:│ C │ G │','Outro:│ C │ G │']]);
+eq('R6c the wrapped ends of a tab (---| and ---| x2) are dropped', ()=>/---|x2/.test(pasteSheet(T).sheet), false); }
+eq('TS1 a tab moves with the key: frets, hammer-ons and bends, not the x4 repeat note', ()=>tabShift({s:['e','B'],cols:[['5','7h9'],'|',['3b5','x4'],['x','']]},2).cols, [['7','9h11'],'|',['5b7','x4'],['x','']]);
+eq('TS2 down below the nut: the whole tab goes up an octave', ()=>tabShift({s:['e'],cols:[['0'],['2'],['12']]},-1).cols, [['11'],['13'],['23']]);
+eq('TS3 too high: the whole tab goes down an octave', ()=>tabShift({s:['e'],cols:[['14'],['22']]},5).cols, [['7'],['15']]);
+eq('TS4 no move, no copy', ()=>{ const t={s:['e'],cols:[['3']]}; return tabShift(t,0)===t; }, true);
 eq('R6 repeat signs are tab lines', ()=>{ const p=pasteSheet('[Riff]\ne|-:--5--:|\nB|-:-----:|\nG|-:-----:|\nD|-:-----:|\nA|-:-----:|\nE|-:-----:|\n[Verse]\nC\nla'); return [!!p.tabs,/e\|/.test(p.lyrics||'')]; }, [true,false]);
 eq('R7 a tab at the top stays at the top after saving', ()=>{ const t=sanitizeSong({title:'a',tabs:[{l:'Intro',at:'Intro',n:1,after:'',s:['e','B','G','D','A','E'],cols:[['1','','','','','']]}]}).tabs; return placeTabs(t,['Verse','Chorus']).start; }, [0]);
 eq('R8 lyric lines that start like page words stay', ()=>pasteSheet('Song Chords by Band\nDifficulty: novice\n[Verse]\nC          G\nPrint my name on the wall\nAm         F\nCreated by you and me').lyrics, '[Verse]\nPrint my name on the wall\nCreated by you and me');

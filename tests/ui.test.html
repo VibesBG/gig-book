@@ -494,6 +494,18 @@ run([
    d.getElementById('fSave').click(); await sleep(150);
    const saved=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0];
    ok('saved as chords inside the words', saved.sheet==='[Verse]\n[Am]la la [F]la', saved.sheet); }],
+ ['TBP a pasted song with a tab under a [Solo] label with a note after it shows the tab, in both views', async()=>{
+   const txt="[Verse 1]\n \nCmaj7        B7                Em7\n   la la la la la la\n \n[Solo] (all positions relative to capo on 1st fret)\n \n   Cmaj7        B7          Bbmaj7       A7        Abmaj7       G7           Cmaj7   F13\ne|-7--5-------7--5h7------|-5--3-------5---------|-------------------------|---------10-------\nB|------8--5--------------|------6--3------------|-8--6-------8--6h8----6--|-----8------------\nG|------------------------|----------------------|------8--5---------------|-9----------------\nD|------------------------|----------------------|-------------------------|------------------\nA|------------------------|----------------------|-------------------------|------------------\nE|------------------------|----------------------|-------------------------|------------------\n---|\n---|\n---| x2\n---|\n---|\n---|\n \n \n[Interlude]\n \nCmaj7    B7    Em7    Dm7  G7  Cmaj7    B7    Em7\n";
+   for(const v of ['chords','together']){
+     let d=await open('#edit-u1',{'ag-gigs':[{id:'u1',name:'Mine',sets:[{name:'',songs:[]}]}],'ag-seenWelcome':true,'ag-prefs':{view:v}});
+     d.getElementById('pasteSong').click(); await sleep(120);
+     d.getElementById('fPaste').value=txt; d.getElementById('fSplit').click(); await sleep(80);
+     d.getElementById('fTitle').value='Two'; d.getElementById('fSave').click(); await sleep(150);
+     const s=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0];
+     ok(v+': tab saved', s&&s.tabs&&s.tabs.length===1, s&&s.tabs);
+     const keep=Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)]));
+     d=await open('#u1-1',keep); await sleep(150);
+     ok(v+': tab shown', d.querySelectorAll('.tab .tsv').length>0, d.querySelectorAll('.tab').length); } }],
  ['BUG1 a sync update while ✎ Edit or the tab editor is open: Save still works, Delete really deletes', async()=>{
    const STD=['e','B','G','D','A','E'];
    const g=[{id:'sy',name:'S',sets:[{name:'',songs:[{title:'One',key:'C',sections:[{l:'V',c:['│ C │']}]},{title:'Two',key:'G',sections:[{l:'V',c:['│ G │']}]}]}]}];
@@ -605,9 +617,15 @@ run([
    ok('can edit', !!d.querySelector('.tab [data-act="tabedit"]')&&!!d.querySelector('[data-act="tabnew"]'));
    ok('no "not transposed" note at the original key', !d.querySelector('.tabnote'));
    d.querySelector('[data-act="key+"]').click(); await sleep(120);
-   ok('frets stay, a note says so', JSON.stringify(nums())==='["5","7","8"]'&&!!d.querySelector('.tabnote'));
+   ok('Key +1: the frets move up a fret, a note says so', JSON.stringify(nums())==='["6","8","9"]'&&!!d.querySelector('.tabnote'), nums());
+   d.querySelector('[data-act="reset"]').click(); await sleep(100);
+   d.querySelector('[data-act="capo+"]').click(); await sleep(120);
+   ok('Capo +1 (same sound): the frets move down a fret, like the chord shapes', JSON.stringify(nums())==='["4","6","7"]', nums());
    d.querySelector('[data-act="reset"]').click(); await sleep(100);
    d.querySelector('[data-v="together"]').click(); await sleep(150);
+   d.querySelector('[data-act="key+"]').click(); await sleep(120);
+   ok('together: the frets move with the key too', JSON.stringify(nums())==='["6","8","9"]', nums());
+   d.querySelector('[data-act="reset"]').click(); await sleep(100);
    ok('together: after the Solo part too', order().join(' ')==='verse solo solo* chorus', order());
    d.querySelector('[data-v="lyrics"]').click(); await sleep(150);
    ok('lyrics: no tab', !d.querySelector('.tab'));

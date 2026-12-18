@@ -595,7 +595,7 @@ const UG_JUNK_LATE=/^(difficulty|tuning|author|last update|strumming|tonality|tr
 function pasteSheet(text){
   const out={title:'',artist:'',capo:''}, lines=[], raws=[];   // raws keep the spacing, for chords over words
   // tabs are kept apart, each with the part it was under (and the part before, in case that part has no chords)
-  const tabG=[], cnt={}, lab={cur:'',prev:''}, lk=x=>x.trim().toLowerCase(); let seen=false, begun=false;
+  const tabG=[], cnt={}, lab={cur:'',prev:''}, lk=x=>x.trim().toLowerCase(); let seen=false, begun=false, inTab=false;
   // the site's own markup ([ch]G[/ch], [tab]) if the text came from its source
   text=String(text||'').replace(/\r/g,'').replace(/\[ch\]([^\[]*)\[\/ch\]/gi,'$1').replace(/\[\/?tab\]/gi,'');
   text.split('\n').forEach(raw=>{
@@ -605,8 +605,14 @@ function pasteSheet(text){
     if((begun?UG_JUNK_LATE:UG_JUNK).test(raw.trim())&&!sheetLabel(raw.trim())) return;
     const tt=raw.trim();
     if(isTabLine(tt)){ const k=lab.cur+'#'+(cnt[lk(lab.cur)]||0); let g=tabG[tabG.length-1];
-      if(!g||g.k!==k){ g={k,l:lab.cur||'Tab',at:lab.cur||(seen?'':'^'),n:cnt[lk(lab.cur)]||1,after:lab.prev,an:lab.prev?cnt[lk(lab.prev)]||1:0,lines:[]}; tabG.push(g); }
-      g.lines.push(raw); return; }
+      if(!g||g.k!==k){ g={k,l:lab.cur||'Tab',at:lab.cur||(seen?'':'^'),n:cnt[lk(lab.cur)]||1,after:lab.prev,an:lab.prev?cnt[lk(lab.prev)]||1:0,lines:[]}; tabG.push(g);
+        // the chord names a site writes over a tab belong to the tab, not to the song's chords
+        const pl=lines[lines.length-1], pr=raws[raws.length-1];
+        if(pl!==undefined&&pl===pr&&pl.trim()&&isChordOnly(pl)){ lines.pop(); raws.pop(); } }
+      g.lines.push(raw); inTab=true; return; }
+    // a tab too wide for the site wraps: the ends of its lines ("---|", "---| x2") come on lines of their own
+    if(inTab&&/^[-–]+\|[-–|\s]*(?:x\s*\d+)?$/i.test(tt)) return;
+    if(tt) inTab=false;
     if(tt){ const sl=sheetLabel(tt); if(sl){ lab.prev=lab.cur; lab.cur=sl.l; cnt[lk(sl.l)]=(cnt[lk(sl.l)]||0)+1; } else seen=true; }
     const d=raw.trim().match(/^\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}$/i);
     if(d){ const k=d[1].toLowerCase(), v=(d[2]||'').trim();
@@ -758,6 +764,18 @@ function mergeDraft(sections,lyrics){
 const TAB_STD=['e','B','G','D','A','E'];
 const TAB_RX=/^\s*([A-Ga-g][#b]?)\s*[|:](.*)$/;
 // ASCII tab lines (one or more systems, blank lines between them allowed) -> {s, cols}; null if there's no tab
+// A tab moved with the key: every fret by n semitones (bends and slides too, "x4" repeat notes stay).
+// If a note would fall below the nut, or above fret 24, the whole tab moves an octave, so the melody keeps its shape.
+function tabShift(t,n){
+  n=Math.round(+n||0); if(!n||!t||!Array.isArray(t.cols)) return t;
+  const rx=/(^|[^x\d])(\d+)/gi, frets=[];
+  t.cols.forEach(c=>{ if(Array.isArray(c)) c.forEach(v=>{ String(v||'').replace(rx,(m,a,d)=>{ frets.push(+d); return m; }); }); });
+  if(!frets.length) return t;
+  let k=n; const lo=Math.min(...frets), hi=Math.max(...frets);
+  while(lo+k<0) k+=12; while(hi+k>24&&lo+k-12>=0) k-=12;
+  if(!k) return t;
+  return Object.assign({},t,{cols:t.cols.map(c=>Array.isArray(c)?c.map(v=>String(v||'').replace(rx,(m,a,d)=>a+(+d+k))):c)});
+}
 function tabParse(lines){
   const systems=[]; let cur=[];
   const flush=()=>{ if(cur.length>=4) systems.push(cur); cur=[]; };
