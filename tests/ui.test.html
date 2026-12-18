@@ -556,6 +556,31 @@ run([
    ok('SO1 Saved offers Open', t.classList.contains('on')&&!!b&&/Open/.test(b.textContent), t.textContent);
    if(b){ b.click(); await sleep(200); }
    ok('SO1 Open shows the new song', W.location.hash==='#u1-2'&&d.getElementById('title').textContent.includes('Morning Road'), [W.location.hash,d.getElementById('title').textContent]); }],
+ ['BH1 in a song the top bar slides away while scrolling down and comes back on scroll up; never on the gig page or with the metronome', async()=>{
+   const lyr=Array.from({length:120},(_,i)=>'made up line '+(i+1)).join('\n');
+   const d=await open('#u1-1',{'ag-gigs':[{id:'u1',name:'Mine',sets:[{name:'',songs:[{title:'Long',key:'C',capo:'',sections:[{l:'Verse',c:['C','G']}],lyrics:lyr},{title:'B',key:'C',capo:'',sections:[]}]}]}],'ag-seenWelcome':true,'ag-prefs':{view:'lyrics'}}); const W=frame.contentWindow;
+   const bar=d.querySelector('.bar'), at=async y=>{ W.scrollTo(0,y); await sleep(120); };
+   await at(900); ok('scrolling down hides it', bar.classList.contains('away'));
+   await at(700); ok('scrolling up brings it back', !bar.classList.contains('away'));
+   await at(1200); W.eval('metro.on=true;barAway(false)'); await at(1500); ok('not while the metronome runs', !bar.classList.contains('away')); W.eval('metro.on=false');
+   await at(1800); ok('hidden again', bar.classList.contains('away'));
+   W.location.hash='#u1'; await sleep(200); ok('the gig page has it', !bar.classList.contains('away'));
+   await at(400); ok('…also when scrolling the gig page', !bar.classList.contains('away')); }],
+ ['AM1 the gig page has two buttons: ＋ Add (songs first) and ⋯ for this gig', async()=>{
+   const G={'ag-gigs':[{id:'u1',name:'Mine',sets:[{name:'',songs:[{title:'A',key:'C',capo:'',sections:[]}]}]}],'ag-seenWelcome':true};
+   let d=await open('#u1',G); const W=frame.contentWindow;
+   const acts=()=>[...d.querySelectorAll('.listacts>details.menu')], items=m=>[...m.querySelectorAll('[data-act]')].map(b=>b.dataset.act);
+   ok('two menus', acts().length===2, acts().length);
+   ok('＋ Add: songs first', JSON.stringify(items(acts()[0]))==='["pastesong","newsong","newgig","loadfile"]', items(acts()[0]));
+   ok('⋯: edit and send', JSON.stringify(items(acts()[1]))==='["editgig","sendgig"]', items(acts()[1]));
+   const add=acts()[0]; add.querySelector('summary').click(); await sleep(50); ok('tap opens it', add.open);
+   d.getElementById('title').click(); await sleep(50); ok('tap elsewhere closes it', !add.open);
+   add.querySelector('summary').click(); await sleep(50);
+   d.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true})); await sleep(50); ok('Esc closes it', !add.open);
+   add.querySelector('summary').click(); await sleep(50); add.querySelector('[data-act="newsong"]').click(); await sleep(150);
+   ok('New song opens an empty song editor and closes the menu', !!d.getElementById('fTitle')&&d.getElementById('fTitle').value===''&&!d.getElementById('fMore')&&!add.open);
+   d=await open('#example',{'ag-gigs':G['ag-gigs'],'ag-prefs':{showExample:true},'ag-seenWelcome':true});
+   ok('example gig: only New gig and Load a file, no ⋯', acts().length===1&&JSON.stringify(items(acts()[0]))==='["newgig","loadfile"]', acts().map(items)); }],
  ['GD1 a long gig in the editor: Done is always in sight', async()=>{
    const songs=Array.from({length:25},(_,i)=>({title:'Song '+(i+1),key:'C',capo:'',sections:[]}));
    const d=await open('#edit-u1',{'ag-gigs':[{id:'u1',name:'Mine',sets:[{name:'',songs}]}],'ag-seenWelcome':true}); const W=frame.contentWindow;
