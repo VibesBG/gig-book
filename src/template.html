@@ -585,6 +585,10 @@ const BG={
  'For chords over the words: ✎ Edit, then paste the song from Ultimate Guitar or tap “Merge chords and lyrics”.':'За акорди над текста: ✎ Редактирай, после постави песента от Ultimate Guitar или натисни „Слей акорди и текст“.','This song has no chords over the words yet':'Тази песен още няма акорди над текста','Diagrams':'Хватки','Show':'Покажи','No lyrics yet. Tap ✎ Edit to add them.':'Още няма текст. Натисни ✎ Редактирай, за да го добавиш.','Paste or type the lyrics here':'Постави или напиши текста тук',
  'Leave an empty line between verses. Write Chorus on its own line above the chorus to mark it.':'Остави празен ред между куплетите. Напиши Припев на отделен ред над припева, за да го отбележиш.',
  'Find a song or a line of lyrics':'Търси песен или ред от текста','Speed':'Скорост','Scroll speed':'Скорост на скрола','1 is slowest, {0} is fastest':'1 е най-бавно, {0} е най-бързо',
+ 'Delete my account':'Изтрий профила ми','Delete for good':'Изтрий завинаги','Deleting…':'Изтривам…','Your account is deleted. Your gigs stay on this device.':'Профилът ти е изтрит. Участията остават на това устройство.',
+ 'This deletes your account and everything it keeps online: your gigs, keys, notes and speeds. Gigs you shared stop working for your band. Gigs others shared with you stay theirs; you just leave them.':'Това изтрива профила ти и всичко, което той пази онлайн: участията, тоновете, бележките и скоростите. Участията, които си споделил, спират да работят за групата. Участията, които други са споделили с теб, остават техни — ти просто ги напускаш.',
+ 'Your gigs stay on this device, so you can keep using Gig Book without an account.':'Участията остават на това устройство, така че можеш да ползваш Gig Book и без профил.',
+ 'Wrong password.':'Грешна парола.','Type your password to confirm.':'Напиши паролата си, за да потвърдиш.','Couldn’t delete the account.':'Не успях да изтрия профила.',
  'Sync':'Синхронизация','Same gigs on all your devices':'Едни и същи участия на всичките ти устройства','Account':'Профил','Sign in':'Вход','Sign out':'Изход',
  'Signed in as {0}':'Влязъл си като {0}','Your gigs, lyrics, keys and notes are the same on every device where you sign in. Changes made offline go up when you are back online.':'Участията, текстовете, тоновете и бележките са еднакви на всяко устройство, където си влязъл. Промените без интернет се качват, когато има връзка.',
  'Signed out. Your gigs stay on this device.':'Излезе. Участията остават на това устройство.','Sign in on each phone, tablet and computer. Your gigs stay the same everywhere, and your band can join a gig with a link.':'Влез на всеки телефон, таблет и компютър. Участията са еднакви навсякъде, а групата може да се присъедини към участие с линк.',
@@ -672,7 +676,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=17;
+const ABOUT_V=18;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -2009,12 +2013,41 @@ function authMsg(e){ const c=(e&&e.code)||'';
   if(/network/.test(c)) return tr('No internet. Try again when you’re online.');
   if(/unauthorized-domain|operation-not-allowed/.test(c)) return tr('Sign-in isn’t switched on for this address yet.');
   return tr('Couldn’t sign in.')+(c?' ('+c+')':''); }
+// Delete my account (the stores ask for it): first prove it's you, then your gigs leave the cloud (shared ones too),
+// you leave gigs others shared with you, your settings go, and last the sign-in itself. The gigs stay on this device.
+function openDeleteAccount(){
+  const u=cloud.user; if(!u) return; const pw=(u.providerData||[]).some(p=>p.providerId==='password');
+  openSheet(tr('Delete my account'),`<div class="form"><p class="hint" style="color:var(--fg)">${tr('This deletes your account and everything it keeps online: your gigs, keys, notes and speeds. Gigs you shared stop working for your band. Gigs others shared with you stay theirs; you just leave them.')}</p>
+    <p class="hint">${tr('Your gigs stay on this device, so you can keep using Gig Book without an account.')}</p>
+    ${pw?`<label>${tr('Type your password to confirm.')}<input id="dPass" type="password" autocomplete="current-password"></label>`:''}
+    <div class="acts"><button class="tbtn primary" id="dGo">${tr('Delete for good')}</button></div><p class="hint" id="dMsg" role="status"></p></div>`,()=>{
+    $('dGo').onclick=()=>{ const A=cloud.fb.auth, msg=t=>{ if($('dMsg')) $('dMsg').textContent=t; };
+      if(pw&&!$('dPass').value){ msg(tr('Type your password to confirm.')); return; }
+      const proof=pw?A.reauthenticateWithCredential(u,A.EmailAuthProvider.credential(u.email,$('dPass').value)):A.reauthenticateWithPopup(u,new A.GoogleAuthProvider());
+      $('dGo').disabled=true; msg(tr('Deleting…'));
+      proof.then(()=>cloudDeleteAccount()).then(()=>{ closeSheetQuiet(); toast(tr('Your account is deleted. Your gigs stay on this device.')); },
+        e=>{ const c=(e&&e.code)||''; cloud.quiet=false; if(cloud.user&&!cloud.unsub.length) cloudStart(); if($('dGo')) $('dGo').disabled=false;
+          msg(/popup-closed|cancelled-popup/.test(c)?'':/invalid-credential|wrong-password/.test(c)?tr('Wrong password.'):/network/.test(c)?tr('No internet. Try again when you’re online.'):/popup-blocked/.test(c)?tr('The browser blocked the sign-in window. Allow pop-ups, or use email.'):tr('Couldn’t delete the account.')+(c?' ('+c+')':'')); }); }; });
+}
+async function cloudDeleteAccount(){
+  const {fs,auth}=cloud.fb, u=cloud.user, uid=u.uid;
+  cloud.quiet=true; Object.values(cloud.stT||{}).forEach(clearTimeout); cloudStop();   // stop listening first, so the gigs on this device stay
+  const st=await fs.getDocs(fs.collection(cloud.db,'users',uid,'state'));
+  for(const d of st.docs) await fs.deleteDoc(d.ref);
+  const gs=await fs.getDocs(fs.query(fs.collection(cloud.db,'gigs'),fs.where('memberIds','array-contains',uid)));
+  for(const d of gs.docs){ if(d.data().owner===uid){ await fs.deleteDoc(fs.doc(d.ref,'live','now')).catch(()=>{}); await fs.deleteDoc(d.ref); }
+    else await fs.updateDoc(d.ref,{memberIds:fs.arrayRemove(uid),editors:fs.arrayRemove(uid)}); }
+  LS.removeItem('ag-sync'); store.set('cloud',false);
+  await auth.deleteUser(u); cloud.quiet=false;
+}
 function openAccount(why){
   if(cloud.user){ const u=cloud.user;
     openSheet(tr('Sync'),`<p class="hint" style="margin-bottom:10px">${tr('Signed in as {0}','<b>'+esc(u.email||u.displayName||'')+'</b>')}</p>
       <p class="hint" style="margin-bottom:14px">${tr('Your gigs, lyrics, keys and notes are the same on every device where you sign in. Changes made offline go up when you are back online.')}</p>
-      <div class="acts"><button class="tbtn" id="aOut">${tr('Sign out')}</button></div>`,()=>{
-      $('aOut').onclick=()=>{ store.set('cloud',false); cloud.fb.auth.signOut(cloud.auth); closeSheetQuiet(); toast(tr('Signed out. Your gigs stay on this device.')); }; });
+      <div class="acts"><button class="tbtn" id="aOut">${tr('Sign out')}</button></div>
+      <p class="hint" style="margin-top:22px"><button class="linkbtn" id="aDel" style="color:var(--muted)">${tr('Delete my account')}</button></p>`,()=>{
+      $('aOut').onclick=()=>{ store.set('cloud',false); cloud.fb.auth.signOut(cloud.auth); closeSheetQuiet(); toast(tr('Signed out. Your gigs stay on this device.')); };
+      $('aDel').onclick=openDeleteAccount; });
     return; }
   openSheet(tr('Sync'),`<div class="form">${why?`<p class="hint"><b style="color:var(--fg)">${esc(why)}</b></p>`:''}
     <p class="hint">${tr('Sign in on each phone, tablet and computer. Your gigs stay the same everywhere, and your band can join a gig with a link.')}</p>

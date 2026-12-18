@@ -153,7 +153,32 @@ try{
   ok('…still one gig of that name',E('GIGS').filter(x=>x.name==='Saturday Bar').length===1,E('GIGS').map(x=>[x.id,x.name]));
   W().commit(E('GIGS').filter(x=>x.id!=='mybar').map(E('plainGig')));
   ok('owner delete removes it from the cloud',!!await until(()=>fs.getDoc(ref).then(x=>!x.exists(),e=>/permission-denied/.test(e.code))));   // a gig that isn't there can't be read either
-  await E('cloud').fb.auth.signOut(E('cloud').auth);
+  await E('cloud').fb.auth.signOut(E('cloud').auth); await sleep(300);
+
+  // ---- Delete my account: a throwaway account with a gig of its own and a gig it joined
+  const dl=await mk('del'), inv='inv'+tag+'xxxxxxxxxxxxxx', jref=fs.doc(me.db,'gigs',me.uid+'_joinme');
+  await fs.setDoc(jref,{gid:'joinme',owner:me.uid,memberIds:[me.uid],editors:[],people:{[me.uid]:'Me'},invite:inv,name:'Join me',data:JSON.stringify({sets:[]}),rev:'r1',updated:Date.now(),by:me.uid});
+  await fs.updateDoc(fs.doc(dl.db,'gigs',me.uid+'_joinme'),{memberIds:fs.arrayUnion(dl.uid),joinWith:inv,['people.'+dl.uid]:'Del'});
+  localStorage.clear(); localStorage.setItem('ag-seenWelcome','true');
+  localStorage.setItem('ag-gigs',JSON.stringify([{id:'delgig',name:'Del gig',sets:[{name:'Set 1',songs:[{title:'Tune D',key:'A',capo:'',sections:[]}]}]}]));
+  localStorage.setItem('ag-song:delgig:Tune D',JSON.stringify({t:1}));
+  await load('#delgig'); await W().cloudLoad(); await E('cloud').fb.auth.signInWithEmailAndPassword(E('cloud').auth,dl.email,pass);
+  const dref=fs.doc(dl.db,'gigs',dl.uid+'_delgig');
+  ok('delete account: its gig went up first',!!await until(async()=>(await fs.getDoc(dref)).exists(),40000));
+  W().openAccount(); await sleep(200);
+  ok('Account sheet has Delete my account',!!D().getElementById('aDel'));
+  D().getElementById('aDel').click(); await sleep(200);
+  D().getElementById('dGo').click(); await sleep(200);
+  ok('asks for the password first',/password/i.test(D().getElementById('dMsg').textContent)&&!!E('cloud').user);
+  D().getElementById('dPass').value='wrong-'+pass; D().getElementById('dGo').click();
+  ok('a wrong password deletes nothing',!!await until(()=>/Wrong password/.test(D().getElementById('dMsg').textContent))&&!!E('cloud').user&&(await fs.getDoc(dref)).exists());
+  D().getElementById('dPass').value=pass; D().getElementById('dGo').click();
+  ok('deleting signs you out',!!await until(()=>!E('cloud').user,30000));
+  ok('your own gig is gone from the cloud',!!await until(()=>fs.getDoc(dref).then(x=>!x.exists(),e=>/permission-denied/.test(e.code))));
+  ok('you left the gig someone shared with you',!!await until(async()=>!(await fs.getDoc(jref)).data().memberIds.includes(dl.uid)));
+  ok('the gig stays on this device',E('GIGS').some(g=>g.id==='delgig')&&!localStorage.getItem('ag-sync'));
+  { const au=authM.getAuth(appM.initializeApp(FB,'chk')); await authM.setPersistence(au,authM.inMemoryPersistence);
+    ok('the sign-in account no longer exists',await authM.signInWithEmailAndPassword(au,dl.email,pass).then(()=>false,e=>/user-not-found|invalid-credential|invalid-login/.test(e.code||''))); }
 }catch(e){ fails++; log('CRASH '+(e&&e.stack||e)); }
 // ---- clean up: delete test data and the throwaway accounts
 for(const u of [me,bm,stranger]){ try{ const q=await fs.getDocs(fs.collection(u.db,'users',u.uid,'state')); for(const d of q.docs) await fs.deleteDoc(d.ref);
