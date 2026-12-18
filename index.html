@@ -263,6 +263,8 @@ input.bigbpm{display:block;width:100%;max-width:220px;margin:6px auto 2px;backgr
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;
   background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center;width:max-content}
 .toast.on{opacity:1}
+.toast.act.on{pointer-events:auto}
+.toast button{font:inherit;font-weight:800;color:inherit;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:6px 2px 6px 8px;margin:-6px 0;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* ---- Stage v2: Fira Sans (has Cyrillic), sentence case titles, chords first ---- */
@@ -1441,7 +1443,9 @@ const store={get(k,d){try{const v=LS.getItem('ag-'+k);return v===null?d:JSON.par
 // sync (see "sync" below): who is signed in, what the cloud has, and which gigs you may change
 const cloud={user:null,fb:null,db:null,auth:null,ready:null,unsub:[],roles:{},rk:'',quiet:false,stT:{},lastStates:null,goTo:null,tries:0};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let tt; function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1700)}
+let tt; function toast(m,act){ const t=$('toast'); t.textContent=m; t.classList.toggle('act',!!act);
+  if(act){ const b=document.createElement('button'); b.textContent=act.label; b.onclick=()=>{ t.classList.remove('on'); act.fn(); }; t.append(' ',b); }
+  t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),act?act.ms||5000:1700); }
 
 /* ---------- data ---------- */
 // The example gig ships with the page. Everyone's own gigs live only on their device (ag-gigs).
@@ -1537,6 +1541,7 @@ const BG={
  'This deletes your account and everything it keeps online: your gigs, keys, notes and speeds. Gigs you shared stop working for your band. Gigs others shared with you stay theirs; you just leave them.':'Това изтрива профила ти и всичко, което той пази онлайн: участията, тоновете, бележките и скоростите. Участията, които си споделил, спират да работят за групата. Участията, които други са споделили с теб, остават техни — ти просто ги напускаш.',
  'Your gigs stay on this device, so you can keep using Gig Book without an account.':'Участията остават на това устройство, така че можеш да ползваш Gig Book и без профил.',
  'Wrong password.':'Грешна парола.','Type your password to confirm.':'Напиши паролата си, за да потвърдиш.','Couldn’t delete the account.':'Не успях да изтрия профила.',
+ 'A new version is ready':'Има нова версия','Update':'Обнови',
  'Sync':'Синхронизация','Same gigs on all your devices':'Едни и същи участия на всичките ти устройства','Account':'Профил','Sign in':'Вход','Sign out':'Изход',
  'Signed in as {0}':'Влязъл си като {0}','Your gigs, lyrics, keys and notes are the same on every device where you sign in. Changes made offline go up when you are back online.':'Участията, текстовете, тоновете и бележките са еднакви на всяко устройство, където си влязъл. Промените без интернет се качват, когато има връзка.',
  'Signed out. Your gigs stay on this device.':'Излезе. Участията остават на това устройство.','Sign in on each phone, tablet and computer. Your gigs stay the same everywhere, and your band can join a gig with a link.':'Влез на всеки телефон, таблет и компютър. Участията са еднакви навсякъде, а групата може да се присъедини към участие с линк.',
@@ -1624,7 +1629,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=18;
+const ABOUT_V=19;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -1761,9 +1766,18 @@ function songRow(x,showGig,snip,at){
     <span class="n">${x.no}</span><span class="t">${esc(x.title)}${snip?`<small>${snip}</small>`:showGig?`<small>${esc(x.list.name)} · ${esc(x.set)}</small>`:x.artist?`<small>${esc(x.artist)}</small>`:''}</span>
     ${at?`<span class="at">${at}</span>`:''}<span class="pills">${k?`<span class="pill${moved?' moved':''}">${esc(k)}</span>`:''}${st.c?`<span class="pill capo">${tr('Capo {0}',st.c)}</span>`:''}</span></button>`;
 }
+// A new version: the app opens at once from the saved copy (sw.js), then asks the site whether there is a newer one.
+// The newer one is saved right away; you're offered Update only on the gig page, never in the middle of a song or an editor.
+const BUILD='5a2bee965577'; let updReady=false, updAt=0;
+function checkUpdate(){
+  if(DEMO||!navigator.serviceWorker||!navigator.serviceWorker.controller||updReady||Date.now()-updAt<60000) return; updAt=Date.now();
+  fetch(location.pathname+'?gbcheck='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
+    const m=t.match(/const BUILD='([0-9a-f]{8,})'/); if(m&&m[1]!==BUILD){ updReady=true; offerUpdate(); } }).catch(()=>{});
+}
+function offerUpdate(){ if(updReady&&cur<0&&editing==null&&!sheetOpen()) toast(tr('A new version is ready'),{label:tr('Update'),fn:()=>location.reload(),ms:12000}); }
 let switchedGig=false;
 function showList(){
-  cur=-1; stopScroll(); $('homeBtn').hidden=true; $('dock').hidden=true; $('title').textContent=LIST.name; aboutBtn(true);
+  cur=-1; stopScroll(); setTimeout(offerUpdate,600); $('homeBtn').hidden=true; $('dock').hidden=true; $('title').textContent=LIST.name; aboutBtn(true);
   const sw='<div class="switch" role="tablist" aria-label="'+tr('Choose gig')+'">'+LISTS.map(l=>
     `<button role="tab" class="sw" data-gig="${l.id}" aria-selected="${l.id===LIST.id}"><b>${esc(l.name)}</b><small>${songsN(l.songs.filter(x=>x.set!=='Bonus').length)}</small></button>`).join('')+'</div>';
   const find=`<div class="findrow"><input class="find" id="find" type="search" placeholder="${tr('Find a song or a line of lyrics')}" value="${esc(query)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">`+
@@ -2319,7 +2333,7 @@ async function wakeOn(){
 }
 async function wakeOff(){ wantLock=false; try{ if(lock) await lock.release(); }catch(e){} lock=null; toast(tr('Screen can turn off')); }
 if(prefs.wake&&!DEMO){ wantLock=true; if('wakeLock' in navigator) grabLock().catch(()=>{}); }   // "Keep screen on" stays on between visits
-document.addEventListener('visibilitychange',async()=>{ if(document.visibilityState!=='visible') return;
+document.addEventListener('visibilitychange',async()=>{ if(document.visibilityState!=='visible') return; checkUpdate();
   if(metro.on&&metro.ctx&&metro.next<metro.ctx.currentTime) metro.next=metro.ctx.currentTime+.05;   // no burst of missed clicks
   glideT=0;   // lyrics don't jump ahead after the screen was off
   if(wantLock&&!lock){ try{await grabLock()}catch(e){} } });
@@ -2601,7 +2615,10 @@ function openSongEditor(gigId,song,opts){ opts=opts||{};
       const was=song||same;
       if(was&&was.title!==title){ const o='song:'+gigId+':'+was.title, n='song:'+gigId+':'+title, v=store.get(o,null);
         if(v!==null&&store.get(n,null)===null&&store.set(n,v)) store.del(o); }
-      rebuild(); closeSheetQuiet(); route(); toast(tr('Saved'));
+      rebuild(); closeSheetQuiet(); route();
+      // a new song: one tap to see how it looks
+      let at=-1; if(!song) SONGS.forEach((x,i)=>{ if(x.title===title&&(at<0||!same)) at=i; });
+      if(at>=0&&LIST&&LIST.id===gigId){ const go=LIST.id+'-'+(at+1); toast(tr('Saved'),{label:tr('Open'),fn:()=>{ location.hash=go; },ms:5000}); } else toast(tr('Saved'));
     };
     if($('fDelete')) $('fDelete').onclick=()=>{ if(!confirm(tr('Delete “{0}”?',s.title))) return;
       const live=freshSong(song); let gone=false;
@@ -3106,7 +3123,7 @@ route();
   location.hash=id; setTimeout(()=>openSongEditor(id,null,{text}),100); })();
 if(!DEMO&&store.get('cloud',false)) cloudLoad().catch(()=>{});   // offline: the app still works from this device
 // Works offline once opened (GitHub Pages only)
-if(!DEMO&&'serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!DEMO&&'serviceWorker' in navigator&&location.protocol==='https:'){ navigator.serviceWorker.register('sw.js').catch(()=>{}); setTimeout(checkUpdate,2500); }
 </script>
 
 </body></html>

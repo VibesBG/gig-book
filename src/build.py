@@ -5,6 +5,8 @@ D = os.path.dirname(os.path.abspath(__file__))
 read = lambda f: open(os.path.join(D, f), encoding='utf8').read()
 example = json.dumps(json.loads(read('example.json')), ensure_ascii=False, separators=(',', ':')).replace('</', r'<\/')
 t = read('template.html').replace('/*__CORE__*/', read('core.js')).replace('__EXAMPLE__', example)
+import hashlib
+t = t.replace('__BUILD__', hashlib.sha1(t.encode('utf8')).hexdigest()[:12])   # the app compares it with the site's to offer Update
 head = ('<!DOCTYPE html>\n<html lang="en"><head><meta charset="UTF-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n'

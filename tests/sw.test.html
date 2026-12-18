@@ -1,0 +1,59 @@
+<!doctype html><meta charset="utf-8"><body>
+<script>
+// Tests for sw.js: the app opens from the saved copy at once, ?gbcheck brings the newest page and saves it,
+// and the app offers Update when the site has a newer build. Run on http://127.0.0.1:8732 (served from the repo root). Posts to /result.
+let n=0; const fails=[]; const frame=document.createElement('iframe'); frame.style.cssText='width:420px;height:800px'; document.body.appendChild(frame);
+const ok=(name,cond,info)=>{ if(cond) n++; else fails.push('FAIL: '+name+(info!==undefined?' got '+JSON.stringify(info):'')); };
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const load=url=>new Promise(res=>{ frame.onload=()=>setTimeout(()=>res(frame.contentWindow),500); frame.src=url; });
+(async()=>{ try{
+  const sw=await (await fetch('/sw.js')).text(), CACHE=sw.match(/const CACHE='([^']+)'/)[1];
+  const real=await (await fetch('/index.html',{cache:'no-store'})).text(), build=(real.match(/const BUILD='([0-9a-f]{8,})'/)||[])[1];
+  ok('the built app has a build id',!!build&&!real.includes('__BUILD__'),build);
+  await navigator.serviceWorker.register('/sw.js');
+  if(!navigator.serviceWorker.controller) await new Promise(r=>navigator.serviceWorker.addEventListener('controllerchange',r,{once:true}));
+  ok('the service worker took over',!!navigator.serviceWorker.controller);
+  const k=await caches.open(CACHE); await sleep(300);
+  ok('the app was saved on install',!!await k.match('/'));
+
+  // an older copy is saved: opening the app must show it at once, not wait for the network
+  await k.put('/',new Response('<!doctype html><title>old copy</title><p id="old">old</p>',{headers:{'content-type':'text/html'}}));
+  let w=await load('/?x=1');
+  ok('opens from the saved copy',!!w.document.getElementById('old'));
+  // the app asks for the newest page: it comes from the network and is saved for next time
+  const fresh=await (await fetch('/?gbcheck='+Date.now())).text();
+  ok('?gbcheck brings the newest page',fresh.includes("const BUILD='"+build+"'"));
+  await sleep(200);
+  ok('…and saves it',(await (await k.match('/')).text()).includes(build));
+  w=await load('/');
+  ok('next open is the new version',!w.document.getElementById('old')&&typeof w.checkUpdate==='function');
+
+  // a saved app with an older build offers Update on the gig page
+  await k.put('/',new Response(real.replace("const BUILD='"+build+"'","const BUILD='aaaaaaaaaaaa'"),{headers:{'content-type':'text/html'}}));
+  localStorage.setItem('ag-seenWelcome','true');
+  w=await load('/?a#example');
+  ok('the older build is what opened',w.eval('BUILD')==='aaaaaaaaaaaa');
+  w.checkUpdate(); let t=0; const toast=()=>w.document.getElementById('toast');
+  while(t++<40&&!(toast().classList.contains('on')&&toast().querySelector('button'))) await sleep(100);
+  ok('offers Update',toast().classList.contains('on')&&/new version/i.test(toast().textContent)&&!!toast().querySelector('button'),toast().textContent);
+  ok('the newer build is already saved',(await (await k.match('/')).text()).includes(build));
+  // not in the middle of a song
+  w=await load('/?b#example-1'); await sleep(300);
+  w.eval('updReady=true'); w.offerUpdate();
+  ok('no Update while a song is open',!toast().classList.contains('on')||!/new version/i.test(toast().textContent));
+  w.location.hash='#example'; await sleep(1200);
+  ok('…offered when back on the gig page',/new version/i.test(toast().textContent),toast().textContent);
+  // the button reloads into the new version
+  await new Promise(r=>{ frame.onload=r; toast().querySelector('button').click(); }); await sleep(400);
+  ok('Update opens the new version',frame.contentWindow.eval('BUILD')===build);
+
+  // offline: the saved copy still opens
+  ok('other files come from the saved copy too',!!await caches.match('/manifest.webmanifest'));
+}catch(e){ fails.push('ERROR: '+e.message); }
+  for(const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+  for(const c of await caches.keys()) await caches.delete(c);
+  localStorage.clear();
+  const out=document.createElement('pre'); out.textContent=fails.length?fails.join('\n'):'PASS '+n; document.body.appendChild(out);
+  fetch('/result',{method:'POST',body:out.textContent}).catch(()=>{});
+})();
+</script>

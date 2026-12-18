@@ -551,7 +551,11 @@ run([
    ok('the quick layout', !!d.getElementById('fMore'));
    d.getElementById('fTitle').dispatchEvent(new W.KeyboardEvent('keydown',{key:'Enter',bubbles:true})); await sleep(150);
    const songs=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs;
-   ok('KB2 Enter in the title saves', songs.length===2&&songs[1].title==='Morning Road'&&!d.getElementById('fTitle'), songs.map(x=>x.title)); }],
+   ok('KB2 Enter in the title saves', songs.length===2&&songs[1].title==='Morning Road'&&!d.getElementById('fTitle'), songs.map(x=>x.title));
+   const t=d.getElementById('toast'), b=t.querySelector('button');
+   ok('SO1 Saved offers Open', t.classList.contains('on')&&!!b&&/Open/.test(b.textContent), t.textContent);
+   if(b){ b.click(); await sleep(200); }
+   ok('SO1 Open shows the new song', W.location.hash==='#u1-2'&&d.getElementById('title').textContent.includes('Morning Road'), [W.location.hash,d.getElementById('title').textContent]); }],
  ['GD1 a long gig in the editor: Done is always in sight', async()=>{
    const songs=Array.from({length:25},(_,i)=>({title:'Song '+(i+1),key:'C',capo:'',sections:[]}));
    const d=await open('#edit-u1',{'ag-gigs':[{id:'u1',name:'Mine',sets:[{name:'',songs}]}],'ag-seenWelcome':true}); const W=frame.contentWindow;
