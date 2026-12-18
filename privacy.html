@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gig Book — Privacy</title>
+<meta name="description" content="What Gig Book keeps, where, and who can see it.">
+<link rel="icon" href="pick-192.png">
+<meta name="theme-color" content="#0e1015">
+<style>
+:root{--bg:#0e1015;--panel:#161920;--chip:#20242d;--line:#272b35;--fg:#f2f1ee;--muted:#8e94a0;--accent:#ffb547;--accent-ink:#1a1206;color-scheme:dark}
+@media (prefers-color-scheme: light){:root{--bg:#f4f5f7;--panel:#fff;--chip:#fff;--line:#d3d8e0;--fg:#0f141b;--muted:#5b6575;--accent:#b4650a;--accent-ink:#fff;color-scheme:light}}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--fg);margin:0}
+body{font:17px/1.55 system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px 60px}
+a{color:var(--accent)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:24px;text-decoration:none;color:var(--fg)}
+.brand img{width:32px;height:32px;border-radius:9px}
+.seg{display:inline-flex;background:var(--chip);border-radius:999px;padding:3px}
+.seg button{font:600 14px system-ui,sans-serif;color:var(--muted);background:none;border:0;padding:6px 13px;cursor:pointer;border-radius:999px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+h1{font-size:40px;line-height:1.05;margin:18px 0 6px}
+h2{font-size:21px;margin:30px 0 6px}
+.date{color:var(--muted);margin:0 0 18px}
+.box{background:var(--panel);border-radius:14px;padding:14px 18px}
+ul{padding-left:22px}
+li{margin:4px 0}
+article[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="welcome.html"><img src="pick-192.png" alt="">Gig Book</a>
+  <div class="seg" role="group" aria-label="Language"><button data-l="bg">БГ</button><button data-l="en">EN</button></div>
+</header>
+
+<article lang="en">
+<h1>Privacy</h1>
+<p class="date">Last updated 18 December 2026</p>
+<div class="box"><p><b>In short:</b> no ads, no tracking, no analytics, nothing sold. Without an account, your gigs never leave your device. With an account, they are kept in the cloud so that you and the band members you invite can open them.</p></div>
+
+<h2>Without an account</h2>
+<p>Gig Book works without signing in. Your gigs, songs, lyrics, chords, notes and settings are kept only in your browser’s storage on that device. We can’t see them.</p>
+
+<h2>If you sign in</h2>
+<p>Signing in is optional. You need it only to have your gigs on more than one device or to share a gig with your band. Sign-in is done by Google Firebase Authentication, with your Google account or with an email and password. We then keep:</p>
+<ul>
+  <li>your email address, your display name and an account id given by Firebase;</li>
+  <li>your gigs: their names, songs, lyrics, chords, tabs, setlists and notes;</li>
+  <li>your own settings per song: key, capo, tempo, scroll speed, notes and ✓ marks.</li>
+</ul>
+<p>This is stored in Google Cloud Firestore. Database rules allow only you to read your own settings, and only the members of a gig to read that gig.</p>
+
+<h2>Sharing a gig</h2>
+<p>When you invite someone to a gig, they can see that gig and the display names of its members. If you mark them “Can edit”, they can change its songs. While you lead a gig, its members see which song you have open. People you did not invite cannot see your gigs.</p>
+
+<h2>Other services the app uses</h2>
+<ul>
+  <li><b>GitHub Pages</b> serves the app’s files.</li>
+  <li><b>Google Fonts</b> provides the fonts.</li>
+  <li><b>cdnjs (Cloudflare)</b> provides the PDF reader, loaded only when you open a PDF.</li>
+  <li><b>Google Firebase</b> handles sign-in and sync, only if you sign in.</li>
+</ul>
+<p>Like any website, these services receive your device’s IP address and browser details when they send files. They have their own privacy policies.</p>
+
+<h2>Deleting your data</h2>
+<ul>
+  <li>Delete a gig you own and it is removed from the cloud for everyone.</li>
+  <li>Leave a gig someone shared with you and it disappears from your devices.</li>
+  <li>Sign out and your gigs stay only on that device. Clear the site’s data in your browser to remove them there.</li>
+  <li>To delete your account itself, ask us using the contact below. Don’t post your email address publicly; we’ll tell you how to confirm the request privately.</li>
+</ul>
+
+<h2>Children</h2>
+<p>Gig Book is not made for children under 13. We don’t knowingly collect their data.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, this page will show the new date at the top.</p>
+
+<h2>Contact</h2>
+<p>Gig Book is made by VibesBG. For questions or requests, open an issue at <a href="https://github.com/VibesBG/gig-book/issues">github.com/VibesBG/gig-book/issues</a>.</p>
+</article>
+
+<article lang="bg" hidden>
+<h1>Поверителност</h1>
+<p class="date">Последна промяна: 18 декември 2026</p>
+<div class="box"><p><b>Накратко:</b> без реклами, без следене, без статистики, нищо не се продава. Без профил участията ти не напускат устройството. С профил се пазят в облака, за да ги отваряш ти и колегите, които поканиш.</p></div>
+
+<h2>Без профил</h2>
+<p>Gig Book работи и без вход. Участията, песните, текстовете, акордите, бележките и настройките ти се пазят само в браузъра на това устройство. Ние не ги виждаме.</p>
+
+<h2>Ако влезеш</h2>
+<p>Входът не е задължителен. Трябва ти само за да имаш участията на повече от едно устройство или да споделиш участие с групата. Входът става чрез Google Firebase Authentication, с Google профил или с имейл и парола. Тогава пазим:</p>
+<ul>
+  <li>имейла ти, името ти и номер на профила, даден от Firebase;</li>
+  <li>участията ти: имената им, песните, текстовете, акордите, табулатурите, сетлистите и бележките;</li>
+  <li>твоите настройки за всяка песен: тон, капо, темпо, скорост на скролване, бележки и ✓.</li>
+</ul>
+<p>Това се пази в Google Cloud Firestore. Правилата на базата позволяват само на теб да четеш своите настройки и само на членовете на едно участие да го четат.</p>
+
+<h2>Споделяне на участие</h2>
+<p>Когато поканиш някого в участие, той вижда това участие и имената на членовете му. Ако го отбележиш с „Може да редактира“, може да променя песните. Докато водиш участие, членовете виждат коя песен си отворил. Хора, които не си поканил, не виждат участията ти.</p>
+
+<h2>Други услуги, които приложението ползва</h2>
+<ul>
+  <li><b>GitHub Pages</b> доставя файловете на приложението.</li>
+  <li><b>Google Fonts</b> доставя шрифтовете.</li>
+  <li><b>cdnjs (Cloudflare)</b> доставя четеца за PDF, само когато отвориш PDF.</li>
+  <li><b>Google Firebase</b> отговаря за входа и синхронизацията, само ако влезеш.</li>
+</ul>
+<p>Както при всеки сайт, тези услуги получават IP адреса на устройството и данни за браузъра, когато изпращат файлове. Те имат свои правила за поверителност.</p>
+
+<h2>Изтриване на данните</h2>
+<ul>
+  <li>Изтрий участие, което е твое, и то изчезва от облака за всички.</li>
+  <li>Напусни участие, споделено с теб, и то изчезва от устройствата ти.</li>
+  <li>Излез от профила и участията остават само на това устройство. Изчисти данните на сайта в браузъра, за да ги махнеш и оттам.</li>
+  <li>За да изтрием самия профил, пиши ни на адреса по-долу. Не пиши имейла си публично; ще ти кажем как да потвърдиш молбата насаме.</li>
+</ul>
+
+<h2>Деца</h2>
+<p>Gig Book не е направен за деца под 13 години. Не събираме съзнателно техни данни.</p>
+
+<h2>Промени</h2>
+<p>Ако тези правила се променят, горе на страницата ще пише новата дата.</p>
+
+<h2>Контакт</h2>
+<p>Gig Book е направен от VibesBG. За въпроси и молби отвори issue на <a href="https://github.com/VibesBG/gig-book/issues">github.com/VibesBG/gig-book/issues</a>.</p>
+</article>
+</div>
+<script>
+let L=(()=>{ const q=new URLSearchParams(location.search).get('lang'); if(q==='bg'||q==='en') return q;
+  try{ const s=localStorage.getItem('gb-welcome-lang'); if(s==='bg'||s==='en') return s;
+    const p=JSON.parse(localStorage.getItem('ag-prefs')||'{}'); if(p.lang==='bg'||p.lang==='en') return p.lang; }catch(e){}
+  return /^bg\b/i.test(navigator.language||'')?'bg':'en'; })();
+function show(){ document.documentElement.lang=L; document.title=L==='bg'?'Gig Book — Поверителност':'Gig Book — Privacy';
+  document.querySelectorAll('article').forEach(a=>a.hidden=a.lang!==L);
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===L))); }
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ L=b.dataset.l; try{ localStorage.setItem('gb-welcome-lang',L); }catch(e){} show(); });
+show();
+</script>
+</body>
+</html>
