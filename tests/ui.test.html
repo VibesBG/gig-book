@@ -524,6 +524,23 @@ run([
    d.querySelector('[data-act="edit"]').click(); await sleep(150);
    ok('nothing folded', !d.getElementById('fMore')||d.getElementById('fMore').open);
    const sv=d.getElementById('fSave').getBoundingClientRect(); ok('Save on screen', sv.bottom<=W.innerHeight&&sv.top>0, [sv.top,sv.bottom,W.innerHeight]); }],
+ ['KB1 Ctrl+V on a gig (not in a field) opens a new song with what was pasted; other text is left alone', async()=>{
+   const SONG='Morning Road Chords by The Test Band\n[Verse]\nG     D\nla la la';
+   const d=await open('#u1',{'ag-gigs':[{id:'u1',name:'Mine',sets:[{name:'',songs:[{title:'A',key:'C',capo:'',sections:[]}]}]}],'ag-seenWelcome':true}); const W=frame.contentWindow;
+   const paste=(txt,el)=>{ const dt=new W.DataTransfer(); dt.setData('text/plain',txt); (el||d.body).dispatchEvent(new W.ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true})); };
+   paste('just a note'); await sleep(150);
+   ok('plain text: nothing opens', !d.getElementById('fTitle'));
+   const q=d.querySelector('#view input'); if(q){ q.focus(); paste(SONG,q); await sleep(150); ok('pasting into the search box: nothing opens', !d.getElementById('fTitle')); q.blur(); }
+   paste(SONG); await sleep(200);
+   ok('a song: New song opens, filled in', d.getElementById('fTitle')&&d.getElementById('fTitle').value==='Morning Road', d.getElementById('fTitle')&&d.getElementById('fTitle').value);
+   ok('the quick layout', !!d.getElementById('fMore'));
+   d.getElementById('fTitle').dispatchEvent(new W.KeyboardEvent('keydown',{key:'Enter',bubbles:true})); await sleep(150);
+   const songs=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs;
+   ok('KB2 Enter in the title saves', songs.length===2&&songs[1].title==='Morning Road'&&!d.getElementById('fTitle'), songs.map(x=>x.title)); }],
+ ['GD1 a long gig in the editor: Done is always in sight', async()=>{
+   const songs=Array.from({length:25},(_,i)=>({title:'Song '+(i+1),key:'C',capo:'',sections:[]}));
+   const d=await open('#edit-u1',{'ag-gigs':[{id:'u1',name:'Mine',sets:[{name:'',songs}]}],'ag-seenWelcome':true}); const W=frame.contentWindow;
+   const r=d.getElementById('doneGig').getBoundingClientRect(); ok('Done on screen at the top of the page', r.top>0&&r.bottom<=W.innerHeight, [r.top,r.bottom,W.innerHeight]); }],
  ['TBP a pasted song with a tab under a [Solo] label with a note after it shows the tab, in both views', async()=>{
    const txt="[Verse 1]\n \nCmaj7        B7                Em7\n   la la la la la la\n \n[Solo] (all positions relative to capo on 1st fret)\n \n   Cmaj7        B7          Bbmaj7       A7        Abmaj7       G7           Cmaj7   F13\ne|-7--5-------7--5h7------|-5--3-------5---------|-------------------------|---------10-------\nB|------8--5--------------|------6--3------------|-8--6-------8--6h8----6--|-----8------------\nG|------------------------|----------------------|------8--5---------------|-9----------------\nD|------------------------|----------------------|-------------------------|------------------\nA|------------------------|----------------------|-------------------------|------------------\nE|------------------------|----------------------|-------------------------|------------------\n---|\n---|\n---| x2\n---|\n---|\n---|\n \n \n[Interlude]\n \nCmaj7    B7    Em7    Dm7  G7  Cmaj7    B7    Em7\n";
    for(const v of ['chords','together']){

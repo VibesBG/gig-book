@@ -228,6 +228,8 @@ input.bigbpm{display:block;width:100%;max-width:220px;margin:6px auto 2px;backgr
   border-radius:18px 18px 0 0;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .sheet-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 /* the editor's Save row stays at the bottom of the sheet, so a long song never hides it */
+.gigdone{position:sticky;bottom:0;z-index:5;margin-top:12px;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+.gigdone .tbtn{min-width:140px;justify-content:center}
 .fsave{position:sticky;z-index:3;bottom:calc(-20px - env(safe-area-inset-bottom,0px));margin:14px 0 calc(-20px - env(safe-area-inset-bottom,0px));
   padding:10px 0 calc(12px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line)}
 #fMore{margin-top:6px}
@@ -1617,7 +1619,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=14;
+const ABOUT_V=15;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -2170,6 +2172,13 @@ function fitTogether(){ view.querySelectorAll('.together .tl.hc').forEach(l=>{
 function fitVsw(){ const bs=[...view.querySelectorAll('.vsw button')]; if(!bs.length) return;
   bs.forEach(b=>b.style.fontSize=''); let f=parseFloat(getComputedStyle(bs[0]).fontSize), n=0;
   while(bs.some(b=>b.scrollWidth>b.clientWidth+1)&&f>9&&n++<30){ f-=.5; bs.forEach(b=>b.style.fontSize=f+'px'); } }
+// Ctrl+V anywhere on a gig you can edit (not in a field): a pasted song opens straight in New song
+document.addEventListener('paste',e=>{ const el=e.target;
+  if(el&&el.closest&&el.closest('input,textarea,select,[contenteditable="true"]')) return;
+  if(DEMO||sheetOpen()||!LIST||LIST.ex||!canEdit(LIST.id)) return;
+  const txt=(e.clipboardData&&e.clipboardData.getData('text/plain'))||''; if(!txt.trim()) return;
+  const p=pasteSheet(txt); if(!p.sections.length&&!p.sheet) return;
+  e.preventDefault(); openSongEditor(LIST.id,null,{text:txt}); });
 { let t; addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(()=>{ fitVsw(); fitTogether(); fitTabs(); },60); }); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ fitVsw(); fitTogether(); }); }
 // "≈ 24 min left in this set" (this song included)
 function setLeft(s){
@@ -2442,7 +2451,7 @@ function showGigEditor(id){
     <label class="fl">${tr('Starts at (optional)')}<input class="find" id="gigStart" type="time" value="${esc(g.start||'')}"></label>
     <div class="items">${items.map(row).join('')||`<p class="empty">${tr('No songs yet. Add your first song.')}</p>`}</div>
     <div class="acts"><button class="tbtn primary" id="addSong">${tr('＋ Song')}</button><button class="tbtn" id="pasteSong">${tr('＋ Paste a song')}</button><button class="tbtn" id="addSet">${tr('＋ Set')}</button><button class="tbtn" id="addBreak">${tr('＋ Break')}</button></div>
-    <div class="acts" id="gigActs"><button class="tbtn" id="sendGig">${tr('↗ Send')}</button><button class="tbtn" id="saveGigFile">${tr('Save gig to file')}</button><button class="tbtn" id="delGig">${cloud.roles[id]&&!cloud.roles[id].owner?tr('Leave gig'):tr('Delete gig')}</button><button class="tbtn primary" id="doneGig">${tr('Done')}</button></div></div>`;
+    <div class="acts" id="gigActs"><button class="tbtn" id="sendGig">${tr('↗ Send')}</button><button class="tbtn" id="saveGigFile">${tr('Save gig to file')}</button><button class="tbtn" id="delGig">${cloud.roles[id]&&!cloud.roles[id].owner?tr('Leave gig'):tr('Delete gig')}</button></div><div class="gigdone"><button class="tbtn primary" id="doneGig">${tr('Done')}</button></div></div>`;
   const gigSig=gg=>JSON.stringify(gg.sets.map(st=>[st.name,st.songs.map(x=>typeof x.break==='string'?{b:x.break}:plainSong(x))])), drawn=gigSig(g);
   const put=list=>{ const now=gigById(id);
     // a bandmate changed this gig since the editor was drawn: show theirs, don't overwrite it
@@ -2521,6 +2530,8 @@ function openSongEditor(gigId,song,opts){ opts=opts||{};
     // in ＋ Paste a song the clipboard button is the main one, on top, and the box is smaller
     if(quick&&$('fClip')){ const row=document.createElement('div'), clip=$('fClip'); row.className='acts'; row.style.margin='0 0 12px'; row.appendChild(clip);
       clip.classList.add('primary'); $('fSplit').classList.remove('primary'); $('fPasteBox').prepend(row); $('fPaste').style.cssText='height:150px;min-height:150px'; }
+    // Enter in a short field saves, so a pasted song needs no mouse at all
+    ['fTitle','fArtist','fKey','fCapo','fBpm','fBeats','fDur'].forEach(k=>$(k).addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); $('fSave').click(); } }));
     // pasting into the box reads it at once, no button to press
     $('fPaste').addEventListener('paste',()=>setTimeout(()=>{ if($('fPaste')&&$('fPaste').value.trim()) $('fSplit').click(); },0));
     let pasteTabs=null;
