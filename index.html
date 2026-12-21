@@ -40,6 +40,7 @@ body{font-family:var(--f-body);font-size:16px;line-height:1.45;-webkit-text-size
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 button,input,textarea{font:inherit;color:inherit}
+button,summary,a,label,select{touch-action:manipulation}   /* quick taps on −1/+1 are taps, not a double-tap zoom (pinch still zooms) */
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .wrap{max-width:980px;margin:0 auto}
 
@@ -1641,7 +1642,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=20;
+const ABOUT_V=21;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -1780,7 +1781,7 @@ function songRow(x,showGig,snip,at){
 }
 // A new version: the app opens at once from the saved copy (sw.js), then asks the site whether there is a newer one.
 // The newer one is saved right away; you're offered Update only on the gig page, never in the middle of a song or an editor.
-const BUILD='8874477d5b92'; let updReady=false, updAt=0;
+const BUILD='b904c6ebfb16'; let updReady=false, updAt=0;
 function checkUpdate(){
   if(DEMO||!navigator.serviceWorker||!navigator.serviceWorker.controller||updReady||Date.now()-updAt<60000) return; updAt=Date.now();
   fetch(location.pathname+'?gbcheck='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
@@ -2004,7 +2005,7 @@ function putSong(song,data){
   let found=false; song=freshSong(song);
   const gigs=GIGS.map(g=>{ if(g.id!==LIST.id) return g; const sets=g.sets.map(st=>Object.assign({},st,{songs:st.songs.map(x=>x===song?(found=true,data):x)})); return Object.assign({},g,{sets}); });
   if(!found||!saveGigs(gigs)){ toast(tr(SAVE_FAIL)); return false; }
-  rebuild(); return true;
+  rebuild(); useList(LIST.id); return true;   // SONGS must be the new objects, or the open song keeps showing the old values
 }
 // The tab editor: a real staff you tap on, frets from a slim strip, a length for every beat, bars that fill by themselves.
 // All the editing is tabEdit() in core.js; this only turns taps and keys into its actions, keeps undo, and saves.
@@ -2385,7 +2386,9 @@ if(!prefs.spd2){ const old=store.get('prefs',{}).speed; if(old>=1&&old<=15) pref
 // On a gig you can't edit, your own speed (kept on this phone) comes first; older speeds kept only on the phone still count.
 const okSpd=v=>v>=1&&v<=MAXSPD;
 const spdEditable=()=>!!(LIST&&!LIST.ex&&canEdit(LIST.id));
+let spdPend=null;   // a speed you just set, until it is in the song: every −1/+1 counts from it
 const speedOf=()=>{ const s=cur>=0&&SONGS[cur]; if(!s) return prefs.speed||10;
+  if(spdPend&&spdPend.k===songKey(s)) return spdPend.x;
   const mine=+sstate(s).spd, band=+s.spd, first=spdEditable()?[band,mine]:[mine,band];
   return okSpd(first[0])?first[0]:okSpd(first[1])?first[1]:(prefs.speed||10); };
 let spdT=null;
@@ -2424,9 +2427,9 @@ function openSpeed(){
     <p class="sub" style="justify-content:center">${tr('1 is slowest, {0} is fastest',MAXSPD)}</p>
     <div class="bpmrow"><button class="tbtn" data-s="-1">−1</button><button class="tbtn" data-s="1">+1</button></div>`,()=>{
     const setS=(v,typing)=>{ const x=Math.min(MAXSPD,Math.max(1,Math.round(v))); prefs.speed=x; if(!typing) $('spd').value=x; savePrefs();
-      const s=cur>=0&&SONGS[cur]; if(s){ saveS(s,{spd:x});
+      const s=cur>=0&&SONGS[cur]; if(s){ saveS(s,{spd:x}); spdPend={k:songKey(s),x};
         // into the song in the gig (and so to the band) once you stop tapping
-        if(spdEditable()){ clearTimeout(spdT); spdT=setTimeout(()=>{ const raw=freshSong(s); if(raw&&raw.spd!==x) putSong(s,Object.assign(plainSong(raw),{spd:x})); syncScrollUI(); },600); } }
+        if(spdEditable()){ clearTimeout(spdT); spdT=setTimeout(()=>{ const raw=freshSong(s); if(raw&&raw.spd!==x) putSong(s,Object.assign(plainSong(raw),{spd:x})); spdPend=null; syncScrollUI(); },600); } else spdPend=null; }
       syncScrollUI(); };
     $('spd').oninput=e=>{ const v=parseInt(e.target.value,10); if(v>=1&&v<=MAXSPD) setS(v,true); };
     $('spd').onchange=e=>{ const v=parseInt(e.target.value,10); setS(v>=1?v:speedOf()); };

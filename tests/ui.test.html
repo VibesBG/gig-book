@@ -314,6 +314,22 @@ run([
    ok('the bandmate gets 20 on Fast', d.getElementById('scrollSpd').textContent==='20', d.getElementById('scrollSpd').textContent);
    frame.contentWindow.location.hash='u1-1'; await sleep(150);
    ok('and 6 on Slow', d.getElementById('scrollSpd').textContent==='6', d.getElementById('scrollSpd').textContent); }],
+ ['SP2 −1 / +1 on the same song: every tap counts once, also after the save', async()=>{
+   const g=[{id:'u1',name:'Mine',sets:[{name:'',songs:[{title:'Slow',key:'C',capo:'',sections:[],lyrics:'a\nb\nc',spd:10}]}]}];
+   const d=await open('#u1-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{view:'lyrics',spd2:1}});
+   const spd=()=>d.getElementById('scrollSpd').textContent, plus=()=>d.querySelector('[data-s="1"]').click(), minus=()=>d.querySelector('[data-s="-1"]').click();
+   d.getElementById('tempoBtn').click(); await sleep(80);
+   plus(); plus(); plus(); await sleep(30);
+   ok('three quick taps: 13', d.getElementById('spd').value==='13'&&spd()==='13', [d.getElementById('spd').value,spd()]);
+   await sleep(900);
+   ok('still 13 after the save', spd()==='13'&&JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].spd===13, [spd(),JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].spd]);
+   plus(); await sleep(30); ok('one more tap after the save: 14', d.getElementById('spd').value==='14'&&spd()==='14', [d.getElementById('spd').value,spd()]);
+   minus(); minus(); await sleep(900); ok('two down: 12, saved', spd()==='12'&&JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].spd===12, spd());
+   d.getElementById('sheetClose').click(); await sleep(50);
+   d.getElementById('tempoBtn').click(); await sleep(80); ok('the sheet opens at 12', d.getElementById('spd').value==='12', d.getElementById('spd').value);
+   plus(); await sleep(30); ok('and goes on from 12', spd()==='13', spd()); d.getElementById('sheetClose').click(); await sleep(900);
+   d.getElementById('scrollBtn').click(); await sleep(60); ok('▶ scrolls at the new speed', Math.abs(frame.contentWindow.eval('pxPerSec()')-13*2.5)<0.01);
+   d.getElementById('scrollBtn').click(); }],
  ['M3 lyrics in the song editor, and found by search', async()=>{ const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true});
    d.querySelector('[data-act="edit"]').click(); await sleep(100);
    d.getElementById('fLyrics').value='Verse\nNobody knows the trouble\n\nChorus\nGlory glory'; d.getElementById('fSave').click(); await sleep(150);
