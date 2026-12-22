@@ -57,5 +57,16 @@ run([
    ok('browser install used', asked===1, asked);
    W.dispatchEvent(new Event('appinstalled')); await sleep(30);
    ok('hidden once installed', !btn()||btn().hidden); }],
+ ['W8 the stage: a changed chord reaches every tablet, the capo changes only the guitarist', async()=>{ for(const l of ['en','bg']){ const d=await open(l);
+   const read=id=>[...d.querySelectorAll(`[data-scr="${id}"] [data-c]`)].map(x=>x.textContent).join(' ');
+   ok(l+' all four start the same', new Set(['you','voice','keys','guitar'].map(read)).size===1, read('you'));
+   const was=read('you'); d.querySelector('[data-do="edit"]').click(); ok(l+' the phone first', read('you')!==was&&read('voice')===was, [read('you'),read('voice')]);
+   await sleep(2000); ok(l+' then the whole band', ['voice','keys','guitar'].every(x=>read(x)===read('you')), ['voice','keys','guitar'].map(read));
+   const song=read('you'); d.querySelector('[data-do="capo"]').click(); ok(l+' capo 5: G D Em Am become D A Bm Em', read('guitar')==='D A Bm Em', read('guitar'));
+   ok(l+' nobody else changes', ['you','voice','keys'].every(x=>read(x)===song));
+   ok(l+' says so', /5/.test(d.querySelector('.say').textContent));
+   d.querySelector('[data-tap="edit"]').dispatchEvent(new (frame.contentWindow.MouseEvent)('click',{bubbles:true})); d.querySelector(`#langSw [data-l="${l==='en'?'bg':'en'}"]`).click(); await sleep(300);
+   ok(l+' switching language in the middle leaves the stage whole', new Set(['you','voice','keys'].map(read)).size===1&&d.querySelectorAll('#stage svg').length===1); } }],
+ ['W9 three news in sight, the rest folded', async()=>{ const d=await open('en'); ok('three', d.querySelectorAll('#news .now>li').length===3); const x=d.querySelector('#news details'); ok('folded', x&&!x.open&&x.querySelectorAll('li').length>5); }],
 ]);
 </script>

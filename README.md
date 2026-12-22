@@ -30,8 +30,8 @@ C | G | D | D
 - Tap any chord to see how to play it
 - Metronome with count-in and tap tempo
 - Auto-scroll, swipe between songs, and works with a Bluetooth page-turner pedal
-- Notes per song, mark songs as played, search across gigs
-- Chords and lyrics for every song, with a Chords | Lyrics switch (singers can open songs in lyrics)
+- Notes per song, search across gigs
+- Chords and lyrics for every song, with a Chords | Together | Lyrics switch (singers can open songs in lyrics)
 - **Sync:** sign in with Google or email, and your gigs, lyrics, keys and notes are the same on every device. Works offline; changes go up when you're back online
 - **Band link:** ↗ Send › Send invite link. Bandmates join once and always have your latest version; they can only look unless you let them edit
 - Or send a gig as a file (Viber, WhatsApp, Messenger)

@@ -111,8 +111,8 @@
       "bpm": 80,
       "beats": 3,
       "tip": {
-       "en": "This song has chords and lyrics. Switch between them with Chords | Lyrics at the top. Singers can set Aa › Open songs in › Lyrics.",
-       "bg": "Тази песен има акорди и текст. Сменяй ги с Акорди | Текст горе. Певците могат да изберат Aa › Отваряй песните в › Текст."
+       "en": "This song has chords and lyrics. Switch between them with Chords | Together | Lyrics at the top. Singers can set Aa › Open songs in › Lyrics.",
+       "bg": "Тази песен има акорди и текст. Сменяй ги с Акорди | Заедно | Текст горе. Певците могат да изберат Aa › Отваряй песните в › Текст."
       },
       "sections": [
        {

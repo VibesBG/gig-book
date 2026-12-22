@@ -6,6 +6,111 @@ run([
  ['T2 example shown + empty card when no gigs', async()=>{ const d=await open('',{'ag-seenWelcome':true});
    ok('example tab', !!d.querySelector('.sw[data-gig="example"]'));
    ok('empty card', !!d.getElementById('emptyCard')); }],
+ ['CR1 the song editor asks before typed work goes, and keeps a draft', async()=>{
+   let d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true}), W=frame.contentWindow, asked=0; const type=(id,v)=>{ const e=d.getElementById(id); e.value=v; e.dispatchEvent(new W.Event('input',{bubbles:true})); };
+   W.openSongEditor('mybar',null); await sleep(50); W.confirm=()=>{ asked++; return false; };
+   d.getElementById('sheetClose').click(); ok('nothing typed: closes, no question', !d.getElementById('fTitle')&&asked===0, asked);
+   W.openSongEditor('mybar',null); await sleep(50); type('fTitle','New one'); type('fChart','Verse\nG | D');
+   d.getElementById('sheetClose').click(); d.getElementById('fCancel').click();
+   d.body.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+   ok('✕, Cancel and Esc ask, No stays', asked===3&&d.getElementById('fTitle').value==='New one', asked);
+   W.location.hash='mybar-1'; await sleep(150);
+   ok('leaving the page asks too, No stays put', asked===4&&!!d.getElementById('fTitle')&&!/mybar-1/.test(W.location.hash), [asked,W.location.hash]);
+   const dr=JSON.parse(localStorage.getItem('ag-drafts')); ok('draft kept', Object.keys(dr).length===1, dr);
+   d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true,'ag-drafts':dr}); W=frame.contentWindow;
+   ok('after a restart: offers it', /saved/.test(d.getElementById('toast').textContent), d.getElementById('toast').textContent);
+   d.querySelector('#toast button').click(); await sleep(60);
+   ok('typed text is back', d.getElementById('fTitle').value==='New one'&&/G \| D/.test(d.getElementById('fChart').value)&&!d.getElementById('fDraft').hidden);
+   d.getElementById('fSave').click(); await sleep(150);
+   ok('saved, draft gone', JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs.length===2&&localStorage.getItem('ag-drafts')==='{}', localStorage.getItem('ag-drafts'));
+   W.openSongEditor('mybar',null); await sleep(50); type('fTitle','Junk'); W.confirm=()=>true; d.getElementById('fCancel').click();
+   ok('Yes closes and forgets the draft', !d.getElementById('fTitle')&&localStorage.getItem('ag-drafts')==='{}'); }],
+ ['CR1b a draft older than the song is offered, not filled in', async()=>{
+   const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true,'ag-drafts':{'mybar:0:Tune A':{at:1,b:'old',v:JSON.stringify(['Tune Z','','A','','','4','','','','','']),t:null}}});
+   d.querySelector('[data-act="edit"]').click(); await sleep(60);
+   ok('current song shown', d.getElementById('fTitle').value==='Tune A'&&!d.getElementById('fDraft').hidden);
+   d.querySelector('#fDraft button').click(); ok('one tap brings it back', d.getElementById('fTitle').value==='Tune Z'); }],
+ ['CR2 a long title keeps ✕ on the screen in Edit gig', async()=>{ frame.style.width='360px';
+   try{ const g=[{id:'lg',name:'L',sets:[{name:'',songs:[{title:'Nothing Else Matters (acoustic version, live)',key:'Em',capo:'',sections:[]}]}]}];
+     const d=await open('#edit-lg',{'ag-gigs':g,'ag-seenWelcome':true}), b=d.querySelector('[data-del]').getBoundingClientRect();
+     ok('✕ on screen', b.right<=d.documentElement.clientWidth&&d.documentElement.scrollWidth<=d.documentElement.clientWidth, [b.right,d.documentElement.scrollWidth]); }
+   finally{ frame.style.width='500px'; } }],
+ ['CR3 the tab editor: Save, staff and fretboard reachable on small and lying phones', async()=>{
+   try{ for(const [w,h] of [[360,640],[390,664],[844,390],[667,375],[390,844]]){ frame.style.width=w+'px'; frame.style.height=h+'px';
+     const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true}), W=frame.contentWindow; W.openTabEditor(W.eval('SONGS[0]'),-1); await sleep(120);
+     const on=id=>{ const r=d.getElementById(id).getBoundingClientRect(); return r.top>=0&&r.bottom<=W.innerHeight+1; };
+     for(const m of [false,true]){ if(m){ d.querySelector('[data-k="barmenu"]').click(); await sleep(50); }
+       ok(`${w}x${h} menu ${m}: Save on screen`, on('tSave'), d.getElementById('tSave').getBoundingClientRect().bottom); }
+     d.querySelector('[data-k="barmenu"]').click(); await sleep(50); d.querySelector('.sheet').scrollTop=9999;
+     ok(`${w}x${h}: staff and fretboard together`, on('tStaff')&&on('tNeck'), ['tStaff','tNeck'].map(i=>{ const r=d.getElementById(i).getBoundingClientRect(); return [r.top,r.bottom]; })); } }
+   finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
+ ['CR4 the screen stays on while a song is open, unless turned off', async()=>{
+   for(const [prefs,want] of [[{},[1,0]],[{wake:false},[0,0]]]){ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true,'ag-prefs':prefs}), W=frame.contentWindow; let held=0;
+     Object.defineProperty(W.navigator,'wakeLock',{configurable:true,value:{request:async()=>{ held++; const f=[]; return {addEventListener:(_,x)=>f.push(x),release:async()=>{ held--; f.forEach(x=>x()); }}; }}});
+     W.location.hash='mybar-1'; await sleep(150); const a=held; W.location.hash='mybar'; await sleep(150);
+     ok('lock in song / in list '+JSON.stringify(prefs), a===want[0]&&held===want[1], [a,held]); } }],
+ ['CR5 Key is how it sounds; the shapes are under the capo', async()=>{
+   const g=[{id:'k',name:'K',sets:[{name:'',songs:[{title:'S',key:'G',capo:'',sections:[{l:'V',c:['│ G │ C │']}]}]}]}];
+   const d=await open('#k-1',{'ag-gigs':g,'ag-seenWelcome':true}); const key=()=>d.querySelector('[data-act="key+"]').parentNode.querySelector('b').textContent, cap=()=>d.querySelector('[data-act="capo+"]').parentNode.querySelector('.v').textContent;
+   d.querySelector('[data-act="capo+"]').click(); d.querySelector('[data-act="capo+"]').click();
+   ok('Key stays G, F shapes', key()==='G'&&/2F shapes/.test(cap())&&d.querySelector('.ch').textContent==='F', [key(),cap()]);
+   d.querySelector('[data-act="key+"]').click(); ok('Key + moves it', key()==='G#'||key()==='Ab', key());
+   frame.contentWindow.location.hash='k'; await sleep(150); ok('the list says the same', /^(G#|Ab)$/.test(d.querySelector('.row .pill').textContent), d.querySelector('.row .pill').textContent); }],
+ ['CR6 song controls: 44px, and room for music lying down', async()=>{
+   try{ for(const [w,h] of [[360,640],[390,844],[844,390],[667,375]]) for(const lang of ['en','bg']){ frame.style.width=w+'px'; frame.style.height=h+'px';
+     const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true,'ag-prefs':{lang}});
+     const small=[...d.querySelectorAll('.tb button,.tb summary')].filter(b=>b.offsetParent&&!b.closest('.pop')&&!b.closest('.vsw')).map(b=>[b.textContent,b.offsetWidth,b.offsetHeight]).filter(x=>x[1]<44||x[2]<44);
+     ok(`${w} ${lang}: controls at least 44`, !small.length, small);
+     ok(`${w} ${lang}: toolbar on screen`, d.documentElement.scrollWidth<=d.documentElement.clientWidth, d.documentElement.scrollWidth);
+     if(h<480){ const room=d.getElementById('dock').getBoundingClientRect().top-d.querySelector('.sec').getBoundingClientRect().top; ok(`${w}x${h} ${lang}: 160px of music`, room>=160, room); }
+     const vis=q=>!!d.querySelector(q).offsetParent; ok(`${w} ${lang}: Diagrams in ⋯, Edit shown`, !vis('.tb>[data-act="chords"]')&&vis('.tmore')&&vis('[data-act="edit"]')); } }
+   finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
+ ['CR7 Settings fit a narrow phone in both languages', async()=>{ frame.style.width='360px';
+   try{ for(const lang of ['en','bg']){ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true,'ag-prefs':{lang}}); frame.contentWindow.openOptions(); await sleep(80);
+     const s=d.querySelector('.sheet'); ok(lang+': no sideways scroll', s.scrollWidth<=s.clientWidth, [s.scrollWidth,s.clientWidth]);
+     const out=[...d.querySelectorAll('.opt .seg')].filter(x=>x.getBoundingClientRect().right>x.closest('.opt').getBoundingClientRect().right||[...x.children].some(b=>b.scrollWidth>b.clientWidth+1)).map(x=>x.id); ok(lang+': controls inside their card', !out.length, out); } }
+   finally{ frame.style.width='500px'; } }],
+ ['CR8 removing a song or a break can be undone', async()=>{ const g=[{id:'u1',name:'Mine',sets:[{name:'',songs:[{title:'A',key:'C',capo:'',sections:[]},{break:'Pause'},{title:'B',key:'C',capo:'',sections:[]}]}]}];
+   const d=await open('#edit-u1',{'ag-gigs':g,'ag-seenWelcome':true}), rows=()=>d.querySelectorAll('.it').length, songs=()=>JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs.map(x=>x.title||x.break).join();
+   const n=rows(); d.querySelector('[data-edit]').closest('.it').querySelector('[data-del]').click(); await sleep(60);
+   ok('gone at once', rows()===n-1&&songs()==='Pause,B', songs()); d.querySelector('#toast button').click(); await sleep(100); ok('Undo brings it back in place', rows()===n&&songs()==='A,Pause,B', songs()); }],
+ ['CR9 Back closes a sheet and stays on the song', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true}), W=frame.contentWindow;
+   d.querySelector('.row').click(); await sleep(150); d.querySelector('.ch').click(); await sleep(60); ok('sheet open', !!d.querySelector('.sheet'));
+   W.history.back(); await sleep(250); ok('closed, same song', !d.querySelector('.sheet')&&W.location.hash==='#mybar-1', W.location.hash);
+   W.history.back(); await sleep(250); ok('Back again: the list', W.location.hash==='#mybar', W.location.hash); }],
+ ['CR10 a sheet takes the keyboard and gives it back', async()=>{ const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true}), W=frame.contentWindow;
+   const b=d.querySelector('.ch'); b.focus(); b.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Enter',bubbles:true})); await sleep(60);
+   ok('focus inside, page behind is off', !!d.activeElement.closest('.sheet')&&d.querySelector('.wrap').inert===true);
+   d.activeElement.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true})); await sleep(80); ok('page is back on', !d.querySelector('.sheet')&&d.querySelector('.wrap').inert===false&&d.getElementById('dock').inert===false); }],
+ ['CR11 songs move with the arrow keys', async()=>{ const g=[{id:'u1',name:'Mine',sets:[{name:'',songs:['A','B'].map(t=>({title:t,key:'C',capo:'',sections:[]}))}]}];
+   const d=await open('#edit-u1',{'ag-gigs':g,'ag-seenWelcome':true}), W=frame.contentWindow, gr=[...d.querySelectorAll('[data-grip]')].pop(), i=+gr.dataset.grip;
+   gr.dispatchEvent(new W.KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true})); await sleep(60);
+   ok('B is first', JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].title==='B'); ok('focus follows', d.activeElement.dataset.grip===String(i-1), d.activeElement.outerHTML.slice(0,80)); }],
+ ['CR12 empty places say what to do', async()=>{ const d=await open('#e',{'ag-gigs':[{id:'e',name:'Empty',sets:[{name:'',songs:[]}]}],'ag-seenWelcome':true,'ag-dirty':5});
+   ok('empty gig: ways to add', !!d.querySelector('.empty [data-act="pastesong"]')&&!!d.querySelector('.empty [data-act="newsong"]')); ok('no backup warning yet', !d.getElementById('bkSave'));
+   const f=d.getElementById('find'); f.value='zzz'; f.dispatchEvent(new frame.contentWindow.Event('input')); d.querySelector('[data-act="clearfind"]').click(); ok('search cleared', f.value===''&&!d.querySelector('[data-act="clearfind"]')); }],
+ ['CR13 Later hides the backup reminder', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true,'ag-dirty':5}); d.getElementById('bkLater').click(); ok('hidden', !d.getElementById('bkSave')); }],
+ ['CR14 Daylight: text on the accent and the accent on the page pass 4.5:1', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true,'ag-prefs':{theme:'light'}}), cs=frame.contentWindow.getComputedStyle(d.documentElement);
+   const L=h=>{ const c=[1,3,5].map(i=>parseInt(h.trim().slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4); return .2126*c[0]+.7152*c[1]+.0722*c[2]; }, R=(a,b)=>{ const [x,y]=[L(a),L(b)].sort((p,q)=>q-p); return (x+.05)/(y+.05); }, v=n=>cs.getPropertyValue(n);
+   ok('contrast', R(v('--accent'),v('--accent-ink'))>=4.5&&R(v('--accent'),v('--bg'))>=4.5&&R(v('--muted'),v('--bg'))>=4.5, [R(v('--accent'),v('--accent-ink')),R(v('--accent'),v('--bg'))]); }],
+ ['CR15 two songs with one title: a draft goes back to its own song', async()=>{ const S=(l,k)=>({title:'Intro',key:k,capo:'',sections:[],lyrics:l}), g=[{id:'tw',name:'T',sets:[{name:'',songs:[S('FIRST','C'),S('SECOND','D')]}]}];
+   let d=await open('#tw-2',{'ag-gigs':g,'ag-seenWelcome':true}), W=frame.contentWindow; d.querySelector('[data-act="edit"]').click(); await sleep(60);
+   const l=d.getElementById('fLyrics'); l.value='SECOND edited'; l.dispatchEvent(new W.Event('input',{bubbles:true})); const dr=JSON.parse(localStorage.getItem('ag-drafts'));
+   d=await open('#tw',{'ag-gigs':g,'ag-seenWelcome':true,'ag-drafts':dr}); d.querySelector('#toast button').click(); await sleep(60); d.getElementById('fSave').click(); await sleep(150);
+   const o=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs.map(x=>x.lyrics+x.key).join(); ok('only the second changed', o==='FIRSTC,SECOND editedD', o); }],
+ ['CR16 typing while an old draft waits is kept too', async()=>{ const old={at:1,b:'x',v:JSON.stringify(['Old one','','G','','','4','','','','','']),t:null};
+   const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true,'ag-drafts':{'mybar:0:':old}}), W=frame.contentWindow, cur=()=>JSON.parse(JSON.parse(localStorage.getItem('ag-drafts'))['mybar:0:'].v)[0];
+   W.openSongEditor('mybar',null); await sleep(60); const t=d.getElementById('fTitle'); t.value='Fresh'; t.dispatchEvent(new W.Event('input',{bubbles:true})); ok('new text kept', cur()==='Fresh', cur());
+   let q=0; W.confirm=()=>{ q++; return false; }; d.querySelector('#fDraft button').click(); ok('Bring it back asks first', q===1&&t.value==='Fresh', [q,t.value]);
+   d.getElementById('fSave').click(); await sleep(150); ok('after Save the old one still waits', cur()==='Old one', cur()); }],
+ ['CR17 Back on the first page closes the sheet; the song keeps its place', async()=>{ const long=[{id:'lo',name:'L',sets:[{name:'',songs:[1,2].map(i=>({title:'S'+i,key:'C',capo:'',sections:Array.from({length:14},(_,j)=>({l:'P'+j,c:['│ C │ G │','│ F │ C │']}))}))}]}];
+   const d=await open('#lo-1',{'ag-gigs':long,'ag-seenWelcome':true}), W=frame.contentWindow; W.openOptions(); await sleep(60); W.history.back(); await sleep(250);
+   ok('first page: closed, still here', !d.querySelector('.sheet')&&frame.contentDocument===d&&W.location.hash==='#lo-1');
+   W.location.hash='lo-2'; await sleep(200); W.scrollTo(0,600); await sleep(80); W.openTempo(); await sleep(60); W.history.back(); await sleep(300);
+   ok('song 2 still at its place', W.location.hash==='#lo-2'&&Math.abs(W.scrollY-600)<3&&!d.querySelector('.sheet'), [W.location.hash,W.scrollY]); }],
+ ['CR18 a removal that was refused does not say Removed', async()=>{ const G=n=>[{id:'u1',name:'M',sets:[{name:'',songs:n.map(t=>({title:t,key:'C',capo:'',sections:[]}))}]}];
+   const d=await open('#edit-u1',{'ag-gigs':G(['A','B']),'ag-seenWelcome':true}), W=frame.contentWindow; localStorage.setItem('ag-gigs',JSON.stringify(G(['X','A','B']))); W.rebuild(); d.querySelector('[data-edit]').closest('.it').querySelector('[data-del]').click(); await sleep(60);
+   ok('says it changed', /changed/.test(d.getElementById('toast').textContent)&&JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs.length===3, d.getElementById('toast').textContent); }],
  ['T2 owner state survives (keys unchanged)', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-song:mybar:Tune A':{t:2}});
    const pill=d.querySelector('.row .pill'); ok('transposed pill B', pill&&pill.textContent==='B', pill&&pill.textContent);
    ok('no empty card with gigs', !d.getElementById('emptyCard')); }],
