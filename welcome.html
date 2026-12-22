@@ -47,7 +47,9 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;letter-spacing:0;line-heig
 .btn.open{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .btn:active{transform:scale(.98)}
 .link{font:600 16px var(--f-body);color:var(--fg);background:none;border:0;padding:0;min-height:44px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:4px;text-decoration-thickness:1px}
-.link[hidden]{display:none}
+.link[hidden],.btn[hidden]{display:none}
+.btn svg{width:20px;height:20px;margin-right:8px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+a.link{display:inline-flex;align-items:center}
 @media (hover:hover){.btn:not(.open):hover,.dtab:hover{border-color:var(--muted)} .link:hover{text-decoration-color:var(--accent)}}
 /* top: the words on the left, the stage on the right */
 .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:center;min-height:min(640px,calc(100svh - 140px));padding:16px 0 48px}
@@ -55,7 +57,6 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;letter-spacing:0;line-heig
 .hero h1 em{font-style:normal;color:var(--accent);display:block}
 .hero .sub{font-size:19px;color:var(--muted);max-width:33em;margin:20px 0 28px}
 .hero .meta{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;margin-top:12px;color:var(--muted);font-size:15px}
-.installhow{color:var(--fg);background:var(--panel);border-radius:12px;padding:16px;margin:8px 0 0;font-size:16px}
 /* the stage (drawn by src/welcome-figure.mjs with the Anatomy kit) */
 .stage{margin:0;min-width:0;
   --anatomy-paper:#14171e;--anatomy-face:#20242d;--anatomy-top:#20242d;--anatomy-shade-0:#0f1217;--anatomy-shade-1:#13161c;--anatomy-shade-2:#171a21;--anatomy-shade-3:#1b1f27;
@@ -86,6 +87,29 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;letter-spacing:0;line-heig
 section{padding:72px 0;border-top:1px solid var(--line)}
 section>h2{font-size:clamp(34px,4.4vw,48px);margin-bottom:12px}
 .lead{color:var(--muted);margin:0 0 28px;max-width:40em}
+/* get it */
+#get{border-top:0;padding-top:24px;scroll-margin-top:8px}
+.gtabs{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:520px;padding:4px;border-radius:14px;background:var(--panel);margin:24px 0 20px}
+.gtabs i{position:absolute;z-index:-1;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/4);border-radius:10px;background:var(--accent);transition:transform .32s cubic-bezier(.3,.7,.2,1)}
+.gtabs button{min-height:44px;border:0;background:none;color:var(--fg);font:600 16px var(--f-body);cursor:pointer;padding:0 4px;transition:color .2s}
+.gtabs button[aria-pressed="true"]{color:var(--accent-ink)}
+.steps3{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.steps3 li{background:var(--panel);border-radius:16px;padding:20px}
+.steps3 svg{display:block;width:100%;max-width:260px;height:auto;margin:0 0 16px}
+.steps3 b{display:block;font-weight:600;font-size:18px;line-height:1.3}
+.steps3 p{margin:6px 0 0;color:var(--muted);font-size:16px}
+.gnote{background:var(--accent-soft);border-radius:14px;padding:16px 20px;margin:0 0 16px;font-size:16px;max-width:75ch}
+.gnote .btn{margin-top:12px}
+.gnow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:0 0 20px;color:var(--muted);font-size:16px}
+.gqr{display:flex;align-items:center;gap:20px;margin-top:24px}
+.gqr svg{width:132px;height:132px;flex:none;border-radius:12px}
+.gqr b{display:block;font-weight:600}.gqr p{margin:4px 0 0;color:var(--muted);font-size:16px;overflow-wrap:anywhere}
+.g0{fill:var(--bg);stroke:var(--line)}.g1{fill:var(--chip)}.g2{fill:var(--accent)}.g3{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.g4{fill:none;stroke:var(--accent-ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.g5{fill:var(--muted);opacity:.5}
+.steps3 text{font:600 11px var(--f-body);fill:var(--accent-ink)}
+@media (max-width:760px){ .steps3{grid-template-columns:minmax(0,1fr);gap:8px} .steps3 li{display:grid;grid-template-columns:112px minmax(0,1fr);gap:0 16px;align-items:center;padding:12px 16px 12px 12px} .steps3 svg{margin:0;grid-row:1/3} .steps3 b{align-self:end} .steps3 p{align-self:start} }
+@media (max-width:420px){ .gtabs button{font:600 16px var(--f-chord)} }
+@media (max-width:360px){ .steps3 li{grid-template-columns:88px minmax(0,1fr)} }
+
 /* news */
 #news{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:8px 32px}
 #news ul{list-style:none;margin:0;padding:0}
@@ -166,8 +190,18 @@ en:{
   title:'Gig Book — chords, lyrics and setlists for your gigs',
   h1:'Your whole gig <em>on one screen</em>',
   sub:'Chords, lyrics and the setlist for every gig on your phone or tablet. Change the key in one tap, let the song scroll by itself, and share every gig with your band.',
-  open:'Open the app', tryIt:'Try the demo', install:'Install the app',
-  installHow:'iPhone/iPad: open this page in Safari, tap Share, then “Add to Home Screen”. Android: Chrome menu ⋮, then “Install app” or “Add to Home screen”. Computer: in Chrome or Edge, the install icon at the right end of the address bar.',
+  open:'Open the app', tryIt:'Try the demo', install:'Download',
+  get:{h:'Get Gig Book', lead:'It is free. Install it once and open it from its icon, full screen and without internet.', pick:'Your device', dev:{iphone:'iPhone',ipad:'iPad',android:'Android',pc:'Computer'},
+    share:['Tap Share','In Safari, tap ••• next to the address, then Share. On an older iPhone the Share button is right there at the bottom.'],
+    shareIpad:['Tap Share','In Safari it is at the top right, next to the address.'],
+    add:['Choose “Add to Home Screen”','Scroll the list down if you don’t see it.'],
+    done:['Tap “Add”','Leave “Open as Web App” on. Then open Gig Book from the new icon.'],
+    and1:['Open the menu ⋮ in Chrome','At the top right.'], and2:['Choose “Install app”','On some phones it says “Add to Home screen”.'], and3:['Tap “Install”','The icon appears on your home screen.'],
+    pc1:['Open this page in Chrome or Edge','On a Mac, Safari works too: Share, then “Add to Dock”.'], pc2:['Click the install icon','At the right end of the address bar.'], pc3:['Click “Install”','Gig Book opens in its own window and stays in your apps.'],
+    now:'Install', nowP:'One tap and it is on this device.',
+    inApp:'This page is open inside another app, and from here it can’t be installed. Open it in {0} first.', copy:'Copy the link', copied:'Copied. Paste it in {0}', openIn:'Open in Chrome',
+    move:'You have gigs in this browser. The icon keeps its own copy, so they don’t move by themselves. If you have an account, sign in from the icon and they appear. If not, first save them here: Aa, My gigs, Save all; then load that file from the icon.',
+    qr:'On your phone or tablet', qrP:'Point its camera here, or type {0}'},
   chips:['Phone · tablet · computer','Works without internet','English · Български'],
   older:'Older news ({0})',
   fix:'Change a chord', capo:'Capo on the guitar',
@@ -185,6 +219,7 @@ en:{
     gig:['The whole gig','Sets, a break and a start time. Every song shows when it starts and how long the gig runs. Tap a song to open it.']},
   newsH:'What’s new',
   news:[
+    ['2026-12-22','Download Gig Book from this page','Tap Download at the top. In Chrome on Android and in Chrome or Edge on a computer it installs right away; for iPhone and iPad there are three steps with pictures. The short address is vibesbg.github.io/gig-book/get, and a computer shows a code you can scan with your phone or tablet.'],
     ['2026-12-22','Switches slide, songs sit in even rows','The amber plate slides from Chords to Together to Lyrics and the music follows it; the switches in Settings and the gig tabs do the same. On a wide screen the songs of a gig are in even rows again, 1, 2, 3 across. The words under the capo are gone.'],
     ['2026-12-22','Easier to read, and it moves with you','Long song names show in full on two lines, and the smallest text is bigger. The next song slides in from the right and the one before it from the left, the chords light up when you change Key or Capo, and windows slide up and away. If your device is set to reduce motion, nothing slides.'],
     ['2026-12-22','Nothing you type gets lost','Close a song, a tab or a gig you are editing and Gig Book asks first. A song you did not finish waits as a draft, and a song you take out of a gig comes back with Undo. The Back button now closes the open window or the song instead of leaving the app.'],
@@ -236,8 +271,18 @@ bg:{
   title:'Gig Book — акорди, текстове и сетлисти за участията ти',
   h1:'Цялото участие <em>на един екран</em>',
   sub:'Акорди, текстове и сетлист за всяко участие на телефона или таблета. Смени тона с едно натискане, остави песента сама да се скролва и сподели всяко участие с групата.',
-  open:'Отвори приложението', tryIt:'Пробвай демото', install:'Инсталирай приложението',
-  installHow:'iPhone/iPad: отвори страницата в Safari, натисни „Сподели“, после „Добави към началния екран“ (Add to Home Screen). Android: менюто ⋮ на Chrome, после „Инсталиране на приложението“ или „Добавяне към началния екран“. Компютър: в Chrome или Edge — иконката за инсталиране в десния край на адресната лента.',
+  open:'Отвори приложението', tryIt:'Пробвай демото', install:'Изтегли',
+  get:{h:'Изтегли Gig Book', lead:'Безплатно е. Инсталираш го веднъж и го отваряш от иконата, на цял екран и без интернет.', pick:'Твоето устройство', dev:{iphone:'iPhone',ipad:'iPad',android:'Android',pc:'Компютър'},
+    share:['Натисни „Сподели“ (Share)','В Safari натисни ••• до адреса, после „Сподели“. На по-стар iPhone бутонът „Сподели“ е направо долу.'],
+    shareIpad:['Натисни „Сподели“ (Share)','В Safari е горе вдясно, до адреса.'],
+    add:['Избери „Add to Home Screen“','На български: „Добави към началния екран“. Ако не го виждаш, превърти списъка надолу.'],
+    done:['Натисни „Add“ (Добави)','Остави „Open as Web App“ включено. После отваряй Gig Book от новата икона.'],
+    and1:['Отвори менюто ⋮ в Chrome','Горе вдясно.'], and2:['Избери „Инсталиране на приложението“','На някои телефони пише „Добавяне към началния екран“.'], and3:['Натисни „Инсталиране“','Иконата се появява на началния екран.'],
+    pc1:['Отвори страницата в Chrome или Edge','На Mac става и в Safari: Share, после „Add to Dock“.'], pc2:['Натисни иконата за инсталиране','В десния край на адресната лента.'], pc3:['Натисни „Инсталиране“','Gig Book се отваря в свой прозорец и остава при приложенията ти.'],
+    now:'Инсталирай', nowP:'Едно докосване и е на това устройство.',
+    inApp:'Страницата е отворена вътре в друго приложение и оттук не може да се инсталира. Първо я отвори в {0}.', copy:'Копирай връзката', copied:'Копирано. Постави я в {0}', openIn:'Отвори в Chrome',
+    move:'В този браузър имаш участия. Иконата пази свое копие и те не се местят сами. Ако имаш профил, влез в него от иконата и ще се появят. Ако нямаш, първо ги запази тук: Aa, Моите участия, Запази всички; после зареди файла от иконата.',
+    qr:'На телефона или таблета', qrP:'Насочи камерата насам или напиши {0}'},
   chips:['Телефон · таблет · компютър','Работи без интернет','Български · English'],
   older:'По-стари новини ({0})',
   fix:'Смени акорд', capo:'Капо на китарата',
@@ -255,6 +300,7 @@ bg:{
     gig:['Цялото участие','Сетове, почивка и начален час. До всяка песен пише кога започва и колко трае цялото участие. Натисни песен, за да я отвориш.']},
   newsH:'Какво ново',
   news:[
+    ['2026-12-22','Изтегли Gig Book от тази страница','Натисни „Изтегли“ най-горе. В Chrome на Android и в Chrome или Edge на компютър се инсталира веднага, а за iPhone и iPad има три стъпки с картинки. Краткият адрес е vibesbg.github.io/gig-book/get, а на компютър се показва код, който сканираш с телефона или таблета.'],
     ['2026-12-22','Превключвателите се плъзгат, песните са в равни редове','Кехлибарената плочка се плъзга между Акорди, Заедно и Текст и музиката тръгва след нея; така е и с превключвателите в Настройки и с имената на участията. На широк екран песните в участието пак са в равни редове, 1, 2, 3 надясно. Надписът под капото го няма.'],
     ['2026-12-22','Чете се по-лесно и се движи с теб','Дългите имена на песни се виждат цели на два реда, а най-дребният текст е по-едър. Следващата песен влиза отдясно, а предишната отляво, акордите светват, когато смениш Тон или Капо, а прозорците се плъзгат нагоре и надолу. Ако устройството ти е настроено да намалява движението, нищо не се плъзга.'],
     ['2026-12-22','Нищо написано не се губи','Затвориш ли песен, табулатура или участие, докато ги редактираш, Gig Book първо пита. Недовършената песен те чака като чернова, а махната от участието песен се връща с „Върни“. Бутонът Назад вече затваря прозореца или песента, вместо да излиза от приложението.'],
@@ -352,19 +398,54 @@ const demoSrc=()=>'index.html?demo&lang='+L+(tab==='lyrics'?'&view=lyrics':'')+T
 // Install: the browser's own install when it offers one (Chrome, Edge, Android), otherwise the steps; hidden once installed
 let installEv=null;
 const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEv=e; });
-addEventListener('appinstalled',()=>{ installEv=null; const b=document.getElementById('install'); if(b) b.hidden=true; const h=document.getElementById('installHow'); if(h) h.hidden=true; });
+addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEv=e; drawGet(); });
+addEventListener('appinstalled',()=>{ installEv=null; const b=document.getElementById('install'); if(b) b.hidden=true; const h=document.getElementById('get'); if(h) h.hidden=true; });
 if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Get it: one tap where the browser can install (Chrome, Edge), pictures of the three taps where it can't (Apple lets no site install itself)
+const UA=navigator.userAgent, APPLE=/iPhone|iPod/.test(UA)?'iphone':/iPad/.test(UA)||/Macintosh/.test(UA)&&navigator.maxTouchPoints>1?'ipad':'', ANDROID=/Android/.test(UA);
+let dev=APPLE||(ANDROID?'android':'pc'); const mine=dev;
+// opened inside Viber, Messenger, Instagram…: there is no way to install from there
+const IN_APP=/FBAN|FBAV|FB_IAB|Instagram|Viber|Line\/|; wv\)/.test(UA)||(!!APPLE&&!/Safari\//.test(UA)&&!installed());
+const GET='vibesbg.github.io/gig-book/get', DEVS=['iphone','ipad','android','pc'];
+const hasGigs=()=>{ try{ return JSON.parse(localStorage.getItem('ag-gigs')||'[]').length>0; }catch(e){ return false; } };
+// little pictures: the amber part is what to tap
+const PIC=(()=>{ const box=x=>`<svg viewBox="0 0 200 112" aria-hidden="true">${x}</svg>`, frame='<rect class="g0" x="1" y="1" width="198" height="110" rx="12"/>', lines=(y,n)=>Array.from({length:n},(_,i)=>`<rect class="g5" x="18" y="${y+i*12}" width="${[120,90,104][i%3]}" height="4" rx="2"/>`).join('');
+  const share=(x,y,c)=>`<path class="${c}" d="M${x-4} ${y-1}h-4v11h16v-11h-4M${x} ${y+4}v-13M${x-4.5} ${y-5}l4.5-4.5 4.5 4.5"/>`, plus=(x,y,c)=>`<rect class="${c}" x="${x-7}" y="${y-7}" width="14" height="14" rx="3.5"/><path class="${c}" d="M${x-3.5} ${y}h7M${x} ${y-3.5}v7"/>`, down=(x,y,c)=>`<path class="${c}" d="M${x} ${y-7}v9M${x-4} ${y-2}l4 4 4-4M${x-7} ${y+7}h14"/>`;
+  const list=(on,ic)=>box(frame+[0,1,2].map(i=>`<rect class="${i===on?'g2':'g1'}" x="16" y="${14+i*29}" width="168" height="25" rx="7"/>`+(i===on?`<rect x="28" y="${24+i*29}" width="96" height="5" rx="2.5" fill="var(--accent-ink)"/>`+ic(166,26.5+i*29,'g4'):`<rect class="g5" x="28" y="${24+i*29}" width="${i?74:88}" height="5" rx="2.5"/>`)).join(''));
+  const app='<rect x="24" y="36" width="44" height="44" rx="11" class="g1"/><image href="pick-180.png" x="24" y="36" width="44" height="44"/><rect class="g5" x="82" y="46" width="64" height="6" rx="3"/><rect class="g5" x="82" y="60" width="44" height="5" rx="2.5"/>';
+  const ok=box(frame+app+'<rect class="g2" x="142" y="12" width="44" height="20" rx="10"/><path class="g4" d="M158 22.5l4 4 8-9"/>');
+  const dots='<circle cx="173" cy="22" r="2.2" fill="var(--accent-ink)"/><circle cx="173" cy="15.5" r="2.2" fill="var(--accent-ink)"/><circle cx="173" cy="28.5" r="2.2" fill="var(--accent-ink)"/>';
+  return { shareLow:box(frame+lines(18,3)+'<rect class="g1" x="14" y="76" width="112" height="24" rx="12"/><rect class="g5" x="40" y="86" width="60" height="4" rx="2"/><rect class="g2" x="134" y="72" width="52" height="32" rx="16"/>'+share(160,89,'g4')),
+    shareTop:box(frame+lines(54,3)+'<rect class="g1" x="42" y="12" width="98" height="20" rx="10"/><rect class="g5" x="62" y="20" width="58" height="4" rx="2"/><rect class="g2" x="150" y="8" width="38" height="28" rx="14"/>'+share(169,22,'g4')),
+    add:list(1,plus), install:list(1,down), ok,
+    menu:box(frame+lines(54,3)+'<rect class="g1" x="14" y="12" width="136" height="20" rx="10"/><rect class="g5" x="30" y="20" width="70" height="4" rx="2"/><rect class="g2" x="159" y="8" width="28" height="28" rx="14"/>'+dots),
+    site:box(frame+lines(54,3)+'<rect class="g2" x="14" y="12" width="172" height="20" rx="10"/><rect x="30" y="20" width="96" height="4" rx="2" fill="var(--accent-ink)"/>'),
+    bar:box(frame+lines(54,3)+'<rect class="g1" x="14" y="10" width="172" height="24" rx="12"/><rect class="g5" x="30" y="20" width="70" height="4" rx="2"/><rect class="g2" x="154" y="12" width="28" height="20" rx="10"/>'+down(168,22,'g4')) }; })();
+const STEPS={iphone:[['share','shareLow'],['add','add'],['done','ok']],ipad:[['shareIpad','shareTop'],['add','add'],['done','ok']],android:[['and1','menu'],['and2','install'],['and3','ok']],pc:[['pc1','site'],['pc2','bar'],['pc3','ok']]};
+const fillIn=(x,v)=>esc(x).replace('{0}','<b>'+esc(v)+'</b>');
+function getHTML(){ const g=T[L].get, br=APPLE?'Safari':'Chrome', here=dev===mine;
+  return (here&&IN_APP?`<div class="gnote"><div>${fillIn(g.inApp,br)}</div>${ANDROID?`<a class="btn open" href="intent://${GET}#Intent;scheme=https;package=com.android.chrome;end">${esc(g.openIn)}</a>`:`<button class="btn open" id="getCopy">${esc(g.copy)}</button>`}</div>`:'')
+    +(here&&installEv?`<div class="gnow"><button class="btn open" id="getNow">${esc(g.now)}</button><span>${esc(g.nowP)}</span></div>`
+    :`<ol class="steps3">${STEPS[dev].map(([k,p])=>`<li>${PIC[p]}<b>${esc(g[k][0])}</b><p>${esc(g[k][1])}</p></li>`).join('')}</ol>`)
+    +(here&&APPLE&&hasGigs()?`<p class="gnote" style="margin:16px 0 0">${esc(g.move)}</p>`:'')
+    +(mine==='pc'?`<div class="gqr"><svg viewBox="0 0 37 37" role="img" aria-label="${GET}"><rect width="37" height="37" fill="#fff"/><path fill="#0e1015" shape-rendering="crispEdges" d="M4 4h7v1h-7zM12 4h1v1h-1zM17 4h2v1h-2zM22 4h1v1h-1zM24 4h1v1h-1zM26 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM12 5h3v1h-3zM16 5h2v1h-2zM20 5h2v1h-2zM23 5h2v1h-2zM26 5h1v1h-1zM32 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h2v1h-2zM16 6h3v1h-3zM22 6h1v1h-1zM26 6h1v1h-1zM28 6h3v1h-3zM32 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM14 7h2v1h-2zM17 7h1v1h-1zM20 7h2v1h-2zM24 7h1v1h-1zM26 7h1v1h-1zM28 7h3v1h-3zM32 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h2v1h-2zM20 8h1v1h-1zM22 8h2v1h-2zM26 8h1v1h-1zM28 8h3v1h-3zM32 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM21 9h2v1h-2zM24 9h1v1h-1zM26 9h1v1h-1zM32 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h7v1h-7zM15 11h6v1h-6zM23 11h1v1h-1zM4 12h1v1h-1zM7 12h7v1h-7zM17 12h1v1h-1zM20 12h2v1h-2zM23 12h3v1h-3zM28 12h1v1h-1zM30 12h3v1h-3zM4 13h4v1h-4zM9 13h1v1h-1zM14 13h1v1h-1zM17 13h7v1h-7zM25 13h1v1h-1zM27 13h2v1h-2zM30 13h2v1h-2zM5 14h1v1h-1zM8 14h5v1h-5zM15 14h1v1h-1zM17 14h1v1h-1zM19 14h2v1h-2zM24 14h2v1h-2zM28 14h1v1h-1zM30 14h1v1h-1zM4 15h1v1h-1zM6 15h3v1h-3zM12 15h1v1h-1zM14 15h1v1h-1zM17 15h1v1h-1zM19 15h3v1h-3zM25 15h1v1h-1zM28 15h2v1h-2zM32 15h1v1h-1zM5 16h1v1h-1zM8 16h1v1h-1zM10 16h3v1h-3zM15 16h3v1h-3zM20 16h1v1h-1zM22 16h1v1h-1zM24 16h1v1h-1zM26 16h2v1h-2zM32 16h1v1h-1zM5 17h1v1h-1zM7 17h3v1h-3zM11 17h1v1h-1zM13 17h10v1h-10zM26 17h7v1h-7zM6 18h1v1h-1zM8 18h1v1h-1zM10 18h4v1h-4zM17 18h1v1h-1zM19 18h1v1h-1zM21 18h1v1h-1zM23 18h1v1h-1zM25 18h2v1h-2zM30 18h1v1h-1zM32 18h1v1h-1zM9 19h1v1h-1zM11 19h2v1h-2zM14 19h3v1h-3zM19 19h1v1h-1zM28 19h1v1h-1zM30 19h1v1h-1zM32 19h1v1h-1zM4 20h2v1h-2zM7 20h1v1h-1zM10 20h2v1h-2zM13 20h4v1h-4zM18 20h1v1h-1zM27 20h1v1h-1zM29 20h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM11 21h1v1h-1zM14 21h1v1h-1zM16 21h4v1h-4zM21 21h4v1h-4zM28 21h1v1h-1zM30 21h2v1h-2zM4 22h2v1h-2zM7 22h4v1h-4zM13 22h1v1h-1zM15 22h2v1h-2zM19 22h1v1h-1zM23 22h1v1h-1zM26 22h1v1h-1zM28 22h2v1h-2zM32 22h1v1h-1zM4 23h3v1h-3zM9 23h1v1h-1zM12 23h1v1h-1zM14 23h1v1h-1zM18 23h3v1h-3zM23 23h4v1h-4zM29 23h2v1h-2zM4 24h3v1h-3zM10 24h1v1h-1zM15 24h1v1h-1zM17 24h2v1h-2zM20 24h2v1h-2zM24 24h8v1h-8zM12 25h1v1h-1zM15 25h1v1h-1zM18 25h2v1h-2zM21 25h2v1h-2zM24 25h1v1h-1zM28 25h2v1h-2zM4 26h7v1h-7zM12 26h1v1h-1zM15 26h2v1h-2zM18 26h2v1h-2zM21 26h4v1h-4zM26 26h1v1h-1zM28 26h2v1h-2zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h2v1h-2zM15 27h1v1h-1zM18 27h4v1h-4zM23 27h2v1h-2zM28 27h1v1h-1zM4 28h1v1h-1zM6 28h3v1h-3zM10 28h1v1h-1zM12 28h4v1h-4zM17 28h4v1h-4zM23 28h7v1h-7zM32 28h1v1h-1zM4 29h1v1h-1zM6 29h3v1h-3zM10 29h1v1h-1zM12 29h6v1h-6zM19 29h2v1h-2zM22 29h1v1h-1zM32 29h1v1h-1zM4 30h1v1h-1zM6 30h3v1h-3zM10 30h1v1h-1zM13 30h1v1h-1zM17 30h3v1h-3zM21 30h1v1h-1zM25 30h1v1h-1zM27 30h2v1h-2zM30 30h3v1h-3zM4 31h1v1h-1zM10 31h1v1h-1zM14 31h2v1h-2zM17 31h2v1h-2zM25 31h1v1h-1zM29 31h2v1h-2zM32 31h1v1h-1zM4 32h7v1h-7zM12 32h1v1h-1zM14 32h2v1h-2zM17 32h2v1h-2zM22 32h5v1h-5zM28 32h2v1h-2z"/></svg><div><b>${esc(g.qr)}</b><p>${fillIn(g.qrP,GET)}</p></div></div>`:''); }
+function drawGet(){ const s=document.getElementById('get'); if(!s) return; const n=DEVS.indexOf(dev);
+  s.querySelector('.gtabs i').style.transform=`translateX(${n*100}%)`; s.querySelectorAll('.gtabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dev===dev)));
+  document.getElementById('installHow').innerHTML=getHTML();
+  const now=document.getElementById('getNow'), cp=document.getElementById('getCopy'); if(now) now.onclick=askInstall;
+  if(cp) cp.onclick=()=>{ const url='https://'+GET, done=()=>{ cp.textContent=T[L].get.copied.replace('{0}',APPLE?'Safari':'Chrome'); }; navigator.clipboard?navigator.clipboard.writeText(url).then(done,()=>prompt(T[L].get.copy,url)):prompt(T[L].get.copy,url); }; }
+function askInstall(){ const e=installEv; installEv=null; e.prompt(); if(e.userChoice) e.userChoice.then(()=>drawGet(),()=>{}); }
 function render(){
   const t=T[L]; document.documentElement.lang=L; document.title=t.title;
   document.querySelectorAll('#langSw button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===L)));
   const cap=x=>x.charAt(0).toUpperCase()+x.slice(1), item=([d,h,x])=>`<li><time datetime="${d}">${fmtDate(d)}</time><div><b>${esc(h)}</b><p>${esc(cap(x))}</p></div></li>`;
   document.getElementById('page').innerHTML=`
   <div class="hero"><div><h1>${t.h1}</h1><p class="sub">${esc(t.sub)}</p>
-    <div class="btns"><a class="btn open" href="./">${esc(t.open)}</a><a class="btn" href="#try">${esc(t.tryIt)}</a></div>
-    <div class="meta"><button class="link" id="install"${installed()?' hidden':''}>${esc(t.install)}</button><span>${esc(t.chips[1])}</span></div>
-    <p class="installhow" id="installHow" hidden>${esc(t.installHow)}</p></div>
+    <div class="btns"><a class="btn open" href="./">${esc(t.open)}</a><button class="btn" id="install"${installed()?' hidden':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg>${esc(t.install)}</button></div>
+    <div class="meta"><a class="link" href="#try">${esc(t.tryIt)}</a><span>${esc(t.chips[1])}</span></div></div>
     <figure class="stage" id="stage"></figure></div>
+  <section id="get"${installed()?' hidden':''}><h2>${esc(t.get.h)}</h2><p class="lead">${esc(t.get.lead)}</p>
+    <div class="gtabs" role="group" aria-label="${esc(t.get.pick)}"><i></i>${DEVS.map(k=>`<button data-dev="${k}">${esc(t.get.dev[k])}</button>`).join('')}</div><div id="installHow"></div></section>
   <section id="news"><h2>${esc(t.newsH)}</h2><div><ul class="now">${t.news.slice(0,3).map(item).join('')}</ul>
     <details><summary>${esc(t.older.replace('{0}',t.news.length-3))}</summary><ul>${t.news.slice(3).map(item).join('')}</ul></details></div></section>
   <section id="try"><h2>${esc(t.demoH)}</h2><p class="lead">${esc(t.demoLead)}</p>
@@ -376,8 +457,9 @@ function render(){
   <div class="end"><h2>${esc(t.endH)}</h2><p>${esc(t.endP)}</p><div class="btns"><a class="btn open" href="./">${esc(t.open)}</a></div><p class="legal"><a href="privacy.html?lang=${L}">${esc(t.privacy)}</a></p></div>`;
   stage();
   showHint();
-  document.getElementById('install').onclick=()=>{ if(installEv){ const e=installEv; installEv=null; e.prompt(); return; }
-    const h=document.getElementById('installHow'); h.hidden=!h.hidden; };
+  document.getElementById('install').onclick=()=>{ if(installEv){ askInstall(); return; }
+    dev=mine; drawGet(); document.getElementById('get').scrollIntoView({block:'start'}); };
+  document.querySelectorAll('.gtabs button').forEach(b=>b.onclick=()=>{ dev=b.dataset.dev; drawGet(); }); drawGet();
   document.querySelectorAll('.dtab').forEach(b=>b.onclick=()=>go(b.dataset.tab,false));
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go,true));
 }
@@ -390,8 +472,9 @@ function go(k,scroll){
 }
 document.querySelectorAll('#langSw button').forEach(b=>b.onclick=()=>{ if(b.dataset.l===L) return; L=b.dataset.l; try{ localStorage.setItem('gb-welcome-lang',L); }catch(e){} render(); });
 render();
+if(location.hash==='#get'&&!installed()) document.getElementById('get').scrollIntoView({block:'start',behavior:'instant'});   // the short link …/gig-book/get
 // the app's ⓘ shows a dot until this number has been seen; bump it with every new item in news
-const NEWS_V=24; try{ localStorage.setItem('gb-about-seen',String(NEWS_V)); }catch(e){}
+const NEWS_V=25; try{ localStorage.setItem('gb-about-seen',String(NEWS_V)); }catch(e){}
 </script>
 </body>
 </html>

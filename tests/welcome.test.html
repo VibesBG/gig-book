@@ -41,7 +41,7 @@ run([
    ok('ag-* keys same as before', now===before); }],
  ['W6 what\'s new: near the top, newest first, marks the news as seen', async()=>{ for(const l of ['en','bg']){ localStorage.removeItem('gb-about-seen'); const d=await open(l); const W=frame.contentWindow;
    const news=d.getElementById('news'); ok(l+' news section', !!news);
-   ok(l+' right after the top', news&&news.previousElementSibling&&news.previousElementSibling.classList.contains('hero'));
+   ok(l+' right after the top', news&&news.previousElementSibling&&news.previousElementSibling.id==='get'&&news.previousElementSibling.previousElementSibling.classList.contains('hero'));
    const items=[...d.querySelectorAll('#news li')]; ok(l+' 3+ items', items.length>=3, items.length);
    const dates=items.map(x=>x.querySelector('time').getAttribute('datetime')); ok(l+' newest first', dates.join()===[...dates].sort().reverse().join(), dates);
    ok(l+' seen', localStorage.getItem('gb-about-seen')===String(W.eval('NEWS_V'))); } }],
@@ -51,12 +51,15 @@ run([
    const btn=()=>d.getElementById('install');
    ok('install button in the top part', !!btn()&&!!btn().closest('.hero'));
    btn().click(); await sleep(50);
-   ok('no browser install: the steps are shown', /Home Screen/i.test((d.getElementById('installHow')||{}).textContent||''), (d.getElementById('installHow')||{}).textContent);
+   ok('no browser install: the steps are shown', /install icon/i.test((d.getElementById('installHow')||{}).textContent||''), (d.getElementById('installHow')||{}).textContent);
    let asked=0; const e=new Event('beforeinstallprompt',{cancelable:true}); e.prompt=()=>{ asked++; return Promise.resolve(); }; e.userChoice=Promise.resolve({outcome:'accepted'});
    W.dispatchEvent(e); await sleep(30); btn().click(); await sleep(50);
    ok('browser install used', asked===1, asked);
    W.dispatchEvent(new Event('appinstalled')); await sleep(30);
-   ok('hidden once installed', !btn()||btn().hidden); }],
+   ok('hidden once installed', (!btn()||btn().hidden)&&d.getElementById('get').hidden); }],
+ ['W10 every device has three steps, in both languages', async()=>{ for(const l of ['en','bg']){ const d=await open(l), W=frame.contentWindow;
+   for(const k of ['iphone','ipad','android','pc']){ d.querySelector(`[data-dev="${k}"]`).click(); const li=[...d.querySelectorAll('.steps3 li')]; ok(l+' '+k, li.length===3&&li.every(x=>x.querySelector('svg')&&x.querySelector('b').textContent&&x.querySelector('p').textContent)&&d.querySelectorAll('.gtabs [aria-pressed="true"]').length===1, li.length); }
+   ok(l+' a code to scan on a computer', !!d.querySelector('.gqr svg')&&/gig-book\/get/.test(d.querySelector('.gqr').textContent)); } }],
  ['W8 the stage: a changed chord reaches every tablet, the capo changes only the guitarist', async()=>{ for(const l of ['en','bg']){ const d=await open(l);
    const read=id=>[...d.querySelectorAll(`[data-scr="${id}"] [data-c]`)].map(x=>x.textContent).join(' ');
    ok(l+' all four start the same', new Set(['you','voice','keys','guitar'].map(read)).size===1, read('you'));
