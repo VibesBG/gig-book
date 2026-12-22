@@ -754,6 +754,16 @@ run([
    W.openOptions(); await sleep(100);
    d.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true})); await sleep(80);
    ok('Escape closes Settings', !d.getElementById('shade')); }],
+ ['SP Space starts and stops the scroll, it never changes the song', async()=>{
+   const L=Array.from({length:60},(_,i)=>'[C]line '+i).join('\n'), g=[{id:'sp',name:'P',sets:[{name:'',songs:[{title:'One',key:'C',bpm:120,sheet:L,sections:[{l:'V',c:['│ C │','│ G │']}]},{title:'Two',key:'G',sections:[]}]}]}];
+   for(const pedal of ['scroll','song']) for(const view of ['together','chords']){ const d=await open('#sp-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{pedal}}); const W=frame.contentWindow, n=pedal+' '+view+': ';
+     const key=(k,repeat)=>{ const e=new W.KeyboardEvent('keydown',{key:k,repeat:!!repeat,bubbles:true,cancelable:true}); d.body.dispatchEvent(e); return e; };
+     d.querySelector('.vsw [data-v="'+view+'"]').click(); await sleep(100);
+     ok(n+'the page does not jump', key(' ').defaultPrevented); await sleep(60); ok(n+'started', W.eval('scrolling')===true);
+     key(' ',true); ok(n+'holding it counts once', W.eval('scrolling')===true);
+     key(' '); ok(n+'stopped', W.eval('scrolling')===false); ok(n+'same song', W.location.hash==='#sp-1', W.location.hash);
+     W.openOptions(); await sleep(80); key(' '); ok(n+'test box', /scroll \(Space\)/.test(d.getElementById('pedalTest').textContent), d.getElementById('pedalTest').textContent); ok(n+'no scroll while testing', W.eval('scrolling')===false); }
+   const d=await open('#sp',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow; d.body.dispatchEvent(new W.KeyboardEvent('keydown',{key:' ',bubbles:true,cancelable:true})); await sleep(150); ok('from the list it still opens the song', W.location.hash==='#sp-1', W.location.hash); }],
  ['BUG5 the gig editor never overwrites a change that came from a bandmate meanwhile', async()=>{
    const g=[{id:'ge',name:'G',sets:[{name:'Set 1',songs:[{title:'One',key:'C',sections:[]}]}]}];
    const d=await open('#edit-ge',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow;
