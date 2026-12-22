@@ -49,11 +49,11 @@ run([
      Object.defineProperty(W.navigator,'wakeLock',{configurable:true,value:{request:async()=>{ held++; const f=[]; return {addEventListener:(_,x)=>f.push(x),release:async()=>{ held--; f.forEach(x=>x()); }}; }}});
      W.location.hash='mybar-1'; await sleep(150); const a=held; W.location.hash='mybar'; await sleep(150);
      ok('lock in song / in list '+JSON.stringify(prefs), a===want[0]&&held===want[1], [a,held]); } }],
- ['CR5 Key is how it sounds; the shapes are under the capo', async()=>{
+ ['CR5 Key is how it sounds; nothing but the number under Capo', async()=>{
    const g=[{id:'k',name:'K',sets:[{name:'',songs:[{title:'S',key:'G',capo:'',sections:[{l:'V',c:['│ G │ C │']}]}]}]}];
    const d=await open('#k-1',{'ag-gigs':g,'ag-seenWelcome':true}); const key=()=>d.querySelector('[data-act="key+"]').parentNode.querySelector('b').textContent, cap=()=>d.querySelector('[data-act="capo+"]').parentNode.querySelector('.v').textContent;
    d.querySelector('[data-act="capo+"]').click(); d.querySelector('[data-act="capo+"]').click();
-   ok('Key stays G, F shapes', key()==='G'&&/2F shapes/.test(cap())&&d.querySelector('.ch').textContent==='F', [key(),cap()]);
+   await still(d); ok('Key stays G, chords read F, no words under the capo', key()==='G'&&/^Capo2$/.test(cap())&&d.querySelector('.ch').textContent==='F', [key(),cap()]);
    d.querySelector('[data-act="key+"]').click(); ok('Key + moves it', key()==='G#'||key()==='Ab', key());
    frame.contentWindow.location.hash='k'; await sleep(150); ok('the list says the same', /^(G#|Ab)$/.test(d.querySelector('.row .pill').textContent), d.querySelector('.row .pill').textContent); }],
  ['CR6 song controls: 44px, and room for music lying down', async()=>{
@@ -1163,5 +1163,22 @@ run([
      const y=()=>d.querySelector('.ch').getBoundingClientRect().top, a=y(); d.querySelector('[data-act="key+"]').click(); await still(d);
      ok(`${w} ${lang} same place`, Math.abs(y()-a)<1&&!!d.querySelector('[data-act="reset"]'), [a,y()]); } }
    finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
+ ['MO5 the plate slides to the choice and the right button is left on', async()=>{ const s=(t,x)=>Object.assign({title:t,artist:'A very long artist name that goes on and on',key:'G',capo:'',sections:[{l:'V',c:['│ G │']}],sheet:'[G]la la',lyrics:'la la'},x);
+   const g=[{id:'p1',name:'One',sets:[{name:'',songs:[s('A'),s('B')]}]},{id:'p2',name:'Two',sets:[{name:'',songs:[s('C')]}]}];
+   const d=await open('#p1-1',{'ag-gigs':g,'ag-seenWelcome':true}), W=frame.contentWindow, plate=()=>d.getAnimations().filter(a=>a.effect.pseudoElement&&a.effect.getKeyframes()[0].clipPath&&a.effect.getKeyframes()[0].clipPath!=='none').length;
+   d.querySelector('.vsw [data-v="lyrics"]').click(); ok('plate moves', plate()===1, plate()); ok('the strip stays', !d.querySelector('.tb').getAnimations().length);
+   d.querySelector('.vsw [data-v="together"]').click(); await still(d); ok('fast taps: one on', [...d.querySelectorAll('.vsw [aria-pressed="true"]')].map(b=>b.dataset.v).join()==='together');
+   const b=d.querySelector('.vsw [aria-pressed="true"]'), c=W.getComputedStyle(b); ok('amber at rest', c.backgroundColor!=='rgba(0, 0, 0, 0)'&&W.getComputedStyle(b,'::before').opacity==='0', c.backgroundColor);
+   W.openOptions(); await still(d); d.querySelector('#optLang [data-v="bg"]').click(); ok('language: the plate moves and БГ is on', plate()===1&&d.querySelector('#optLang [aria-pressed="true"]').dataset.v==='bg', plate()); await still(d);
+   d.querySelector('#optTheme [data-v="light"]').click(); ok('theme too', plate()===1&&d.querySelectorAll('#optTheme [aria-pressed="true"]').length===1); W.closeSheet();
+   W.location.hash='p1'; await sleep(80); await still(d); d.querySelector('[data-gig="p2"]').click(); await sleep(60); ok('the line under the gig tab moves', plate()===1&&d.querySelector('.sw[aria-selected="true"]').dataset.gig==='p2', plate()); }],
+ ['LS1 songs in a gig are in even rows, 1 2 3 across', async()=>{ const g=[{id:'ev',name:'E',sets:[{name:'S',songs:['One','A much longer name that needs two lines','Three','Four','Five','Six'].map((t,i)=>({title:t,artist:i%2?'Justice feat. Tame Impala, SZA & King Gizzard & The Lizard Wizard':'X',key:'G',capo:i===1?'3':'',sections:[]}))}]}];
+   try{ frame.style.width='1050px'; const d=await open('#ev',{'ag-gigs':g,'ag-seenWelcome':true}), r=[...d.querySelectorAll('.row')].map(x=>x.getBoundingClientRect());
+     ok('three across', r[0].top===r[1].top&&r[1].top===r[2].top&&r[3].top>r[0].top, r.map(x=>x.top)); ok('same height', r[0].height===r[1].height&&r[1].height===r[2].height, r.map(x=>x.height)); }
+   finally{ frame.style.width='500px'; } }],
+ ['MO6 a song with a capo and an artist: Capo + leaves the chords in place on a phone too', async()=>{ const g=[{id:'cp',name:'Wedding',start:'21:30',sets:[{name:'Set 1',songs:[{title:'S',artist:'Прея и Били Хлапето',key:'G',capo:'1',sections:[{l:'V',c:['│ G │ D │']}]},{title:'T',artist:'Me',key:'G',capo:'',sections:[]}]},{name:'Bonus',songs:[{title:'B',artist:'Someone long enough',key:'Eb',capo:'2',sections:[{l:'V',c:['│ G │']}]}]}]}];
+   try{ for(const w of [360,390,844]) for(const lang of ['en','bg']) for(const h of ['#cp-1','#cp-3']){ frame.style.width=w+'px'; const d=await open(h,{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{lang}}); await d.fonts.ready;
+     const y=()=>d.querySelector('.ch').getBoundingClientRect().top, a=y(); d.querySelector('[data-act="capo+"]').click(); await still(d); ok(`${w} ${lang} ${h} same place`, y()-a<1&&a-y()<1&&d.querySelector('[data-act="reset"]').offsetWidth>0, [a,y()]); } }
+   finally{ frame.style.width='500px'; } }],
 ]);
 </script>

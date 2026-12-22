@@ -337,12 +337,13 @@ details.menu .mi:hover,details.menu .mi:focus-visible{background:var(--chip)}
 .gigtime{margin:0 0 14px;font-size:var(--t-ui)}
 .set h2{font-size:var(--t-h2);text-transform:none;letter-spacing:0;font-weight:800;color:var(--fg);margin:0 0 8px}
 .set h2 small{color:var(--muted)}
-.songs{display:block;columns:300px;column-gap:0;background:var(--panel);border-radius:16px;overflow:hidden}
+.songs{gap:0;background:var(--panel);border-radius:16px;overflow:hidden}
 .row{break-inside:avoid;border:0;border-radius:0;background:none;min-height:60px;padding:10px 14px 10px 10px;gap:12px;position:relative}
 .row+.row::before{content:"";position:absolute;left:52px;right:0;top:-1px;border-top:1px solid var(--line)}
 .row .n{font-family:var(--f-display);font-weight:800;font-size:var(--t-h2);width:30px;text-align:center;color:var(--muted)}
 .row .t{font-weight:600;font-size:var(--t-row);line-height:1.25}
 .row .t small{font-size:var(--t-meta);margin-top:1px}
+.row .t .ar{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .at{font-size:var(--t-meta)}
 .row.current{box-shadow:inset 3px 0 0 var(--accent);background:var(--accent-soft)}
 .row.current .n{color:var(--accent)}
@@ -366,8 +367,6 @@ details.menu .mi:hover,details.menu .mi:focus-visible{background:var(--chip)}
 .step .v{min-width:3.6em}
 .step .v small{font-size:var(--t-meta);letter-spacing:0;text-transform:none}
 .step .v b{font-family:var(--f-cond);font-weight:800;font-size:var(--t-h2);line-height:1}
-.step .v b:has(+.shp){font-size:var(--t-h3)}
-.step .v .shp{font-family:var(--f-cond);font-weight:600;white-space:nowrap}
 .step.moved{box-shadow:inset 0 0 0 1.5px var(--accent)}
 .tbtn{height:50px;border-radius:12px}
 .tb{position:relative}
@@ -401,8 +400,6 @@ details.menu .mi:hover,details.menu .mi:focus-visible{background:var(--chip)}
   .tb>.tbtn,.tb .tmore{flex:none}
   .tb .step button{width:44px}
   .tb .step .v b{font-size:var(--t-h2)}
-  .tb .step .v b:has(+.shp){font-size:18px}
-  .tb .step .v:has(.shp) small{font-size:12px;line-height:1}
   .tb .tmore .pop{top:50px}
   .sub{margin-bottom:6px}
   .sec{padding-block:2px 6px}
@@ -552,8 +549,11 @@ details.menu .mi:hover,details.menu .mi:focus-visible{background:var(--chip)}
 .form input,.form textarea,.form select,.fl .find{font-weight:400}
 .gigtime{font-weight:400}
 .sub .reset{height:30px;min-height:0;padding:0 10px;margin-block:-6px}
+/* narrow: Original / Reset takes the place of the time left, so the chords stay where they are */
+@media (max-width:640px){ .song>.sub{min-height:calc(3em + 2px);align-content:flex-start} .sub.mv .left,.sub.mv:not(:has(.left)) .where{display:none} }
 .gigtime b,.brk small{font-variant-numeric:tabular-nums}
 /* a long name gets two lines instead of being cut (fitNames) */
+.bar h1{padding-block:.1em;margin-block:-.1em}   /* room for the tail of a g */
 .bar h1.two,.nav b.two{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;text-wrap:balance}
 .bar h1.two{font-size:clamp(20px,5.3vw,26px);line-height:1.05}
 
@@ -596,14 +596,24 @@ html{overflow-x:clip}
 details.menu[open]>.pop{transform-origin:0 0;animation:pop-in .16s var(--ease)}
 .tb .tmore[open]>.pop{transform-origin:100% 0}
 @keyframes pop-in{from{opacity:0;transform:translateY(-6px) scale(.97)}}
-.seg button,.vsw button,.tool,.tbtn{transition:background-color .15s,color .15s}
+.tool,.tbtn{transition:background-color .15s,color .15s}
+.seg{padding:3px;gap:2px;border-radius:12px}
+.seg button{border-radius:9px;min-height:42px}
+/* the amber plate that slides to the choice (thumb in the script); at rest the button itself is amber */
+.seg,.vsw{isolation:isolate}
+.seg button,.vsw button{position:relative}
+.seg button::before,.vsw button::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--accent);opacity:0;pointer-events:none}
+.help details[open]>:not(summary){animation:pop-in .22s var(--ease)}
 .tbtn:active,.tool:active,.nav:active,.scroller button:active,.ch:active,.step button:active{scale:.96;transition:scale .08s}
+.step .v b{position:relative}
+.step .was{position:absolute;inset:0;font-style:normal;text-align:center}
+.step .was::before{content:attr(data-t)}
 .beat{transition:background-color .22s}
 .beat.on{transition:none}   /* lights at once on the click, then fades */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition-property:opacity,background-color,color,box-shadow!important}
   .sheet.in{animation:none}
-  details.menu[open]>.pop{animation:calm-in .1s var(--ease)}
+  details.menu[open]>.pop,.help details[open]>:not(summary){animation:calm-in .1s var(--ease)}
   .toast{translate:none!important}
   .tbtn:active,.tool:active,.nav:active,.scroller button:active,.ch:active,.step button:active{scale:none}
   @keyframes calm-in{from{opacity:0}}
@@ -1647,7 +1657,7 @@ const BG={
  'With an account you can send your band a link instead. They join once and always have your latest version.':'С акаунт можеш да пратиш на групата линк. Влизат веднъж и винаги имат последната ти версия.','Sign in to send a link':'Влез, за да пратиш линк',
  'Move {0}: drag, or the up and down arrow keys':'Премести {0}: плъзни или натисни стрелка нагоре или надолу','Removed “{0}”':'Махнах „{0}“','The gig changed since, so this can’t be undone':'Участието се промени междувременно и това не може да се върне','Stop the click':'Спри метронома',
  'Key {0} is the key of the chords you typed. With capo {1} the song sounds in {2}.':'{0} е тонът на въведените акорди. С капо {1} песента звучи в {2}.',
- 'Key':'Тон','Capo':'Капо','{0} shapes':'хватки {0}','In songs':'В песен','Always':'Винаги','So it doesn’t go dark while you play':'За да не угасва, докато свириш',
+ 'Key':'Тон','Capo':'Капо','In songs':'В песен','Always':'Винаги','So it doesn’t go dark while you play':'За да не угасва, докато свириш',
  'Throw away the changes to this song?':'Да откажа ли промените в песента?','Throw away this song? It isn’t saved.':'Да изхвърля ли песента? Не е запазена.','You have a song that isn’t saved':'Имаш незапазена песен',
  'What you typed last time is back.':'Върнах написаното от последния път.','Throw it away':'Изхвърли го','There is unsaved text from last time.':'Има незапазен текст от последния път.','Bring it back':'Върни го',
  '✓ Played':'✓ Изсвирена','Mark played':'Отбележи изсвирена','✎ Edit':'✎ Редактирай','Chart from the internet · check it':'Акорди от интернет · провери ги',
@@ -1753,7 +1763,7 @@ const HELP={en:[
  ['Type a song','Write the section name on its own line, then the chords, separated by |. Add x2 at the end of a line to repeat it.<pre>Verse\nG | D | Am | C  x2\nChorus\nC | G | D | D</pre>Leave an empty line to continue a section without a new name.'],
  ['Paste a song','Copy a whole song from Ultimate Guitar or any chords site, then tap ＋ Add › ＋ Paste a song in your gig (or 📋 Paste from clipboard). The title, artist, key, capo, chords and lyrics are filled in; check them and Save. On Android you can also use Share › Gig Book.'],
  ['Songs from a PDF','＋ Add › Load a file › pick a PDF songbook or setlist. The app finds the titles, artists, chords and lyrics; tick the songs you want and make a new gig or add them to one of yours. In ✎ Edit, Paste a chord sheet splits a song copied from a chords website into chords and lyrics.'],
- ['Key, capo and chords','Key − / + transposes the whole song. Key shows how the song sounds. Capo − / + keeps the sound and changes the shapes, written under the capo. Tap any chord to see how to play it.'],
+ ['Key, capo and chords','Key − / + transposes the whole song. Key shows how the song sounds. Capo − / + keeps the sound and changes the shapes. Tap any chord to see how to play it.'],
  ['Chords and lyrics','Every song can have chords and lyrics. Switch with Chords | Together | Lyrics at the top of the song. In Lyrics, ▶ scrolls the words at the speed shown at the bottom. Singers: Aa › Open songs in › Lyrics; two people on one tablet: Together. Add or fix lyrics in ✎ Edit. Search finds any line of the lyrics too.'],
  ['Together: chords over the words','The Together view puts every chord right over its word, big enough for two people on one tablet. Paste a song from Ultimate Guitar in ✎ Edit, or tap “Merge chords and lyrics” there for a song you already have, then move the chords into place with spaces.'],
  ['Tabs for a solo','At the end of a song (Chords or Together) tap ＋ Add a tab and pick where it goes. Tap a beat on the tab, then tap the strings on the fretboard below it: every tap puts that fret on that string, so several strings make a chord (tap a dot again to take it off). Next › goes to the next beat. Pick the length first (whole … sixteenth, • for a dot, the rest sign for a rest): the notes are spaced by it and a bar line comes by itself when the bar is full. h p / \\ go on to the next note; b ~ x stay on the note; ⌫ deletes. ⋯ holds the rest: insert or delete a beat, a bar line, copy, paste, duplicate, clear or delete a bar, re-bar from here. ↶ ↷ (top) undo. A keyboard works too: digits, arrows, Space. A red bar number means the bar is too long. Old tabs without rhythm: Add rhythm. “As text” lets you paste or type a tab.'],
@@ -1771,7 +1781,7 @@ const HELP={en:[
  ['Въведи песен','Напиши името на частта на отделен ред, после акордите, разделени с |. Добави x2 в края на реда, за да се повтори.<pre>Куплет\nG | D | Am | C  x2\nПрипев\nC | G | D | D</pre>Празен ред продължава частта без ново име.'],
  ['Постави песен','Копирай цяла песен от Ultimate Guitar или друг сайт с акорди и натисни ＋ Добави › ＋ Постави песен в участието (или 📋 Постави от клипборда). Заглавието, изпълнителят, тоналността, капото, акордите и текстът се попълват; провери ги и натисни Запази. На Android може и Сподели › Gig Book.'],
  ['Песни от PDF','＋ Добави › Зареди файл › избери PDF с песни или сетлист. Приложението намира заглавия, изпълнители, акорди и текстове; отметни песните и направи ново участие или ги добави към свое. В ✎ Редактирай „Постави готови акорди“ разделя песен, копирана от сайт с акорди, на акорди и текст.'],
- ['Тон, капо и акорди','Тон − / + транспонира цялата песен. Горе виждаш как звучи песента. Капо − / + пази звученето и сменя хватките, написани под капото. Натисни акорд, за да видиш как се хваща.'],
+ ['Тон, капо и акорди','Тон − / + транспонира цялата песен. Горе виждаш как звучи песента. Капо − / + пази звученето и сменя хватките. Натисни акорд, за да видиш как се хваща.'],
  ['Акорди и текст','Всяка песен може да има акорди и текст. Сменяй ги с Акорди | Заедно | Текст горе в песента. В Текст ▶ скролва думите със скоростта, показана долу. Певци: Aa › Отваряй песните в › Текст; двама на един таблет: Заедно. Добавяй или поправяй текста в ✎ Редактирай. Търсенето намира и ред от текста.'],
  ['Заедно: акорди над текста','Изгледът „Заедно“ слага всеки акорд точно над думата му, достатъчно едро за двама на един таблет. Постави песен от Ultimate Guitar в ✎ Редактирай или натисни там „Слей акорди и текст“ за песен, която вече имаш, и премести акордите на място с интервали.'],
  ['Табулатура за соло','В края на песента (Акорди или Заедно) натисни ＋ Добави табулатура и избери къде да е. Докосни удар в табулатурата, после струните на грифа под нея: всяко докосване слага този лад на тази струна, така няколко струни правят акорд (докосни точката пак, за да я махнеш). Напред › минава на следващия удар. Първо избери продължителността (цяла … шестнайсетина, • за точка, знакът за пауза за пауза): нотите се разполагат според нея, а тактовата черта идва сама, когато тактът се напълни. h p / \\ минават на следващата нота; b ~ x остават на нотата; ⌫ трие. В ⋯ е останалото: вмъкни или изтрий удар, тактова черта, копирай, постави, дублирай, изчисти или изтрий такт, раздели на тактове оттук. ↶ ↷ (горе) — отмяна. Работи и клавиатура: цифри, стрелки, интервал. Червен номер на такт значи, че тактът е твърде дълъг. Стари табулатури без ритъм: Добави ритъм. „Като текст“ — за поставяне или писане на табулатура като текст.'],
@@ -1790,7 +1800,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=23;
+const ABOUT_V=24;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -1924,12 +1934,12 @@ function songRow(x,showGig,snip,at){
   const shift=st.t-(st.c-(+C(x).capo||0));
   const k=keyName(C(x).key,(+C(x).capo||0)+st.t), moved=st.t!==0||st.c!==(+C(x).capo||0);
   return `<button class="row${x.list===LIST&&x.idx===last?' current':''}" data-l="${x.list.id}" data-i="${x.idx}">
-    <span class="n">${x.no}</span><span class="t">${esc(x.title)}${snip?`<small>${snip}</small>`:showGig?`<small>${esc(x.list.name)} · ${esc(x.set)}</small>`:x.artist?`<small>${esc(x.artist)}</small>`:''}</span>
+    <span class="n">${x.no}</span><span class="t">${esc(x.title)}${snip?`<small>${snip}</small>`:showGig?`<small>${esc(x.list.name)} · ${esc(x.set)}</small>`:x.artist?`<small class="ar">${esc(x.artist)}</small>`:''}</span>
     ${at?`<span class="at">${at}</span>`:''}<span class="pills">${k?`<span class="pill${moved?' moved':''}">${esc(k)}</span>`:''}${st.c?`<span class="pill capo">${tr('Capo {0}',st.c)}</span>`:''}</span></button>`;
 }
 // A new version: the app opens at once from the saved copy (sw.js), then asks the site whether there is a newer one.
 // The newer one is saved right away; you're offered Update only on the gig page, never in the middle of a song or an editor.
-const BUILD='c5170de6e252'; let updReady=false, updAt=0;
+const BUILD='dd5766c4d834'; let updReady=false, updAt=0;
 function checkUpdate(){
   if(DEMO||!navigator.serviceWorker||!navigator.serviceWorker.controller||updReady||Date.now()-updAt<60000) return; updAt=Date.now();
   fetch(location.pathname+'?gbcheck='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
@@ -1962,6 +1972,7 @@ function showList(){
     +(more?`<details class="menu"><summary class="tbtn more" aria-haspopup="menu" aria-label="${tr('More')}">⋯</summary><div class="pop" role="menu">${more}</div></details>`:'')+`</div>`:'';
   const unsaved=!DEMO&&GIGS.some(g=>songTitles(g).length)&&!cloud.user&&Date.now()-store.get('bkLater',0)>7*864e5&&store.get('dirty',0)>store.get('saved',0)?`<div class="backup"><span>${tr('Your changes are only on this device. Save them to a file so you never lose them.')}</span><div class="acts"><button class="tbtn primary" id="bkSave">${tr('Save all')}</button><button class="tbtn" id="bkLater">${tr('Later')}</button></div></div>`:'';
   const about=DEMO?'':`<p class="about"><a href="welcome.html">ℹ ${tr('What is Gig Book?')}</a></p>`;
+  const x0=(view.querySelector('.switch')||{}).scrollLeft;
   view.innerHTML='<div class="list">'+sw+empty+acts+unsaved+find+'<div id="listBody"></div>'+about+'</div>';
   if($('bkSave')) $('bkSave').onclick=()=>saveFile(GIGS,'my-gigs.setlist.json');
   if($('bkLater')) $('bkLater').onclick=()=>{ store.set('bkLater',Date.now()); showList(); };
@@ -1972,7 +1983,7 @@ function showList(){
   if($('wHelp')) $('wHelp').onclick=openHelp;
   // the open gig's tab stays in view in the gig bar (it is redrawn, so it would jump back to the start)
   { const bar=view.querySelector('.switch'), t=bar&&bar.querySelector('.sw[aria-selected="true"]');
-    if(t) bar.scrollLeft=Math.max(0,t.offsetLeft-(bar.clientWidth-t.offsetWidth)/2); }
+    if(t){ const x=Math.max(0,t.offsetLeft-(bar.clientWidth-t.offsetWidth)/2); if(x0===undefined||calm()) bar.scrollLeft=x; else { bar.scrollLeft=x0; bar.scrollTo({left:x,behavior:'smooth'}); } } }
   // a gig you just picked opens at the top; coming back from a song shows that song
   const c=view.querySelector('.row.current');
   if(switchedGig){ switchedGig=false; window.scrollTo(0,0); } else if(c&&!query) c.scrollIntoView({block:'center'});
@@ -2323,13 +2334,13 @@ function showSong(i){
    <div class="tb">${vsw}${mode==='lyrics'?`
      ${edit}`:`<div class="steps">
      <div class="step${st.t?' moved':''}"><button data-act="key-" aria-label="${tr('Key down a semitone')}">−</button><span class="v"><small>${tr('Key')}</small><b>${esc(soundKey)}</b></span><button data-act="key+" aria-label="${tr('Key up a semitone')}">+</button></div>
-     <div class="step${st.c!==c0?' moved':''}"><button data-act="capo-" aria-label="${tr('Capo down')}">−</button><span class="v"><small>${tr('Capo')}</small><b>${st.c||'–'}</b>${st.c&&shapeKey?`<small class="shp">${tr('{0} shapes',esc(shapeKey))}</small>`:''}</span><button data-act="capo+" aria-label="${tr('Capo up')}">+</button></div></div>
+     <div class="step${st.c!==c0?' moved':''}"><button data-act="capo-" aria-label="${tr('Capo down')}">−</button><span class="v"><small>${tr('Capo')}</small><b>${st.c||'–'}</b></span><button data-act="capo+" aria-label="${tr('Capo up')}">+</button></div></div>
      <button class="tbtn" data-act="tempo">♩ ${bpm?bpm:'–'} <small>BPM</small></button>
      <button class="tbtn" data-act="chords">${tr('Diagrams')}</button>
      ${edit}
      <details class="menu tmore"><summary class="tbtn" aria-haspopup="menu" aria-label="${tr('More')}">${icon('more')}</summary><div class="pop" role="menu"><button class="mi" data-act="chords">${tr('Diagrams')}</button>${ed?`<button class="mi" data-act="tabnew">${tr('＋ Add a tab')}</button>`:''}</div></details>`}
    </div>
-   <p class="sub">${s.artist?`<span><b>${esc(s.artist)}</b></span>`:''}<span>${esc(LIST.name)} · ${esc(s.set)} · ${tr('{0} of {1}',s.idx+1,SONGS.length)}</span>${setLeft(s)}${mode!=='lyrics'&&(st.t||st.c!==c0)?`<span>${tr('Original:')} <b>${esc(keyName(k.key,c0))}${c0?' · '+tr('capo')+' '+c0:''}</b> <button class="tbtn reset" data-act="reset">${tr('Reset')}</button></span>`:''}${mode==='chords'&&k!==s?`<span>${tr('Chords from {0}',esc(k.list.name))}</span>`:''}</p>${s.tip?`<p class="tip">${esc(s.tip[prefs.lang]||s.tip.en||'')}</p>`:''}`;
+   <p class="sub${moved&&mode!=='lyrics'?' mv':''}">${s.artist?`<span><b>${esc(s.artist)}</b></span>`:''}<span class="where">${esc(LIST.name)} · ${esc(s.set)} · ${tr('{0} of {1}',s.idx+1,SONGS.length)}</span>${setLeft(s)}${mode!=='lyrics'&&(st.t||st.c!==c0)?`<span>${tr('Original:')} <b>${esc(keyName(k.key,c0))}${c0?' · '+tr('capo')+' '+c0:''}</b> <button class="tbtn reset" data-act="reset">${tr('Reset')}</button></span>`:''}${mode==='chords'&&k!==s?`<span>${tr('Chords from {0}',esc(k.list.name))}</span>`:''}</p>${s.tip?`<p class="tip">${esc(s.tip[prefs.lang]||s.tip.en||'')}</p>`:''}`;
   if(mode==='lyrics') h+=s.lyrics||s.sheet?`<div class="lyrics">${lyricsHTML(s.lyrics||sheetPlain(s.sheet))}</div>`:`<p class="empty">${LIST.ex?'':tr('No lyrics yet. Tap ✎ Edit to add them.')}</p>`;
   else if(mode==='together') h+=togetherHTML(s.sheet,shift,flats,tabs,ed,moved);
   else { const parts=[], secPart=[]; k.sections.forEach(sec=>{ if(sec.l||!parts.length) parts.push(sec.l); secPart.push(parts.length-1); });
@@ -2384,7 +2395,7 @@ function setLeft(s){
   const tl=gigTimeline(LIST); let out='';
   LIST.sets.forEach((st,si)=>{ const i=st.songs.indexOf(s), T=tl.sets[si]; if(i<0||T.bonus) return;
     const left=T.last-T.items[i].at, guess=T.items.slice(i).some(x=>x.guess);
-    out=`<span>${tr('{0} left in this set',(guess?'≈ ':'')+lenText(left))}</span>`; });
+    out=`<span class="left">${tr('{0} left in this set',(guess?'≈ ':'')+lenText(left))}</span>`; });
   return out;
 }
 const lenText=s=>{ const m=Math.round(s/60); return m>=60?tr('{0} h {1} min',Math.floor(m/60),m%60):tr('{0} min',m); };
@@ -2420,7 +2431,7 @@ view.addEventListener('click',e=>{
     case 'tempo': openTempo(); break;
     case 'view': if(b.dataset.v==='lyrics'&&!s.lyrics&&!s.sheet){ toast(!LIST.ex&&canEdit(LIST.id)?tr('No lyrics yet. Tap ✎ Edit to add them.'):tr('This song has no lyrics yet')); break; }
       if(b.dataset.v==='together'&&!s.sheet){ toast(!LIST.ex&&canEdit(LIST.id)?tr('For chords over the words: ✎ Edit, then paste the song from Ultimate Guitar or tap “Merge chords and lyrics”.'):tr('This song has no chords over the words yet')); break; }
-      stopScroll(); forceView=b.dataset.v; prefs.view=b.dataset.v; savePrefs(); playLine=0; showSong(cur); window.scrollTo(0,0); break;
+      stopScroll(); forceView=b.dataset.v; prefs.view=b.dataset.v; savePrefs(); playLine=0; { const from=curMode; showSong(cur); window.scrollTo(0,0); viewIn(from); } break;
   }
 });
 view.addEventListener('keydown',e=>{ const ch=e.target.closest&&e.target.closest('.ch,.tc[data-ch]'); if(ch&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openChordSheet(ch.dataset.ch)} });
@@ -2430,12 +2441,30 @@ const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches, EASE='cub
 const moving=new WeakMap();
 function anim(el,frames,ms){ if(!el||!el.animate) return; const o=moving.get(el); if(o) o.cancel(); const a=el.animate(frames,{duration:ms,easing:EASE}); moving.set(el,a); return a; }
 // a new screen comes in from the side you went to: 1 = forward (from the right), -1 = back
+// A switch: the plate slides from the old choice to the new one, the front edge first, so it stretches like something pushed.
+// Drawn over both places and cut to size, so the corners stay round and the page is not laid out again
+function thumb(box,from,line){ if(!box||calm()) return; const now=box.querySelector('[aria-pressed="true"],[aria-selected="true"]'), old=[...box.children].find(b=>(b.dataset.v||b.dataset.gig)===String(from));
+  if(!now||!old||now===old||!now.offsetWidth) return;
+  const p=line?14:0, a=old.offsetLeft+p, A=old.offsetLeft+old.offsetWidth-p, b=now.offsetLeft+p, B=now.offsetLeft+now.offsetWidth-p, L=Math.min(a,b), R=Math.max(A,B), fw=b>a, mix=(x,y,k)=>x+(y-x)*k;
+  const r=line?'3px 3px 0 0':getComputedStyle(now).borderRadius, at=(l,rr)=>({left:L-now.offsetLeft+'px',right:now.offsetLeft+now.offsetWidth-R+'px',opacity:1,clipPath:`inset(0 ${R-rr}px 0 ${l-L}px round ${r})`});
+  const o={duration:320,easing:'cubic-bezier(.3,.7,.2,1)'};
+  try{ now.animate([at(a,A),Object.assign(at(mix(a,b,fw?.3:.8),mix(A,B,fw?.8:.3)),{offset:.45}),at(b,B)],Object.assign({pseudoElement:line?'::after':'::before'},o));
+    if(!line){ now.animate([{backgroundColor:'transparent',color:'var(--fg)'},{backgroundColor:'transparent',color:'var(--accent-ink)',offset:.5},{backgroundColor:'transparent',color:'var(--accent-ink)'}],o); old.animate([{color:'var(--accent-ink)'},{color:'var(--fg)',offset:.4},{color:'var(--fg)'}],o);
+      [...box.children].forEach(c=>{ if(c!==now&&c!==old&&c.offsetLeft>L&&c.offsetLeft<R) c.animate([{color:'var(--fg)'},{color:'var(--accent-ink)',offset:.12},{color:'var(--accent-ink)',offset:.28},{color:'var(--fg)',offset:.5},{color:'var(--fg)'}],o); }); }
+  }catch(e){} }
+// Chords / Together / Lyrics: the music comes from the side the plate went to; the line above it stays
+const VIEWS=['chords','together','lyrics'];
+function viewIn(from){ const d=Math.sign(VIEWS.indexOf(curMode)-VIEWS.indexOf(from)); if(!d) return; thumb(view.querySelector('.vsw'),from);
+  [...view.querySelectorAll('.song>:not(.tb,.sub,.mynote)')].forEach(e=>anim(e,[calm()?{opacity:.3}:{opacity:.2,transform:`translateX(${d*36}px)`},{opacity:1,transform:'none'}],calm()?120:280));
+  if(from==='lyrics') anim(view.querySelector('.steps'),[{opacity:0},{opacity:1}],200); }
 function slideIn(dir,same){ if(!dir) return; const from=calm()?{opacity:.3}:{opacity:.3,transform:`translateX(${dir*44}px)`};
-  const song=same&&view.querySelector('.song'); (song?[...song.children].filter(e=>!e.matches('.tb')):[view]).forEach(e=>anim(e,[from,{opacity:1,transform:'none'}],calm()?120:240)); anim($('title'),[calm()?{opacity:.3}:{opacity:.3,transform:`translateX(${dir*20}px)`},{opacity:1,transform:'none'}],calm()?120:240); }
+  const box=same&&view.querySelector('.song,.list'); (box?[...box.children].filter(e=>!e.matches('.tb,.switch')):[view]).forEach(e=>anim(e,[from,{opacity:1,transform:'none'}],calm()?120:240)); anim($('title'),[calm()?{opacity:.3}:{opacity:.3,transform:`translateX(${dir*20}px)`},{opacity:1,transform:'none'}],calm()?120:240); }
 // Key or Capo: the number rolls the way you pressed, and the chords that changed light up for a moment
 function tick(act,run){ const chs=()=>[...view.querySelectorAll('.ch,.tc[data-ch]')], was=chs().map(c=>c.dataset.ch), up=act.endsWith('+')?1:-1;
-  run(); const st=view.querySelector(`[data-act="${act}"]`), v=st&&st.closest('.step').querySelector('b');
-  anim(v,[calm()?{opacity:.2}:{opacity:.25,transform:`translateY(${up*12}px)`},{opacity:1,transform:'none'}],180);
+  const val=()=>{ const st=view.querySelector(`[data-act="${act}"]`); return st&&st.closest('.step').querySelector('b'); }, had=val()&&val().textContent;
+  run(); const v=val();
+  if(v&&!calm()&&v.textContent!==had){ const g=document.createElement('i'); g.className='was'; g.setAttribute('aria-hidden','true'); g.dataset.t=had; v.append(g); const a=g.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translateY(${-up*16}px)`}],{duration:160,easing:'ease-out',fill:'forwards'}); a.finished.then(()=>g.remove(),()=>g.remove()); }
+  anim(v,[calm()?{opacity:.2}:{opacity:.1,transform:`translateY(${up*16}px)`},{opacity:1,transform:'none'}],180);
   chs().forEach((c,i)=>{ if(c.dataset.ch!==was[i]) anim(c,[{opacity:.35},{opacity:1}],220); }); }
 // rows of Edit gig slide to their new places instead of jumping
 function flip(run){ const rows=()=>[...view.querySelectorAll('.items .it')], name=r=>{ const i=r.querySelector('input'); return i?i.className+i.value:r.querySelector('.ittitle').textContent; };
@@ -2530,7 +2559,8 @@ function openOptions(){
     ${GIGS.length?`<div class="opt"><span>${tr('Example gig')}<small>${tr('Show it next to your own gigs')}</small></span>${segHTML('optEx',[['show',tr('Show')],['hide',tr('Hide')]],prefs.showExample?'show':'hide')}</div>`:''}
     ${DEMO||installed()?'':`<div class="opt"><span>${tr('Install the app')}<small>${tr('An icon on your home screen; works without internet')}</small></span><button class="tbtn primary" id="oInstall">${tr('Install')}</button></div>`}
   </div>`,()=>{
-    const wire=(id,fn)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{fn(b.dataset.v);$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b&&id!=='optSize')))});
+    const wire=(id,fn)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{ const on=$(id).querySelector('[aria-pressed="true"]'), from=on&&on.dataset.v; fn(b.dataset.v); if(id==='optSize') return;
+      $(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===b.dataset.v))); thumb($(id),from); });
     wire('optSize',v=>{setScale(prefs.scale+(v==='+'?.1:-.1));$('sizeLbl').textContent=Math.round(prefs.scale*100)+'%'});
     wire('optTheme',v=>{document.documentElement.dataset.theme=v;prefs.theme=v;savePrefs()});
     wire('optWake',v=>{ if(v==='song'){ if(prefs.wake===undefined) return; songLock=true; delete prefs.wake; savePrefs(); songWake(false).then(()=>{ if(cur>=0) songWake(true); }); return; }
@@ -2633,7 +2663,7 @@ function playFrom(i){
   playTimer=setTimeout(()=>playFrom(i+1),tl[i].beats*60000/songBpm());   // tempo nudges apply from the next line
 }
 function stopScroll(){ const was=scrolling; scrolling=false; clearTimeout(playTimer); cancelAnimationFrame(glideRaf); if(was&&metro.on&&metro.byScroll) metroStop(); syncScrollUI(); }
-function syncScrollUI(){ const b=songBpm(), ly=cur>=0&&glides(curMode); $('scroller').classList.toggle('on',scrolling); $('scrollIcon').textContent=scrolling?'❚❚':'▶'; $('scrollBtn').setAttribute('aria-label',tr(scrolling?'Stop':'Auto-scroll'));
+function syncScrollUI(){ const b=songBpm(), ly=cur>=0&&glides(curMode); $('scroller').classList.toggle('on',scrolling); { const ic=$('scrollIcon'), t=scrolling?'❚❚':'▶'; if(ic.textContent!==t){ ic.textContent=t; anim(ic,[calm()?{opacity:.3}:{opacity:.2,transform:'scale(.6)'},{opacity:1,transform:'none'}],180); } } $('scrollBtn').setAttribute('aria-label',tr(scrolling?'Stop':'Auto-scroll'));
   $('tempoLbl').textContent=ly?tr('Speed'):'BPM'; $('scrollSpd').textContent=ly?String(speedOf()):'♩ '+(b||'–'); }
 $('scrollBtn').onclick=()=>scrolling?stopScroll():startScroll();
 $('tempoBtn').onclick=()=>{ if(cur>=0) glides(curMode)?openSpeed():openTempo(); };
@@ -3336,8 +3366,9 @@ function wireBand(gigId){
     else if(navigator.clipboard) navigator.clipboard.writeText(url).then(()=>toast(tr('Link copied')),()=>prompt(tr('Copy this link'),url));
     else prompt(tr('Copy this link'),url); };
   $('sheetHost').querySelectorAll('.band .seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const u=sg.id.slice(3);
+    const on=sg.querySelector('[aria-pressed="true"]'), from=on&&on.dataset.v;
     fs.updateDoc(ref,{editors:b.dataset.v==='edit'?fs.arrayUnion(u):fs.arrayRemove(u)}).catch(cloudErr);
-    sg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); }));
+    sg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); thumb(sg,from); }));
   $('sheetHost').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ const u=b.dataset.rm;
     if(!confirm(tr('Remove {0} from this gig?',(r.r.people||{})[u]||tr('Someone')))) return;
     fs.updateDoc(ref,{memberIds:fs.arrayRemove(u),editors:fs.arrayRemove(u),['people.'+u]:fs.deleteField(),invite:secret()}).catch(cloudErr);   // new invite: the old link stops working
@@ -3359,7 +3390,7 @@ function route(){
   useList(m&&LISTS.some(l=>l.id===m[1]) ? m[1] : store.get('list',LISTS[0].id));
   const i=m&&m[2]?+m[2]-1:-1;
   if(i>=0&&i<SONGS.length){ const y=(i===cur)?window.scrollY:0; showSong(i); window.scrollTo(0,y); } else showList();
-  slideIn(side(),cur>=0&&was&&was.c>=0);
+  slideIn(side(),was&&!was.e&&(cur>=0)===(was.c>=0)); if(was&&cur<0&&was.c<0) thumb(view.querySelector('.switch'),was.l,true);
 }
 function closeSheetQuiet(){ sheetOff(); }
 let routed=null;   // the page you are on: Back out of an editor you decide to stay in returns here
