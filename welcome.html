@@ -185,6 +185,7 @@ en:{
     gig:['The whole gig','Sets, a break and a start time. Every song shows when it starts and how long the gig runs. Tap a song to open it.']},
   newsH:'What’s new',
   news:[
+    ['2026-12-22','Easier to read, and it moves with you','Long song names show in full on two lines, and the smallest text is bigger. The next song slides in from the right and the one before it from the left, the chords light up when you change Key or Capo, and windows slide up and away. If your device is set to reduce motion, nothing slides.'],
     ['2026-12-22','Nothing you type gets lost','Close a song, a tab or a gig you are editing and Gig Book asks first. A song you did not finish waits as a draft, and a song you take out of a gig comes back with Undo. The Back button now closes the open window or the song instead of leaving the app.'],
     ['2026-12-22','Key shows how the song sounds','With a capo, the big Key stays on the sound and the shapes you play are written under the capo. − and + are bigger, a phone lying sideways shows more of the song, and the screen stays on while a song is open.'],
     ['2026-12-21','Scroll speed: every tap counts','−1 and +1 for the scroll speed now change it by exactly one for each tap, also when you tap quickly, and ▶ scrolls at the new speed straight away. Quick taps on phones and tablets no longer zoom the page instead.'],
@@ -253,6 +254,7 @@ bg:{
     gig:['Цялото участие','Сетове, почивка и начален час. До всяка песен пише кога започва и колко трае цялото участие. Натисни песен, за да я отвориш.']},
   newsH:'Какво ново',
   news:[
+    ['2026-12-22','Чете се по-лесно и се движи с теб','Дългите имена на песни се виждат цели на два реда, а най-дребният текст е по-едър. Следващата песен влиза отдясно, а предишната отляво, акордите светват, когато смениш Тон или Капо, а прозорците се плъзгат нагоре и надолу. Ако устройството ти е настроено да намалява движението, нищо не се плъзга.'],
     ['2026-12-22','Нищо написано не се губи','Затвориш ли песен, табулатура или участие, докато ги редактираш, Gig Book първо пита. Недовършената песен те чака като чернова, а махната от участието песен се връща с „Върни“. Бутонът Назад вече затваря прозореца или песента, вместо да излиза от приложението.'],
     ['2026-12-22','Тонът показва как звучи песента','С капо големият Тон остава на това, което се чува, а хватките, които свириш, са написани под капото. − и + са по-големи, легнал телефон показва повече от песента, а екранът не гасне, докато песента е отворена.'],
     ['2026-12-21','Скорост на скрола: всяко докосване се брои','−1 и +1 за скоростта на скрола вече я сменят точно с едно при всяко докосване, също и при бързо натискане, а ▶ скролва с новата скорост веднага. Бързите докосвания на телефон и таблет вече не приближават страницата.'],
@@ -387,7 +389,7 @@ function go(k,scroll){
 document.querySelectorAll('#langSw button').forEach(b=>b.onclick=()=>{ if(b.dataset.l===L) return; L=b.dataset.l; try{ localStorage.setItem('gb-welcome-lang',L); }catch(e){} render(); });
 render();
 // the app's ⓘ shows a dot until this number has been seen; bump it with every new item in news
-const NEWS_V=22; try{ localStorage.setItem('gb-about-seen',String(NEWS_V)); }catch(e){}
+const NEWS_V=23; try{ localStorage.setItem('gb-about-seen',String(NEWS_V)); }catch(e){}
 </script>
 </body>
 </html>

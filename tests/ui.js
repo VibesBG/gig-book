@@ -4,5 +4,7 @@ function ok(name,cond,info){ if(cond) n++; else fails.push('FAIL: '+name+(info!=
 function open(hash,ls){ return new Promise(res=>{ localStorage.clear(); Object.entries(ls||{}).forEach(([k,v])=>localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v)));
   frame.onload=()=>setTimeout(()=>res(frame.contentDocument),300); frame.src='../index.html?'+Math.random()+(hash||''); }); }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// waits until sheets, screens and menus have stopped moving
+const still=async d=>{ await sleep(120); await Promise.all(d.getAnimations().filter(a=>a.effect.getTiming().iterations<9).map(a=>a.finished.catch(()=>{}))); };
 async function run(tests){ for(const [name,fn] of tests){ try{ await fn(); }catch(e){ fails.push('ERROR: '+name+' '+e.message); } }
   const out=document.createElement('pre'); out.id='out'; out.textContent=fails.length?fails.join('\n'):'PASS '+n; document.body.appendChild(out); fetch('/result',{method:'POST',body:out.textContent}).catch(()=>{}); }

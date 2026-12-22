@@ -37,7 +37,7 @@ run([
    finally{ frame.style.width='500px'; } }],
  ['CR3 the tab editor: Save, staff and fretboard reachable on small and lying phones', async()=>{
    try{ for(const [w,h] of [[360,640],[390,664],[844,390],[667,375],[390,844]]){ frame.style.width=w+'px'; frame.style.height=h+'px';
-     const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true}), W=frame.contentWindow; W.openTabEditor(W.eval('SONGS[0]'),-1); await sleep(120);
+     const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true}), W=frame.contentWindow; W.openTabEditor(W.eval('SONGS[0]'),-1); await still(d);
      const on=id=>{ const r=d.getElementById(id).getBoundingClientRect(); return r.top>=0&&r.bottom<=W.innerHeight+1; };
      for(const m of [false,true]){ if(m){ d.querySelector('[data-k="barmenu"]').click(); await sleep(50); }
        ok(`${w}x${h} menu ${m}: Save on screen`, on('tSave'), d.getElementById('tSave').getBoundingClientRect().bottom); }
@@ -659,7 +659,7 @@ run([
    const d=await open('#u1-1',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow;
    d.querySelector('[data-act="edit"]').click(); await sleep(150);
    ok('nothing folded', !d.getElementById('fMore')||d.getElementById('fMore').open);
-   const sv=d.getElementById('fSave').getBoundingClientRect(); ok('Save on screen', sv.bottom<=W.innerHeight&&sv.top>0, [sv.top,sv.bottom,W.innerHeight]); }],
+   await still(d); const sv=d.getElementById('fSave').getBoundingClientRect(); ok('Save on screen', sv.bottom<=W.innerHeight&&sv.top>0, [sv.top,sv.bottom,W.innerHeight]); }],
  ['KB1 Ctrl+V on a gig (not in a field) opens a new song with what was pasted; other text is left alone', async()=>{
    const SONG='Morning Road Chords by The Test Band\n[Verse]\nG     D\nla la la';
    const d=await open('#u1',{'ag-gigs':[{id:'u1',name:'Mine',sets:[{name:'',songs:[{title:'A',key:'C',capo:'',sections:[]}]}]}],'ag-seenWelcome':true}); const W=frame.contentWindow;
@@ -1125,5 +1125,43 @@ run([
    ok('tabs too', getComputedStyle(d.querySelector('.sw')).touchAction==='pan-x'); }],
  ['D10 not in the demo', async()=>{ const d=await open('&demo#example',{}); const W=frame.contentWindow;
    ok('no list link', !d.querySelector('.about')); W.openOptions(); await sleep(100); ok('no settings row', !d.querySelector('.opts a[href="welcome.html"]')); }],
+ ['TY1 long names are read whole: two lines in the title and on Next', async()=>{ const mk=t=>({title:t,key:'G',capo:'',sections:[{l:'V',c:['│ G │']}]});
+   const g=[{id:'ty',name:'T',sets:[{name:'',songs:[mk('Nothing Else Matters (acoustic version)'),mk('Wish You Were Here Tonight'),mk('Ok')]}]}];
+   try{ for(const [w,h] of [[360,640],[390,844],[667,375]]){ frame.style.width=w+'px'; frame.style.height=h+'px'; const d=await open('#ty-1',{'ag-gigs':g,'ag-seenWelcome':true}); await sleep(120);
+     for(const id of ['title','nextT']){ const e=d.getElementById(id); ok(`${w} ${id} not cut`, e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+3, [e.scrollWidth,e.clientWidth,e.scrollHeight,e.clientHeight]); }
+     ok(w+' the bar is not taller', d.querySelector('.bar').getBoundingClientRect().height<=62, d.querySelector('.bar').getBoundingClientRect().height);
+     const dk=d.getElementById('dock').getBoundingClientRect().height; frame.contentWindow.location.hash='ty-2'; await sleep(120);
+     ok(w+' the dock keeps its height', Math.abs(d.getElementById('dock').getBoundingClientRect().height-dk)<1, [dk,d.getElementById('dock').getBoundingClientRect().height]);
+     ok(w+' a short name keeps one big line', !d.getElementById('nextT').classList.contains('two')); } }
+   finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
+ ['TY2 no text under 12px', async()=>{ const d=await open('#example-1',{'ag-seenWelcome':true}), W=frame.contentWindow;
+   for(const f of [()=>{},()=>W.openOptions(),()=>W.openHelp(),()=>{ W.closeSheet(); W.location.hash='example'; }]){ f(); await sleep(150);
+     const small=[...d.querySelectorAll('body *')].filter(e=>!e.closest('svg,script,style')&&e.offsetParent&&[...e.childNodes].some(n=>n.nodeType===3&&n.data.trim())&&parseFloat(W.getComputedStyle(e).fontSize)<12&&parseFloat(W.getComputedStyle(e).fontSize)>0).map(e=>e.className||e.tagName);
+     ok('small text', !small.length, small); } }],
+ ['MO1 the screen comes from the side you went to; a redraw does not move', async()=>{ const d=await open('#example-1',{'ag-seenWelcome':true}), W=frame.contentWindow, v=d.getElementById('view');
+   const from=()=>v.getAnimations({subtree:true}).filter(a=>a.effect.getKeyframes()[0].transform&&!a.effect.target.closest('.step')).map(a=>a.effect.getKeyframes()[0].transform).join(); const go=async f=>{ v.getAnimations({subtree:true}).forEach(a=>a.finish()); f(); await sleep(60); return from(); };
+   ok('first page stands still', !from(), from());
+   ok('next: from the right', /\(4/.test(await go(()=>d.getElementById('nextBtn').click())), from());
+   ok('the buttons above the song stand still', !d.querySelector('.tb').getAnimations().length&&!v.getAnimations().length);
+   ok('previous: from the left', /\(-4/.test(await go(()=>d.getElementById('prevBtn').click())), from());
+   ok('to the list: from the left', /\(-4/.test(await go(()=>d.getElementById('homeBtn').click())), from());
+   ok('a song: from the right', /\(4/.test(await go(()=>d.querySelector('.row').click())), from());
+   ok('a key change does not move the screen', !(await go(()=>d.querySelector('[data-act="key+"]').click())));
+   ok('nor does a sync', !(await go(()=>W.route()))); }],
+ ['MO2 a closed sheet is gone at once, its picture soon after', async()=>{ const d=await open('#example-1',{'ag-seenWelcome':true}), W=frame.contentWindow;
+   for(let i=0;i<3;i++){ W.openOptions(); W.closeSheet(); }
+   ok('nothing left to press or find', !d.querySelector('.sheet')&&!d.getElementById('shade')&&!d.querySelector('.wrap').inert);
+   W.openHelp(); ok('a new sheet opens over it', d.querySelectorAll('.sheet').length===1); W.closeSheet(); await sleep(600);
+   ok('pictures removed', ![...d.body.children].some(e=>e.shadowRoot), d.body.lastElementChild.outerHTML.slice(0,80)); }],
+ ['MO3 Edit gig: rows slide together after ✕ and Undo, in the right order', async()=>{ const g=[{id:'mo',name:'M',sets:[{name:'',songs:['A','B','C'].map(t=>({title:t,key:'G',sections:[]}))}]}];
+   const d=await open('#edit-mo',{'ag-gigs':g,'ag-seenWelcome':true}), names=()=>[...d.querySelectorAll('.ittitle b')].map(b=>b.textContent).join('');
+   const last=names(); d.querySelectorAll('[data-del]')[d.querySelectorAll('.it').length-2].click(); ok('B removed', last==='ABC'&&names()==='AC', names());
+   ok('C slides', [...d.querySelectorAll('.it')].pop().getAnimations().length===1);
+   d.querySelector('#toast button').click(); await sleep(50); ok('back in place', names()==='ABC', names()); }],
+ ['MO4 changing the key leaves the chords where they are', async()=>{
+   try{ for(const [w,h] of [[390,844],[844,390],[1000,760]]) for(const lang of ['en','bg']){ frame.style.width=w+'px'; frame.style.height=h+'px'; const d=await open('#example-1',{'ag-seenWelcome':true,'ag-prefs':{lang}}); await d.fonts.ready; ok(w+' '+lang+' language', d.documentElement.lang===lang, d.documentElement.lang);
+     const y=()=>d.querySelector('.ch').getBoundingClientRect().top, a=y(); d.querySelector('[data-act="key+"]').click(); await still(d);
+     ok(`${w} ${lang} same place`, Math.abs(y()-a)<1&&!!d.querySelector('[data-act="reset"]'), [a,y()]); } }
+   finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
 ]);
 </script>
