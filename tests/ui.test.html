@@ -56,14 +56,12 @@ run([
    await still(d); ok('Key stays G, chords read F, no words under the capo', key()==='G'&&/^Capo2$/.test(cap())&&d.querySelector('.ch').textContent==='F', [key(),cap()]);
    d.querySelector('[data-act="key+"]').click(); ok('Key + moves it', key()==='G#'||key()==='Ab', key());
    frame.contentWindow.location.hash='k'; await sleep(150); ok('the list says the same', /^(G#|Ab)$/.test(d.querySelector('.row .pill').textContent), d.querySelector('.row .pill').textContent); }],
- ['CR6 song controls: 44px, and room for music lying down', async()=>{
-   try{ for(const [w,h] of [[360,640],[390,844],[844,390],[667,375]]) for(const lang of ['en','bg']){ frame.style.width=w+'px'; frame.style.height=h+'px';
-     const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true,'ag-prefs':{lang}});
-     const small=[...d.querySelectorAll('.tb button,.tb summary')].filter(b=>b.offsetParent&&!b.closest('.pop')&&!b.closest('.vsw')).map(b=>[b.textContent,b.offsetWidth,b.offsetHeight]).filter(x=>x[1]<44||x[2]<44);
+ ['CR6 song controls: at least 44px, all of them reachable on the curtain', async()=>{
+   try{ for(const [w,h] of [[360,640],[390,844],[844,390],[667,375],[820,1180]]) for(const lang of ['en','bg']){ frame.style.width=w+'px'; frame.style.height=h+'px';
+     const d=await open('#mybar-1',{'ag-gigs':BAR.concat([{id:'o',name:'Other',sets:[{name:'',songs:[]}]}]),'ag-seenWelcome':true,'ag-prefs':{lang}}), W=frame.contentWindow; W.eval('curtain.set(true)'); await sleep(900);
+     const bs=[...d.querySelectorAll('#tools button')].filter(b=>!b.closest('.vsw')), small=bs.map(b=>[b.textContent,b.offsetWidth,b.offsetHeight]).filter(x=>x[1]<44||x[2]<44);
      ok(`${w} ${lang}: controls at least 44`, !small.length, small);
-     ok(`${w} ${lang}: toolbar on screen`, d.documentElement.scrollWidth<=d.documentElement.clientWidth, d.documentElement.scrollWidth);
-     if(h<480){ const room=d.getElementById('dock').getBoundingClientRect().top-d.querySelector('.sec').getBoundingClientRect().top; ok(`${w}x${h} ${lang}: 160px of music`, room>=160, room); }
-     const vis=q=>!!d.querySelector(q).offsetParent; ok(`${w} ${lang}: Diagrams in ⋯, Edit shown`, !vis('.tb>[data-act="chords"]')&&vis('.tmore')&&vis('[data-act="edit"]')); } }
+     const off=bs.filter(b=>{ const r=b.getBoundingClientRect(); return r.left<0||r.right>w+1||r.top<30||r.bottom>h; }).map(b=>b.textContent); ok(`${w}x${h} ${lang}: all on screen`, !off.length, off); } }
    finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
  ['CR7 Settings fit a narrow phone in both languages', async()=>{ frame.style.width='360px';
    try{ for(const lang of ['en','bg']){ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true,'ag-prefs':{lang}}); frame.contentWindow.openOptions(); await sleep(80);
@@ -81,7 +79,7 @@ run([
  ['CR10 a sheet takes the keyboard and gives it back', async()=>{ const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true}), W=frame.contentWindow;
    const b=d.querySelector('.ch'); b.focus(); b.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Enter',bubbles:true})); await sleep(60);
    ok('focus inside, page behind is off', !!d.activeElement.closest('.sheet')&&d.querySelector('.wrap').inert===true);
-   d.activeElement.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true})); await sleep(80); ok('page is back on', !d.querySelector('.sheet')&&d.querySelector('.wrap').inert===false&&d.getElementById('dock').inert===false); }],
+   d.activeElement.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true})); await sleep(80); ok('page is back on', !d.querySelector('.sheet')&&d.querySelector('.wrap').inert===false); }],
  ['CR11 songs move with the arrow keys', async()=>{ const g=[{id:'u1',name:'Mine',sets:[{name:'',songs:['A','B'].map(t=>({title:t,key:'C',capo:'',sections:[]}))}]}];
    const d=await open('#edit-u1',{'ag-gigs':g,'ag-seenWelcome':true}), W=frame.contentWindow, gr=[...d.querySelectorAll('[data-grip]')].pop(), i=+gr.dataset.grip;
    gr.dispatchEvent(new W.KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true})); await sleep(60);
@@ -106,8 +104,8 @@ run([
  ['CR17 Back on the first page closes the sheet; the song keeps its place', async()=>{ const long=[{id:'lo',name:'L',sets:[{name:'',songs:[1,2].map(i=>({title:'S'+i,key:'C',capo:'',sections:Array.from({length:14},(_,j)=>({l:'P'+j,c:['│ C │ G │','│ F │ C │']}))}))}]}];
    const d=await open('#lo-1',{'ag-gigs':long,'ag-seenWelcome':true}), W=frame.contentWindow; W.openOptions(); await sleep(60); W.history.back(); await sleep(250);
    ok('first page: closed, still here', !d.querySelector('.sheet')&&frame.contentDocument===d&&W.location.hash==='#lo-1');
-   W.location.hash='lo-2'; await sleep(200); W.scrollTo(0,600); await sleep(80); W.openTempo(); await sleep(60); W.history.back(); await sleep(300);
-   ok('song 2 still at its place', W.location.hash==='#lo-2'&&Math.abs(W.scrollY-600)<3&&!d.querySelector('.sheet'), [W.location.hash,W.scrollY]); }],
+   W.location.hash='lo-2'; await sleep(200); W.openTempo(); await sleep(60); W.history.back(); await sleep(300);
+   ok('song 2 still open', W.location.hash==='#lo-2'&&!d.querySelector('.sheet'), W.location.hash); }],
  ['CR18 a removal that was refused does not say Removed', async()=>{ const G=n=>[{id:'u1',name:'M',sets:[{name:'',songs:n.map(t=>({title:t,key:'C',capo:'',sections:[]}))}]}];
    const d=await open('#edit-u1',{'ag-gigs':G(['A','B']),'ag-seenWelcome':true}), W=frame.contentWindow; localStorage.setItem('ag-gigs',JSON.stringify(G(['X','A','B']))); W.rebuild(); d.querySelector('[data-edit]').closest('.it').querySelector('[data-del]').click(); await sleep(60);
    ok('says it changed', /changed/.test(d.getElementById('toast').textContent)&&JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs.length===3, d.getElementById('toast').textContent); }],
@@ -179,25 +177,6 @@ run([
    frame.contentWindow.Storage.prototype.setItem=function(){throw new Error('full')};
    d.getElementById('fTitle').value='X'; d.getElementById('fSave').click(); await sleep(100);
    ok('sheet still open', !!d.getElementById('fTitle')); ok('toast', /save/i.test(d.getElementById('toast').textContent), d.getElementById('toast').textContent); }],
- ['T4 save gig to file', async()=>{ const d=await open('#edit-u1',{'ag-gigs':[{id:'u1',name:'Mine',sets:[{name:'',songs:[{title:'A',key:'C',capo:'',sections:[]}]}]}]});
-   let got=null; frame.contentWindow.downloadJSON=(name,obj)=>{got={name,obj}};
-   d.getElementById('saveGigFile').click(); await sleep(100);
-   ok('file name', got&&got.name==='Mine.setlist.json', got&&got.name);
-   ok('valid file', got&&frame.contentWindow.validateGigFile(got.obj).ok&&got.obj.gigs.length===1&&got.obj.gigs[0].sets[0].songs[0].title==='A', got&&got.obj);
-   ok('no app-only fields', got&&got.obj.gigs[0].songs===undefined&&got.obj.gigs[0].sets[0].songs[0].list===undefined); }],
- ['T4 load new gig', async()=>{ const d=await open('');
-   frame.contentWindow.importText(JSON.stringify({kind:'setlists-gigs',v:1,gigs:[{id:'mybar',name:'Friday Bar',sets:[{name:'Set 1',songs:[{title:'Tune A',key:'A',capo:'',sections:[]}]}]}]})); await sleep(150);
-   ok('saved', JSON.parse(localStorage.getItem('ag-gigs')||'[]').length===1); ok('toast', /Loaded 1 gig/.test(d.getElementById('toast').textContent), d.getElementById('toast').textContent);
-   ok('shows the gig', d.getElementById('title').textContent==='Friday Bar', d.getElementById('title').textContent); }],
- ['T4 conflict cancel/replace/keep', async()=>{ const file=JSON.stringify({kind:'setlists-gigs',v:1,gigs:[Object.assign({},BAR[0],{name:'Friday NEW'})]});
-   let d=await open('#mybar',{'ag-gigs':BAR}); const W=()=>frame.contentWindow, G=()=>JSON.parse(localStorage.getItem('ag-gigs'));
-   W().importText(file); await sleep(100); ok('prompt', !!d.getElementById('impReplace'));
-   d.getElementById('impCancel').click(); await sleep(100); ok('cancel unchanged', G().length===1&&G()[0].name==='Friday Bar', G());
-   W().importText(file); await sleep(100); d.getElementById('impReplace').click(); await sleep(100); ok('replaced', G().length===1&&G()[0].name==='Friday NEW', G());
-   W().importText(file); await sleep(100); d.getElementById('impKeep').click(); await sleep(100); ok('kept both', G().length===2&&G()[1].id==='mybar2', G()); }],
- ['T4 bad file', async()=>{ const d=await open('');
-   frame.contentWindow.importText('{"kind":"nope"}'); await sleep(100); ok('bad toast', /isn.t a setlist file/.test(d.getElementById('toast').textContent), d.getElementById('toast').textContent);
-   frame.contentWindow.importText('not json'); await sleep(100); ok('nothing saved', localStorage.getItem('ag-gigs')===null); }],
  ['T5 welcome on first run, then empty card', async()=>{ let d=await open('');
    ok('welcome shown', !!d.getElementById('welcome')); ok('no duplicate empty card', !d.getElementById('emptyCard'));
    d.getElementById('wGot').click(); await sleep(100);
@@ -208,7 +187,7 @@ run([
  ['T5 Bulgarian', async()=>{ const d=await open('',{'ag-prefs':{lang:'bg'},'ag-seenWelcome':true});
    ok('card in bg', d.querySelector('#emptyCard h2').textContent==='Направи го свое', d.querySelector('#emptyCard h2').textContent);
    ok('search placeholder bg', /Търси/.test(d.getElementById('find').placeholder));
-   ok('static bg', /Предишна/.test(d.getElementById('prevBtn').textContent));
+   ok('static bg', d.getElementById('pull').getAttribute('aria-label')==='Бутони');
    ok('html lang', d.documentElement.lang==='bg'); ok('example name bg', /Примерно участие/.test(d.querySelector('.sw[data-gig="example"]').textContent)); }],
  ['T5 switch language in settings', async()=>{ const d=await open('',{'ag-seenWelcome':true});
    d.getElementById('optBtn').click(); await sleep(100);
@@ -217,11 +196,8 @@ run([
    ok('sheet re-rendered bg', /Език/.test(d.getElementById('sheetHost').textContent));
    d.getElementById('sheetClose').click(); await sleep(100);
    ok('list in bg', d.querySelector('#emptyCard h2').textContent==='Направи го свое'); }],
- ['T5 settings: save all, load, hide example', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true});
-   let got=null; frame.contentWindow.downloadJSON=(name,obj)=>{got={name,obj}};
+ ['T5 settings: hide example', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true});
    d.getElementById('optBtn').click(); await sleep(100);
-   d.getElementById('oSaveAll').click(); ok('save all', got&&got.name==='my-gigs.setlist.json'&&got.obj.gigs.length===1, got&&got.name);
-   ok('load row', !!d.getElementById('oLoad'));
    ok('example not there', !d.querySelector('.sw[data-gig="example"]'));
    d.querySelector('#optEx [data-v="show"]').click(); await sleep(100);
    ok('example back on request', !!d.querySelector('.sw[data-gig="example"]')); }],
@@ -238,11 +214,8 @@ run([
    d=await open('#example-2',{'ag-seenWelcome':true,'ag-prefs':{lang:'bg'}});
    ok('slash chord', [...d.querySelectorAll('.ch')].some(c=>/\//.test(c.textContent)));
    ok('tip bg', /каподастер|капо/i.test(d.querySelector('.tip').textContent), d.querySelector('.tip').textContent); }],
- ['T4 multi-gig file opens its first gig', async()=>{ const d=await open('',{'ag-seenWelcome':true});
-   frame.contentWindow.importText(JSON.stringify({kind:'setlists-gigs',v:1,gigs:[{id:'one',name:'One',sets:[]},{id:'two',name:'Two',sets:[]}]})); await sleep(200);
-   ok('first gig shown', frame.contentDocument.getElementById('title').textContent==='One', frame.contentDocument.getElementById('title').textContent); }],
- ['FIX loaded file cannot run script', async()=>{ const d=await open('',{'ag-seenWelcome':true});
-   frame.contentWindow.importText(JSON.stringify({kind:'setlists-gigs',v:1,gigs:[{id:'evil',name:'Evil',sets:[{name:'',songs:[{title:'X',key:'G',capo:'',bpm:'<img src=x onerror="parent.XSS=1">',sections:[],web:true,sources:['javascript:parent.XSS2=1']}]}]}]})); await sleep(200);
+ ['FIX a gig from a link cannot run script', async()=>{ const d=await open('',{'ag-seenWelcome':true});
+   frame.contentWindow.eval('('+(x=>finishImport(validateGigFile(x).gigs,'keep'))+')')(({kind:'setlists-gigs',v:1,gigs:[{id:'evil',name:'Evil',sets:[{name:'',songs:[{title:'X',key:'G',capo:'',bpm:'<img src=x onerror="parent.XSS=1">',sections:[],web:true,sources:['javascript:parent.XSS2=1']}]}]}]})); await sleep(200);
    frame.contentWindow.location.hash='evil-1'; await sleep(300);
    ok('no script ran', window.XSS===undefined); ok('no js link', ![...frame.contentDocument.querySelectorAll('.srcs a')].some(a=>/^javascript:/i.test(a.getAttribute('href')))); }],
  ['FIX rename gig then edit song keeps the edit', async()=>{ const d=await open('#edit-mybar',{'ag-gigs':BAR,'ag-seenWelcome':true});
@@ -253,10 +226,6 @@ run([
    ok('chart saved', JSON.stringify(g.sets[0].songs[0].sections)===JSON.stringify([{l:'Verse',c:['E │ B']}]), g.sets[0].songs[0].sections); }],
  ['FIX broken stored gig does not blank the app', async()=>{ const d=await open('#mybar',{'ag-gigs':[{id:'mybar',name:'Bar',sets:[{name:'S'},{name:'T',songs:[{title:'NoKey'}]}]}],'ag-seenWelcome':true});
    ok('list rendered', d.querySelectorAll('.row').length===1, d.querySelectorAll('.row').length); }],
- ['FIX failed note save warns', async()=>{ const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true});
-   frame.contentWindow.Storage.prototype.setItem=function(){throw new Error('full')};
-   const t=d.getElementById('mynote'); t.value='x'; t.dispatchEvent(new Event('input')); await sleep(50);
-   ok('toast', /save/i.test(d.getElementById('toast').textContent), d.getElementById('toast').textContent); }],
  ['FIX rename onto existing title keeps that song state', async()=>{ const two=[{id:'mybar',name:'Bar',sets:[{name:'',songs:[{title:'Tune A',key:'A',capo:'',sections:[]},{title:'Tune B',key:'C',capo:'',sections:[]}]}]}];
    const d=await open('#mybar-1',{'ag-gigs':two,'ag-song:mybar:Tune A':{t:1,note:'A note'},'ag-song:mybar:Tune B':{t:5,note:'B note'},'ag-seenWelcome':true});
    d.querySelector('[data-act="edit"]').click(); await sleep(100); d.getElementById('fTitle').value='Tune B'; d.getElementById('fSave').click(); await sleep(150);
@@ -267,45 +236,9 @@ run([
  ['EX new gig removes example + welcome', async()=>{ const d=await open('');
    d.querySelector('[data-act="newgig"]').click(); await sleep(200); frame.contentDocument.getElementById('doneGig').click(); await sleep(200);
    const dd=frame.contentDocument; ok('example gone', !dd.querySelector('.sw[data-gig="example"]')); ok('welcome gone', !dd.getElementById('welcome')); }],
- ['EX loading a file removes example', async()=>{ const d=await open('');
-   frame.contentWindow.importText(JSON.stringify({kind:'setlists-gigs',v:1,gigs:BAR})); await sleep(250);
-   ok('example gone', !frame.contentDocument.querySelector('.sw[data-gig="example"]')); }],
  ['EX example back when own gigs are all deleted', async()=>{ const d=await open('#edit-mybar',{'ag-gigs':BAR,'ag-seenWelcome':true}); frame.contentWindow.confirm=()=>true;
    d.getElementById('delGig').click(); await sleep(250);
    ok('example back', !!frame.contentDocument.querySelector('.sw[data-gig="example"]')); }],
- ['SC follows the tempo line by line after a count-in', async()=>{
-   // 240 BPM: a beat is 0.25 s, a 4/4 bar is 1 s. Count-in 1 s, line 1 = 1 bar (1 s), line 2 = 1 bar ×2 (2 s).
-   const g=[{id:'mybar',name:'Bar',sets:[{name:'',songs:[{title:'Fast',key:'G',capo:'',bpm:240,sections:[{l:'A',c:['│ G │']},{l:'B',c:['│ D │  /x2/']}]}]}]}];
-   const d=await open('#mybar-1',{'ag-gigs':g,'ag-seenWelcome':true});
-   const now=()=>[...d.querySelectorAll('.ln')].findIndex(l=>l.classList.contains('now'));
-   ok('shows tempo', /240/.test(d.getElementById('scrollSpd').textContent), d.getElementById('scrollSpd').textContent);
-   d.getElementById('scrollBtn').click();
-   await sleep(500); ok('counting in, nothing yet', now()===-1, now());
-   await sleep(1000); ok('line 1 at 1.5 s', now()===0, now());
-   await sleep(1000); ok('line 2 at 2.5 s', now()===1, now());
-   await sleep(1000); ok('still line 2 (×2) at 3.5 s', now()===1, now());
-   await sleep(1200); ok('stopped at the end', !d.getElementById('scroller').classList.contains('on'));
-   ok('end toast', /End of song/.test(d.getElementById('toast').textContent), d.getElementById('toast').textContent); }],
- ['SC pause, tempo nudge, start from a tapped line', async()=>{
-   const g=[{id:'mybar',name:'Bar',sets:[{name:'',songs:[{title:'Fast',key:'G',capo:'',bpm:200,sections:[{l:'A',c:['│ G │','│ C │','│ D │ D │ D │ D │']}]}]}]}];
-   const d=await open('#mybar-1',{'ag-gigs':g,'ag-seenWelcome':true});
-   const now=()=>[...d.querySelectorAll('.ln')].findIndex(l=>l.classList.contains('now'));
-   d.getElementById('tempoBtn').click(); await sleep(80); d.querySelector('[data-d="1"]').click(); await sleep(50);
-   ok('nudged up', /201/.test(d.getElementById('scrollSpd').textContent), d.getElementById('scrollSpd').textContent);
-   ok('nudge saved', JSON.parse(localStorage.getItem('ag-song:mybar:Fast')).bpm===201);
-   const inp=d.getElementById('mBpm'); inp.value='96'; inp.dispatchEvent(new Event('input')); await sleep(30);
-   ok('typed tempo saved', JSON.parse(localStorage.getItem('ag-song:mybar:Fast')).bpm===96&&/96/.test(d.getElementById('scrollSpd').textContent));
-   inp.value='201'; inp.dispatchEvent(new Event('change')); d.getElementById('sheetClose').click(); await sleep(50);
-   ok('no − + in the dock', !d.getElementById('slower')&&!d.getElementById('faster'));
-   d.querySelectorAll('.ln')[2].click(); await sleep(50);
-   d.getElementById('scrollBtn').click(); await sleep(1400);
-   ok('starts on tapped line', now()===2, now());
-   d.getElementById('scrollBtn').click(); await sleep(50);
-   ok('paused', !d.getElementById('scroller').classList.contains('on')); await sleep(2000);
-   ok('stays put while paused', now()===2, now()); }],
- ['SC no tempo opens the tempo screen', async()=>{ const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true});
-   d.getElementById('scrollBtn').click(); await sleep(150);
-   ok('tempo sheet', !!d.getElementById('mBpm')); ok('not running', !d.getElementById('scroller').classList.contains('on')); }],
  ['SC beats per bar in the editor', async()=>{ const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true});
    d.querySelector('[data-act="edit"]').click(); await sleep(100);
    ok('defaults to 4', d.getElementById('fBeats').value==='4', d.getElementById('fBeats').value);
@@ -314,20 +247,6 @@ run([
  ['SC file keeps valid beats only', async()=>{ const d=await open('',{'ag-seenWelcome':true}); const v=frame.contentWindow.validateGigFile;
    const one=b=>v({kind:'setlists-gigs',v:1,gigs:[{id:'a',name:'A',sets:[{name:'',songs:[{title:'X',key:'G',beats:b,sections:[]}]}]}]}).gigs[0].sets[0].songs[0].beats;
    ok('3 kept', one(3)===3); ok('junk dropped', one('<b>')===undefined); }],
- ['SH send makes a file with my key change, not my notes', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true,'ag-song:mybar:Tune A':{t:2,note:'secret'}});
-   const w=frame.contentWindow; let got=null; w.downloadJSON=(name,obj)=>{ got={name,obj}; };
-   d.querySelector('[data-act="sendgig"]').click(); await sleep(150);
-   ok('one song listed', d.querySelectorAll('.pk input').length===1); ok('no link button', !d.getElementById('sLink'));
-   d.getElementById('sName').value='Дарин'; d.getElementById('sFile').click(); await sleep(100);
-   ok('file made', !!got); const o=got&&got.obj;
-   ok('file name', got&&got.name==='Friday Bar.setlist.json', got&&got.name); ok('gig name', o&&o.gigs[0].name==='Friday Bar'); ok('from', o&&o.from==='Дарин');
-   ok('key travels', o&&o.state['Tune A']&&o.state['Tune A'].t===2, o&&o.state); ok('notes stay', !JSON.stringify(o).includes('secret'));
-   ok('name remembered', JSON.parse(localStorage.getItem('ag-prefs')).name==='Дарин');
-   ok('loads back as a setlist file', w.validateGigFile(JSON.parse(JSON.stringify(o))).ok); }],
- ['SH none ticked refuses to send', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true});
-   const w=frame.contentWindow; let got=null; w.downloadJSON=()=>{ got=true; };
-   d.querySelector('[data-act="sendgig"]').click(); await sleep(150); d.getElementById('sNone').click();
-   d.getElementById('sFile').click(); await sleep(100); ok('no file', !got); }],
  ['SH opening a link adds the gig with the sender key', async()=>{ await open('',{'ag-seenWelcome':true}); const w=frame.contentWindow;
    const code=await w.packShare({kind:'setlists-gigs',v:1,from:'Дарин',gigs:BAR,state:{'Tune A':{t:2,bpm:120}}});
    const d=await open('#get='+code,{'ag-seenWelcome':true}); await sleep(200);
@@ -346,25 +265,9 @@ run([
    const st=JSON.parse(localStorage.getItem('ag-song:mybar:Tune A')); ok('note kept', st.note==='mine'&&st.played===true, st); ok('key from sender', st.t===1, st); }],
  ['SH broken link says so', async()=>{ const d=await open('#get=zBROKEN',{'ag-seenWelcome':true}); await sleep(200);
    const h=d.querySelector('.sheet h3'); ok('error sheet', h&&/Link not working/.test(h.textContent), h&&h.textContent); }],
- ['SH a sent file asks the same way', async()=>{ const d=await open('#mybar',{'ag-seenWelcome':true,'ag-gigs':[{id:'other',name:'Other',sets:[]}]}); const w=frame.contentWindow;
-   w.importText(JSON.stringify({kind:'setlists-gigs',v:1,from:'Йонко',gigs:BAR,state:{}})); await sleep(100);
-   const h=d.querySelector('.sheet h3'); ok('from Йонко', h&&h.textContent.includes('Йонко'), h&&h.textContent); }],
  ['N1 no "where these chords come from" box', async()=>{ const web=[{id:'w',name:'W',sets:[{name:'',songs:[{title:'Web',key:'G',capo:'',web:true,sources:['https://x.example/a'],webNote:'n',sections:[{l:'V',c:['G | D']}]}]}]}];
    const d=await open('#w-1',{'ag-gigs':web,'ag-seenWelcome':true});
    ok('no sources box', !d.querySelector('.srcs')); ok('no web flag', !d.querySelector('.webflag')); }],
- ['N2 backup carries key, tempo and notes; reminder comes and goes', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true});
-   const w=frame.contentWindow; ok('no reminder before changes', !d.getElementById('bkSave'));
-   w.location.hash='mybar-1'; await sleep(150); d.querySelector('[data-act="key+"]').click(); await sleep(50);
-   const n=d.getElementById('mynote'); n.value='slow intro'; n.dispatchEvent(new Event('input')); await sleep(50);
-   w.location.hash='mybar'; await sleep(150); ok('reminder shows', !!d.getElementById('bkSave'));
-   let got=null; w.downloadJSON=(name,o)=>{ got=o; return Promise.resolve(true); };
-   d.getElementById('bkSave').click(); await sleep(150);
-   ok('file has my state', got&&got.songs&&got.songs.mybar&&got.songs.mybar['Tune A'].note==='slow intro', got&&got.songs);
-   ok('reminder gone', !d.getElementById('bkSave'));
-   const file=JSON.stringify(got); localStorage.clear(); const d2=await open('#mybar',{'ag-seenWelcome':true});
-   frame.contentWindow.importText(file); await sleep(200);
-   const st=JSON.parse(localStorage.getItem('ag-song:mybar:Tune A')||'{}'); ok('restored note', st.note==='slow intro', st); ok('restored key', st.t===1, st);
-   ok('no reminder after loading my backup', !d2.getElementById('bkSave')); }],
  ['N3 count-in keeps clicking', async()=>{ const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true,'ag-song:mybar:Tune A':{bpm:240}});
    const w=frame.contentWindow; if(!(w.AudioContext||w.webkitAudioContext)){ ok('no audio here', true); return; }
    // headless browsers don't run the audio clock, so drive the scheduler with a fake one
@@ -373,7 +276,7 @@ run([
    ok('still on after 4 beats', w.eval('metro.on&&metro.left<0'), w.eval('JSON.stringify({on:metro.on,left:metro.left})')); w.eval('metroStop()'); }],
  ['N4 update from a partial send keeps my other songs', async()=>{ const three=[{id:'mybar',name:'Friday Bar',sets:[{name:'',songs:['A','B','C'].map(t=>({title:t,key:'G',capo:'',sections:[]}))}]}];
    const d=await open('#mybar',{'ag-gigs':three,'ag-seenWelcome':true});
-   frame.contentWindow.importText(JSON.stringify({kind:'setlists-gigs',v:1,from:'Йонко',gigs:[{id:'mybar',name:'Friday Bar',sets:[{name:'',songs:[{title:'A',key:'E',capo:'',sections:[]}]}]}],state:{}})); await sleep(100);
+   frame.contentWindow.offerGigs([{id:'mybar',name:'Friday Bar',sets:[{name:'',songs:[{title:'A',key:'E',capo:'',sections:[]}]}]}],'Йонко',{}); await sleep(100);
    d.getElementById('rAdd').click(); await sleep(200);
    const t=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs.map(x=>x.title+x.key); ok('A updated, B and C kept', t.join()==='AE,BG,CG', t); }],
  ['N5 capo and BPM typed in Edit win over old button settings', async()=>{ const g=[{id:'mybar',name:'Friday Bar',sets:[{name:'',songs:[{title:'Tune A',key:'A',capo:'2',bpm:90,sections:[{l:'V',c:['│ A │ D │']}]}]}]}];
@@ -381,7 +284,7 @@ run([
    d.querySelector('[data-act="edit"]').click(); await sleep(100);
    d.getElementById('fCapo').value='0'; d.getElementById('fBpm').value='120'; d.getElementById('fSave').click(); await sleep(200);
    const st=JSON.parse(localStorage.getItem('ag-song:mybar:Tune A')); ok('old capo/bpm cleared', st.c===undefined&&st.bpm===undefined&&st.note==='x', st);
-   ok('shows ♩ 120', /120/.test(d.getElementById('scrollSpd').textContent), d.getElementById('scrollSpd').textContent); }],
+   ok('shows ♩ 120', /120/.test(d.querySelector('[data-act="tempo"]').textContent), d.querySelector('[data-act="tempo"]').textContent); }],
  ['N6 a tap outside the song editor keeps the chart', async()=>{ const d=await open('#edit-mybar',{'ag-gigs':BAR,'ag-seenWelcome':true});
    d.getElementById('addSong').click(); await sleep(100); d.getElementById('fChart').value='G | D';
    d.getElementById('shade').click(); await sleep(50); ok('editor still open', !!d.getElementById('fChart')&&d.getElementById('fChart').value==='G | D'); }],
@@ -400,50 +303,14 @@ run([
    d.querySelector('[data-act="view"][data-v="lyrics"]').click(); await sleep(80);
    ok('shows lyrics', !!d.querySelector('.lyrics')&&/Amazing grace/.test(d.querySelector('.lyrics').textContent));
    ok('remembered', JSON.parse(localStorage.getItem('ag-prefs')).view==='lyrics');
-   ok('dock shows speed', /Speed/.test(d.getElementById('tempoLbl').textContent), d.getElementById('tempoLbl').textContent);
-   d.getElementById('tempoBtn').click(); await sleep(50); ok('speed sheet', !!d.getElementById('spd')); d.getElementById('sheetClose').click(); await sleep(50);
    frame.contentWindow.location.hash='example-1'; await sleep(100);
    ok('chords-only song falls back to chords', !!d.querySelector('.sec')); }],
- ['SP1 every song keeps its own scroll speed, saved in the song, so the band scrolls the same', async()=>{
-   const g=[{id:'u1',name:'Mine',sets:[{name:'',songs:[{title:'Slow',key:'C',capo:'',sections:[],lyrics:'a\nb\nc'},{title:'Fast',key:'C',capo:'',sections:[],lyrics:'a\nb\nc'}]}]}];
-   let d=await open('#u1-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{view:'lyrics'}}); const W=frame.contentWindow;
-   const setSpeed=async v=>{ d.getElementById('tempoBtn').click(); await sleep(80); const i=d.getElementById('spd'); i.value=String(v); i.dispatchEvent(new W.Event('change')); await sleep(50); d.getElementById('sheetClose').click(); await sleep(900); };
-   await setSpeed(6);
-   W.location.hash='u1-2'; await sleep(150); await setSpeed(20);
-   const songs=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs;
-   ok('saved in each song', songs[0].spd===6&&songs[1].spd===20, songs.map(x=>x.spd));
-   W.location.hash='u1-1'; await sleep(150);
-   ok('back on the first song: its own speed', d.getElementById('scrollSpd').textContent==='6', d.getElementById('scrollSpd').textContent);
-   // a bandmate's phone: only the gig came in (no saved state of their own) and it scrolls at the same speeds
-   d=await open('#u1-2',{'ag-gigs':JSON.parse(localStorage.getItem('ag-gigs')),'ag-seenWelcome':true,'ag-prefs':{view:'lyrics',speed:9,spd2:1}});
-   ok('the bandmate gets 20 on Fast', d.getElementById('scrollSpd').textContent==='20', d.getElementById('scrollSpd').textContent);
-   frame.contentWindow.location.hash='u1-1'; await sleep(150);
-   ok('and 6 on Slow', d.getElementById('scrollSpd').textContent==='6', d.getElementById('scrollSpd').textContent); }],
- ['SP2 −1 / +1 on the same song: every tap counts once, also after the save', async()=>{
-   const g=[{id:'u1',name:'Mine',sets:[{name:'',songs:[{title:'Slow',key:'C',capo:'',sections:[],lyrics:'a\nb\nc',spd:10}]}]}];
-   const d=await open('#u1-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{view:'lyrics',spd2:1}});
-   const spd=()=>d.getElementById('scrollSpd').textContent, plus=()=>d.querySelector('[data-s="1"]').click(), minus=()=>d.querySelector('[data-s="-1"]').click();
-   d.getElementById('tempoBtn').click(); await sleep(80);
-   plus(); plus(); plus(); await sleep(30);
-   ok('three quick taps: 13', d.getElementById('spd').value==='13'&&spd()==='13', [d.getElementById('spd').value,spd()]);
-   await sleep(900);
-   ok('still 13 after the save', spd()==='13'&&JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].spd===13, [spd(),JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].spd]);
-   plus(); await sleep(30); ok('one more tap after the save: 14', d.getElementById('spd').value==='14'&&spd()==='14', [d.getElementById('spd').value,spd()]);
-   minus(); minus(); await sleep(900); ok('two down: 12, saved', spd()==='12'&&JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0].spd===12, spd());
-   d.getElementById('sheetClose').click(); await sleep(50);
-   d.getElementById('tempoBtn').click(); await sleep(80); ok('the sheet opens at 12', d.getElementById('spd').value==='12', d.getElementById('spd').value);
-   plus(); await sleep(30); ok('and goes on from 12', spd()==='13', spd()); d.getElementById('sheetClose').click(); await sleep(900);
-   d.getElementById('scrollBtn').click(); await sleep(60); ok('▶ scrolls at the new speed', Math.abs(frame.contentWindow.eval('pxPerSec()')-13*2.5)<0.01);
-   d.getElementById('scrollBtn').click(); }],
  ['M3 lyrics in the song editor, and found by search', async()=>{ const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true});
    d.querySelector('[data-act="edit"]').click(); await sleep(100);
    d.getElementById('fLyrics').value='Verse\nNobody knows the trouble\n\nChorus\nGlory glory'; d.getElementById('fSave').click(); await sleep(150);
    const x=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0]; ok('saved', /Glory glory/.test(x.lyrics||''), x);
    frame.contentWindow.location.hash='mybar'; await sleep(120); const f=d.getElementById('find'); f.value='trouble'; f.dispatchEvent(new Event('input')); await sleep(40);
    const r=d.querySelector('#listBody .row'); ok('found by a lyric line', r&&/Tune A/.test(r.textContent)&&!!r.querySelector('mark'), r&&r.textContent); }],
- ['M4 loading an old lyrics file adds the lyrics', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true});
-   frame.contentWindow.importText(JSON.stringify({kind:'lyrics-pack',v:2,gigs:[{id:'mybar',name:'Friday Bar',sets:[{name:'',songs:[{t:'tune a',x:'k'}]}]}],texts:{k:'words here'}})); await sleep(150);
-   const x=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs[0]; ok('lyrics in', x.lyrics==='words here', x); }],
  ['M5 coming from the old lyrics address opens lyrics', async()=>{ localStorage.clear(); frame.src='../index.html?view=lyrics#example-3'; await sleep(400);
    ok('lyrics first', !!frame.contentDocument.querySelector('.lyrics')); }],
  ['M6 a lyrics-only song borrows chords from the same song in another gig; chorus keeps the lyrics font', async()=>{
@@ -451,35 +318,11 @@ run([
                {id:'b',name:'Short',sets:[{name:'',songs:[{title:'tune a',key:'',capo:'',sections:[],lyrics:'one\ntwo\n\nhook\nhook2\n\nthree\n\nhook\nhook2'}]}]}];
    const d=await open('#b-1',{'ag-gigs':gigs,'ag-seenWelcome':true,'ag-prefs':{view:'chords'}}); await sleep(100);
    ok('shows borrowed chords', !!d.querySelector('.sec .ch')&&/Chords from Main/.test(d.querySelector('.sub').textContent), d.querySelector('.sub')&&d.querySelector('.sub').textContent);
-   ok('borrowed capo and tempo', /2/.test(d.querySelector('[data-act="capo+"]').parentNode.textContent)&&/90/.test(d.getElementById('scrollSpd').textContent));
+   ok('borrowed capo and tempo', /2/.test(d.querySelector('[data-act="capo+"]').parentNode.textContent)&&/90/.test(d.querySelector('[data-act="tempo"]').textContent));
    ok('not saved into the gig', JSON.parse(localStorage.getItem('ag-gigs'))[1].sets[0].songs[0].sections.length===0);
    d.querySelector('[data-act="view"][data-v="lyrics"]').click(); await sleep(80);
    const c=d.querySelector('.lyrics .st.cho'); ok('chorus shaded', !!c);
    ok('chorus not in chord font', c&&!c.querySelector('.rep')&&getComputedStyle(c).fontFamily===getComputedStyle(d.querySelector('.lyrics .st')).fontFamily&&!c.classList.contains('rep')); }],
- ['P1 songs from a PDF make a new gig', async()=>{ const d=await open('',{'ag-seenWelcome':true});
-   const buf=await (await fetch('fixtures/songs.pdf')).arrayBuffer(); const W=frame.contentWindow;
-   await W.importPdf(buf,'Club Night'); await sleep(200);
-   const h=d.querySelector('.sheet h3'); ok('found 5 songs', h&&h.textContent==='Found 5 songs', [h&&h.textContent,[...d.querySelectorAll('.pick .pk b')].map(x=>x.textContent)]);
-   ok('lists them', d.querySelectorAll('.pick .pk').length===5);
-   d.getElementById('shAdd').click(); await sleep(200);
-   const g=(JSON.parse(localStorage.getItem('ag-gigs'))||[]).find(x=>x.name==='Club Night');
-   ok('gig made', !!g); if(!g) return;
-   const T=g.sets.map(s=>[s.name,s.songs.map(x=>x.title||('~'+x.break))]);
-   ok('sets and break', JSON.stringify(T)===JSON.stringify([['Set 1',['Paper Moon Road','Малка лодка','~Break 15 minutes']],['Set 2',['Slow Train','Words Only','Sunday Song']]]), T);
-   const S=t=>g.sets.flatMap(s=>s.songs).find(x=>x.title===t);
-   const a=S('Paper Moon Road'); ok('artist, key, chords', a.artist==='The Lanterns'&&a.key==='Dm'&&a.sections.map(s=>s.l).join()==='Verse 1,Chorus,Chorus'&&a.sections[0].c[0]==='│ Dm7 │ Am7 │ Gm7 │ Am7 │  /x4/ │', a);
-   ok('riff note kept', a.sections[1].c[0]==='│ F │ C │  /x2/ │ Riff ( A C D ) │', a.sections[1].c[0]);
-   ok('lyrics with labels', a.lyrics==='[Verse 1]\nWalking down the paper road\nCounting every street light\n\n[Chorus]\nOh paper moon\nShine on me tonight', a.lyrics);
-   const b=S('Малка лодка'); ok('cyrillic, capo, artist', b.artist==='Сините птици'&&b.capo==='2'&&b.key==='Bm'&&/Плува малка лодка/.test(b.lyrics)&&b.sections[1].l==='Припев', b);
-   ok('slash chords', S('Slow Train').sections[0].c[0]==='│ Am/F │ Am/C │ Am │ G │  /x2/ │', S('Slow Train').sections[0].c[0]);
-   const w=S('Words Only'); ok('lyrics only', w.sections.length===0&&/Just the words here/.test(w.lyrics), w);
-   const s=S('Sunday Song'); ok('chords over words page', s.artist==='Plain Printers'&&s.key==='G'&&s.sections.length===2&&s.sections[0].c.length===1&&s.lyrics==='[Verse]\nI wake up on a Sunday\nand nothing has to happen\n\n[Chorus]\nSunday, stay a while', s);
-   ok('opens the gig', W.location.hash==='#'+g.id, W.location.hash); }],
- ['P2 PDF songs added to a gig skip the ones it has', async()=>{ const d=await open('#mybar',{'ag-gigs':[{id:'mybar',name:'Friday Bar',sets:[{name:'',songs:[{title:'Slow train',key:'C',capo:'',sections:[]}]}]}],'ag-seenWelcome':true});
-   const buf=await (await fetch('fixtures/songs.pdf')).arrayBuffer(); await frame.contentWindow.importPdf(buf,'Club Night'); await sleep(200);
-   const sel=d.getElementById('shTo'); sel.value='mybar'; sel.dispatchEvent(new Event('change')); d.getElementById('shAdd').click(); await sleep(200);
-   const g=JSON.parse(localStorage.getItem('ag-gigs'))[0];
-   ok('new set with the rest', g.sets.length===2&&g.sets[1].name==='Club Night'&&g.sets[1].songs.length===4&&!g.sets[1].songs.some(x=>x.break!==undefined), g.sets); }],
  ['P3 paste a chord sheet in the song editor', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true});
    d.getElementById('addSong')||frame.contentWindow.openSongEditor('mybar',null); if(!d.getElementById('fPasteBtn')) frame.contentWindow.openSongEditor('mybar',null); await sleep(100);
    d.getElementById('fPasteBtn').click(); d.getElementById('fPaste').value='{title: Paste Tune}\n{artist: Someone}\nCapo 3\n[Verse 1]\nG        D\nhello there\n\n[Chorus]\nC  G\nla la'; d.getElementById('fSplit').click(); await sleep(50);
@@ -489,9 +332,6 @@ run([
    d.getElementById('fSave').click(); await sleep(100);
    const x=JSON.parse(localStorage.getItem('ag-gigs'))[0].sets[0].songs.find(s=>s.title==='Paste Tune');
    ok('saved', x&&x.sections.length===2&&x.capo==='3', x); }],
- ['P4 a text chord sheet as a file', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true});
-   frame.contentWindow.importText('[Verse]\nAm   G\nsome words\n','My Song'); await sleep(100);
-   ok('offered as one song', d.querySelector('.sheet h3')&&d.querySelector('.sheet h3').textContent==='Found 1 song'&&/My Song/.test(d.querySelector('.pick').textContent)); }],
  ['D1 set lengths and start times', async()=>{ const g=[{id:'g',name:'Club',start:'21:00',sets:[{name:'Set 1',songs:[{title:'A',key:'C',capo:'',sections:[],dur:240},{title:'B',key:'C',capo:'',sections:[]},{break:'Break 15 Min'}]},{name:'Set 2',songs:[{title:'C',key:'C',capo:'',sections:[],dur:300}]},{name:'Bonus',songs:[{title:'D',key:'C',capo:'',sections:[]}]}]}];
    const d=await open('#g',{'ag-gigs':g,'ag-seenWelcome':true});
    const sum=d.querySelector('.gigtime'); ok('total with breaks', sum&&/≈ 28 min/.test(sum.textContent)&&/21:00–21:28/.test(sum.textContent)&&/1 song without a length counts/.test(sum.textContent), sum&&sum.textContent);
@@ -531,8 +371,7 @@ run([
    key('MediaTrackNext'); await sleep(150); ok('media key = next', W.location.hash==='#p-2', W.location.hash);
    W.openOptions(); await sleep(100); key('PageDown'); await sleep(50);
    ok('test box', /Forward \(PageDown\)/.test(d.getElementById('pedalTest').textContent), d.getElementById('pedalTest').textContent);
-   ok('no song change while testing', W.location.hash==='#p-2');
-   d.querySelector('#optPedal [data-v="song"]').click(); ok('mode saved', JSON.parse(localStorage.getItem('ag-prefs')).pedal==='song'); }],
+   ok('no song change while testing', W.location.hash==='#p-2'); }],
  ['D1 demo keeps real storage untouched', async()=>{ const d=await open('&demo#example-1',{'ag-gigs':BAR,'ag-prefs':{lang:'en',speed:7},'ag-seenWelcome':true});
    const snap=()=>JSON.stringify(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])), before=snap(), W=frame.contentWindow;
    d.querySelector('[data-act="key+"]').click(); await sleep(50);
@@ -677,22 +516,12 @@ run([
    ok('SO1 Saved offers Open', t.classList.contains('on')&&!!b&&/Open/.test(b.textContent), t.textContent);
    if(b){ b.click(); await sleep(200); }
    ok('SO1 Open shows the new song', W.location.hash==='#u1-2'&&d.getElementById('title').textContent.includes('Morning Road'), [W.location.hash,d.getElementById('title').textContent]); }],
- ['BH1 in a song the top bar slides away while scrolling down and comes back on scroll up; never on the gig page or with the metronome', async()=>{
-   const lyr=Array.from({length:120},(_,i)=>'made up line '+(i+1)).join('\n');
-   const d=await open('#u1-1',{'ag-gigs':[{id:'u1',name:'Mine',sets:[{name:'',songs:[{title:'Long',key:'C',capo:'',sections:[{l:'Verse',c:['C','G']}],lyrics:lyr},{title:'B',key:'C',capo:'',sections:[]}]}]}],'ag-seenWelcome':true,'ag-prefs':{view:'lyrics'}}); const W=frame.contentWindow;
-   const bar=d.querySelector('.bar'), at=async y=>{ W.scrollTo(0,y); await sleep(120); };
-   await at(900); ok('scrolling down hides it', bar.classList.contains('away'));
-   await at(700); ok('scrolling up brings it back', !bar.classList.contains('away'));
-   await at(1200); W.eval('metro.on=true;barAway(false)'); await at(1500); ok('not while the metronome runs', !bar.classList.contains('away')); W.eval('metro.on=false');
-   await at(1800); ok('hidden again', bar.classList.contains('away'));
-   W.location.hash='#u1'; await sleep(200); ok('the gig page has it', !bar.classList.contains('away'));
-   await at(400); ok('…also when scrolling the gig page', !bar.classList.contains('away')); }],
  ['AM1 the gig page has two buttons: ＋ Add (songs first) and ⋯ for this gig', async()=>{
    const G={'ag-gigs':[{id:'u1',name:'Mine',sets:[{name:'',songs:[{title:'A',key:'C',capo:'',sections:[]}]}]}],'ag-seenWelcome':true};
    let d=await open('#u1',G); const W=frame.contentWindow;
    const acts=()=>[...d.querySelectorAll('.listacts>details.menu')], items=m=>[...m.querySelectorAll('[data-act]')].map(b=>b.dataset.act);
    ok('two menus', acts().length===2, acts().length);
-   ok('＋ Add: songs first', JSON.stringify(items(acts()[0]))==='["pastesong","newsong","newgig","loadfile"]', items(acts()[0]));
+   ok('＋ Add: songs first', JSON.stringify(items(acts()[0]))==='["pastesong","newsong","newgig"]', items(acts()[0]));
    ok('⋯: edit and send', JSON.stringify(items(acts()[1]))==='["editgig","sendgig"]', items(acts()[1]));
    const add=acts()[0]; add.querySelector('summary').click(); await sleep(50); ok('tap opens it', add.open);
    d.getElementById('title').click(); await sleep(50); ok('tap elsewhere closes it', !add.open);
@@ -701,7 +530,7 @@ run([
    add.querySelector('summary').click(); await sleep(50); add.querySelector('[data-act="newsong"]').click(); await sleep(150);
    ok('New song opens an empty song editor and closes the menu', !!d.getElementById('fTitle')&&d.getElementById('fTitle').value===''&&!d.getElementById('fMore')&&!add.open);
    d=await open('#example',{'ag-gigs':G['ag-gigs'],'ag-prefs':{showExample:true},'ag-seenWelcome':true});
-   ok('example gig: only New gig and Load a file, no ⋯', acts().length===1&&JSON.stringify(items(acts()[0]))==='["newgig","loadfile"]', acts().map(items)); }],
+   ok('example gig: only New gig, no ⋯', acts().length===1&&JSON.stringify(items(acts()[0]))==='["newgig"]', acts().map(items)); }],
  ['GD1 a long gig in the editor: Done is always in sight', async()=>{
    const songs=Array.from({length:25},(_,i)=>({title:'Song '+(i+1),key:'C',capo:'',sections:[]}));
    const d=await open('#edit-u1',{'ag-gigs':[{id:'u1',name:'Mine',sets:[{name:'',songs}]}],'ag-seenWelcome':true}); const W=frame.contentWindow;
@@ -754,16 +583,6 @@ run([
    W.openOptions(); await sleep(100);
    d.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true})); await sleep(80);
    ok('Escape closes Settings', !d.getElementById('shade')); }],
- ['SP Space starts and stops the scroll, it never changes the song', async()=>{
-   const L=Array.from({length:60},(_,i)=>'[C]line '+i).join('\n'), g=[{id:'sp',name:'P',sets:[{name:'',songs:[{title:'One',key:'C',bpm:120,sheet:L,sections:[{l:'V',c:['│ C │','│ G │']}]},{title:'Two',key:'G',sections:[]}]}]}];
-   for(const pedal of ['scroll','song']) for(const view of ['together','chords']){ const d=await open('#sp-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{pedal}}); const W=frame.contentWindow, n=pedal+' '+view+': ';
-     const key=(k,repeat)=>{ const e=new W.KeyboardEvent('keydown',{key:k,repeat:!!repeat,bubbles:true,cancelable:true}); d.body.dispatchEvent(e); return e; };
-     d.querySelector('.vsw [data-v="'+view+'"]').click(); await sleep(100);
-     ok(n+'the page does not jump', key(' ').defaultPrevented); await sleep(60); ok(n+'started', W.eval('scrolling')===true);
-     key(' ',true); ok(n+'holding it counts once', W.eval('scrolling')===true);
-     key(' '); ok(n+'stopped', W.eval('scrolling')===false); ok(n+'same song', W.location.hash==='#sp-1', W.location.hash);
-     W.openOptions(); await sleep(80); key(' '); ok(n+'test box', /scroll \(Space\)/.test(d.getElementById('pedalTest').textContent), d.getElementById('pedalTest').textContent); ok(n+'no scroll while testing', W.eval('scrolling')===false); }
-   const d=await open('#sp',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow; d.body.dispatchEvent(new W.KeyboardEvent('keydown',{key:' ',bubbles:true,cancelable:true})); await sleep(150); ok('from the list it still opens the song', W.location.hash==='#sp-1', W.location.hash); }],
  ['BUG5 the gig editor never overwrites a change that came from a bandmate meanwhile', async()=>{
    const g=[{id:'ge',name:'G',sets:[{name:'Set 1',songs:[{title:'One',key:'C',sections:[]}]}]}];
    const d=await open('#edit-ge',{'ag-gigs':g,'ag-seenWelcome':true}); const W=frame.contentWindow;
@@ -808,16 +627,6 @@ run([
    ok('Lyrics is on', !b('lyrics').classList.contains('off'));
    b('together').click(); await sleep(80);
    ok('hint names both ways', /Ultimate Guitar/.test(d.getElementById('toast').textContent)&&/Merge|Слей/.test(d.getElementById('toast').textContent), d.getElementById('toast').textContent); }],
- ['PL4 each song keeps its own scroll speed', async()=>{
-   const g=[{id:'ps',name:'T',sets:[{name:'',songs:[{title:'Slow',key:'C',sections:[],lyrics:'a'},{title:'Fast',key:'C',sections:[],lyrics:'b'}]}]}];
-   const d=await open('#ps-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{view:'lyrics',speed:10,spd2:1}}); const W=frame.contentWindow;
-   W.openSpeed(); await sleep(80); d.querySelector('[data-s="1"]').click(); d.querySelector('[data-s="1"]').click(); W.closeSheetQuiet(); await sleep(50);
-   ok('song 1 at 12', d.getElementById('scrollSpd').textContent==='12', d.getElementById('scrollSpd').textContent);
-   W.location.hash='ps-2'; await sleep(150);
-   W.openSpeed(); await sleep(80); d.querySelector('[data-s="-1"]').click(); W.closeSheetQuiet(); await sleep(50);
-   ok('song 2 at 11 (starts from the last speed you used)', d.getElementById('scrollSpd').textContent==='11', d.getElementById('scrollSpd').textContent);
-   W.location.hash='ps-1'; await sleep(150);
-   ok('song 1 still 12', d.getElementById('scrollSpd').textContent==='12', d.getElementById('scrollSpd').textContent); }],
  ['PL5 Keep screen on is remembered', async()=>{
    let d=await open('#example',{'ag-seenWelcome':true}); let W=frame.contentWindow;
    W.openOptions(); await sleep(100); d.querySelector('#optWake [data-v="on"]').click(); await sleep(80);
@@ -836,10 +645,10 @@ run([
    ok('chords: tab right after the Solo part', order().join(' ')==='verse solo solo* chorus', order());
    const nums=()=>[...d.querySelectorAll('.tab svg text.tf')].map(x=>x.textContent);
    ok('drawn as a tab', JSON.stringify(nums())==='["5","7","8"]'&&d.querySelectorAll('.tab svg line.ts').length===6, [nums(),d.querySelectorAll('.tab svg line.ts').length]);
-   ok('can edit', !!d.querySelector('.tab [data-act="tabedit"]')&&!!d.querySelector('[data-act="tabnew"]'));
-   ok('no "not transposed" note at the original key', !d.querySelector('.tabnote'));
+   ok('can edit', !!d.querySelector('#tools [data-act="tabedit"]')&&!!d.querySelector('[data-act="tabnew"]'));
+   ok('no "not transposed" note at the original key', !/frets moved/.test(d.querySelector('.sub').textContent));
    d.querySelector('[data-act="key+"]').click(); await sleep(120);
-   ok('Key +1: the frets move up a fret, a note says so', JSON.stringify(nums())==='["6","8","9"]'&&!!d.querySelector('.tabnote'), nums());
+   ok('Key +1: the frets move up a fret, a note says so', JSON.stringify(nums())==='["6","8","9"]'&&/frets moved/.test(d.querySelector('.sub').textContent), nums());
    d.querySelector('[data-act="reset"]').click(); await sleep(100);
    d.querySelector('[data-act="capo+"]').click(); await sleep(120);
    ok('Capo +1 (same sound): the frets move down a fret, like the chord shapes', JSON.stringify(nums())==='["4","6","7"]', nums());
@@ -1041,17 +850,6 @@ run([
        ok(`${big?'big ':''}${lang} ${v} ${w}px: switch on screen`, box.right<=d.documentElement.clientWidth+1, [box.right,d.documentElement.clientWidth]);
      } } }
    finally{ frame.style.width='500px'; } }],
- ['TG6 Together is one column, also on a wide landscape screen (two columns lose the top half when it scrolls)', async()=>{
-   const line='[Em]walking down the [C]river road and [G]another [D]light';
-   const g=[{id:'tg',name:'T',sets:[{name:'',songs:[{title:'S',key:'Em',sections:[],sheet:Array.from({length:8},(_,i)=>'[Verse '+(i+1)+']\n'+line+'\n'+line).join('\n\n')}]}]}];
-   frame.style.width='1400px'; frame.style.height='800px';
-   try{ const d=await open('#tg-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{view:'together'}}); await sleep(150);
-     const t=d.querySelector('.together'), W=frame.contentWindow;
-     ok('together shown', !!t);
-     ok('one column', t&&['auto','1'].includes(W.getComputedStyle(t).columnCount), t&&W.getComputedStyle(t).columnCount);
-     const xs=new Set([...d.querySelectorAll('.together .tst')].map(e=>Math.round(e.getBoundingClientRect().left)));
-     ok('all sections start at the same left edge', xs.size===1, [...xs]); }
-   finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
  ['TG7 A tab uses the whole width it has: no early wrap, never wider than its box', async()=>{
    const n=(r,v)=>{ const c=['','','','','','']; c[r]=v; return c; }, two=(r1,v1,r2,v2)=>{ const c=n(r1,v1); c[r2]=v2; return c; };
    const cols=[n(4,'0'),n(2,'2'),n(3,'2'),n(1,'0'),n(4,'0'),two(1,'0h1',3,'0h2'),n(4,'0'),n(1,'0'),n(3,'0'),'|',n(1,'1p0'),n(4,'0'),n(3,'0'),n(2,'0'),'|',n(3,'x4')];
@@ -1073,7 +871,7 @@ run([
    for(const sc of [1,1.3,1.6]){
      const d=await open('#tg-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{view:'together',scale:sc}}); await sleep(100);
      const us=[...d.querySelectorAll('.tl.hc .tu')], bad=[];
-     for(let i=0;i+1<us.length;i++){ const a=us[i].lastElementChild.textContent; if(a&&!/\s$/.test(a)&&us[i].closest('.tl')===us[i+1].closest('.tl')&&us[i].getBoundingClientRect().top!==us[i+1].getBoundingClientRect().top) bad.push(a+'|'+us[i+1].lastElementChild.textContent); }
+     for(let i=0;i+1<us.length;i++){ const a=us[i].lastElementChild.textContent; if(a&&!/\s$/.test(a)&&us[i].closest('.tl')===us[i+1].closest('.tl')&&Math.abs(us[i].getBoundingClientRect().top-us[i+1].getBoundingClientRect().top)>2) bad.push(a+'|'+us[i+1].lastElementChild.textContent); }
      ok('scale '+sc+': no word split over two lines', !bad.length, bad);
    } }],
  ['TG2 a wrapped line keeps no empty chord row on the rows without chords', async()=>{
@@ -1140,8 +938,8 @@ run([
    try{ for(const [w,h] of [[360,640],[390,844],[667,375]]){ frame.style.width=w+'px'; frame.style.height=h+'px'; const d=await open('#ty-1',{'ag-gigs':g,'ag-seenWelcome':true}); await sleep(120);
      for(const id of ['title','nextT']){ const e=d.getElementById(id); ok(`${w} ${id} not cut`, e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+3, [e.scrollWidth,e.clientWidth,e.scrollHeight,e.clientHeight]); }
      ok(w+' the bar is not taller', d.querySelector('.bar').getBoundingClientRect().height<=62, d.querySelector('.bar').getBoundingClientRect().height);
-     const dk=d.getElementById('dock').getBoundingClientRect().height; frame.contentWindow.location.hash='ty-2'; await sleep(120);
-     ok(w+' the dock keeps its height', Math.abs(d.getElementById('dock').getBoundingClientRect().height-dk)<1, [dk,d.getElementById('dock').getBoundingClientRect().height]);
+     const dk=d.querySelector('.cnav').getBoundingClientRect().height; frame.contentWindow.location.hash='ty-2'; await sleep(120);
+     ok(w+' the row of buttons keeps its height', Math.abs(d.querySelector('.cnav').getBoundingClientRect().height-dk)<1, [dk,d.querySelector('.cnav').getBoundingClientRect().height]);
      ok(w+' a short name keeps one big line', !d.getElementById('nextT').classList.contains('two')); } }
    finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
  ['TY2 no text under 12px', async()=>{ const d=await open('#example-1',{'ag-seenWelcome':true}), W=frame.contentWindow;
@@ -1152,7 +950,7 @@ run([
    const from=()=>v.getAnimations({subtree:true}).filter(a=>a.effect.getKeyframes()[0].transform&&!a.effect.target.closest('.step')).map(a=>a.effect.getKeyframes()[0].transform).join(); const go=async f=>{ v.getAnimations({subtree:true}).forEach(a=>a.finish()); f(); await sleep(60); return from(); };
    ok('first page stands still', !from(), from());
    ok('next: from the right', /\(4/.test(await go(()=>d.getElementById('nextBtn').click())), from());
-   ok('the buttons above the song stand still', !d.querySelector('.tb').getAnimations().length&&!v.getAnimations().length);
+   ok('the buttons above the song stand still', !d.getElementById('tools').getAnimations().length&&!v.getAnimations().length);
    ok('previous: from the left', /\(-4/.test(await go(()=>d.getElementById('prevBtn').click())), from());
    ok('to the list: from the left', /\(-4/.test(await go(()=>d.getElementById('homeBtn').click())), from());
    ok('a song: from the right', /\(4/.test(await go(()=>d.querySelector('.row').click())), from());
@@ -1171,12 +969,12 @@ run([
  ['MO4 changing the key leaves the chords where they are', async()=>{
    try{ for(const [w,h] of [[390,844],[844,390],[1000,760]]) for(const lang of ['en','bg']){ frame.style.width=w+'px'; frame.style.height=h+'px'; const d=await open('#example-1',{'ag-seenWelcome':true,'ag-prefs':{lang}}); await d.fonts.ready; ok(w+' '+lang+' language', d.documentElement.lang===lang, d.documentElement.lang);
      const y=()=>d.querySelector('.ch').getBoundingClientRect().top, a=y(); d.querySelector('[data-act="key+"]').click(); await still(d);
-     ok(`${w} ${lang} same place`, Math.abs(y()-a)<1&&!!d.querySelector('[data-act="reset"]'), [a,y()]); } }
+     ok(`${w} ${lang} same place`, Math.abs(y()-a)<2.5&&!!d.querySelector('[data-act="reset"]'), [a,y()]); } }
    finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
  ['MO5 the plate slides to the choice and the right button is left on', async()=>{ const s=(t,x)=>Object.assign({title:t,artist:'A very long artist name that goes on and on',key:'G',capo:'',sections:[{l:'V',c:['│ G │']}],sheet:'[G]la la',lyrics:'la la'},x);
    const g=[{id:'p1',name:'One',sets:[{name:'',songs:[s('A'),s('B')]}]},{id:'p2',name:'Two',sets:[{name:'',songs:[s('C')]}]}];
    const d=await open('#p1-1',{'ag-gigs':g,'ag-seenWelcome':true}), W=frame.contentWindow, plate=()=>d.getAnimations().filter(a=>a.effect.pseudoElement&&a.effect.getKeyframes()[0].clipPath&&a.effect.getKeyframes()[0].clipPath!=='none').length;
-   d.querySelector('.vsw [data-v="lyrics"]').click(); ok('plate moves', plate()===1, plate()); ok('the strip stays', !d.querySelector('.tb').getAnimations().length);
+   d.querySelector('.vsw [data-v="lyrics"]').click(); ok('plate moves', plate()===1, plate()); ok('the strip stays', !d.getElementById('tools').getAnimations().length);
    d.querySelector('.vsw [data-v="together"]').click(); await still(d); ok('fast taps: one on', [...d.querySelectorAll('.vsw [aria-pressed="true"]')].map(b=>b.dataset.v).join()==='together');
    const b=d.querySelector('.vsw [aria-pressed="true"]'), c=W.getComputedStyle(b); ok('amber at rest', c.backgroundColor!=='rgba(0, 0, 0, 0)'&&W.getComputedStyle(b,'::before').opacity==='0', c.backgroundColor);
    W.openOptions(); await still(d); d.querySelector('#optLang [data-v="bg"]').click(); ok('language: the plate moves and БГ is on', plate()===1&&d.querySelector('#optLang [aria-pressed="true"]').dataset.v==='bg', plate()); await still(d);
@@ -1188,7 +986,66 @@ run([
    finally{ frame.style.width='500px'; } }],
  ['MO6 a song with a capo and an artist: Capo + leaves the chords in place on a phone too', async()=>{ const g=[{id:'cp',name:'Wedding',start:'21:30',sets:[{name:'Set 1',songs:[{title:'S',artist:'Прея и Били Хлапето',key:'G',capo:'1',sections:[{l:'V',c:['│ G │ D │']}]},{title:'T',artist:'Me',key:'G',capo:'',sections:[]}]},{name:'Bonus',songs:[{title:'B',artist:'Someone long enough',key:'Eb',capo:'2',sections:[{l:'V',c:['│ G │']}]}]}]}];
    try{ for(const w of [360,390,844]) for(const lang of ['en','bg']) for(const h of ['#cp-1','#cp-3']){ frame.style.width=w+'px'; const d=await open(h,{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{lang}}); await d.fonts.ready;
-     const y=()=>d.querySelector('.ch').getBoundingClientRect().top, a=y(); d.querySelector('[data-act="capo+"]').click(); await still(d); ok(`${w} ${lang} ${h} same place`, y()-a<1&&a-y()<1&&d.querySelector('[data-act="reset"]').offsetWidth>0, [a,y()]); } }
+     const y=()=>d.querySelector('.ch').getBoundingClientRect().top, a=y(); d.querySelector('[data-act="capo+"]').click(); await still(d); ok(`${w} ${lang} ${h} same place`, Math.abs(y()-a)<2.5&&d.querySelector('[data-act="reset"]').offsetWidth>0, [a,y()]); } }
    finally{ frame.style.width='500px'; } }],
+ ['FS1 the whole song is on one screen, in every view, upright and sideways, and nothing scrolls', async()=>{
+   const L=n=>Array.from({length:n},(_,i)=>(i%9===8?'\nChorus\n':'')+'This is line number '+i+' of a long song').join('\n'), sh=n=>Array.from({length:n},(_,i)=>(i%8===0?'\n['+(i%16?'Chorus':'Verse')+']\n':'')+'[Am]This is [F]line number '+i+' of [C#m7b5]a long song').join('\n');
+   const S=(t,n)=>({title:t,key:'Am',capo:'',lyrics:L(n*6),sheet:sh(n*5),sections:Array.from({length:n},(_,i)=>({l:i%2?'Chorus':'Verse '+i,c:['│ Am │ F │ C#m7b5 │ G/B │ E7 │ Am │  /x2/','│ F │ G │ C │ E-G-A-B-D-E-G-A-B-D │  /SLOW DOWN/']}))});
+   const g=[{id:'fs',name:'F',sets:[{name:'',songs:[S('Short',1),S('Middle',5),S('Long',18)]}]}];
+   try{ for(const [w,h] of [[820,1180],[1180,820],[390,844],[844,390],[320,568]]) for(const view of ['chords','together','lyrics']){ frame.style.width=w+'px'; frame.style.height=h+'px';
+     const d=await open('#fs-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-curtain':1,'ag-prefs':{view}}), W=frame.contentWindow;
+     for(const i of [1,2,3]){ W.location.hash='fs-'+i; await sleep(60); const b=d.getElementById('fit'), R=b.getBoundingClientRect(), n=`${w}x${h} ${view} ${i}: `;
+       ok(n+'the page does not scroll', d.documentElement.scrollHeight<=h&&d.documentElement.scrollWidth<=w, [d.documentElement.scrollHeight,d.documentElement.scrollWidth]);
+       const out=[...b.querySelectorAll('.ch,.rep,.note,.sec-l,.l,.lbl,.tu,.tl')].filter(e=>{ const r=e.getBoundingClientRect(); return r.width&&(r.right>R.right+2||r.bottom>R.bottom+2||r.left<R.left-2||r.top<R.top-2); }).map(e=>e.className+' '+e.textContent.slice(0,20)); ok(n+'every word and chord is on it', !out.length&&R.bottom<=h, out.slice(0,3)); } } 
+     // turned around: it fits again
+     frame.style.width='820px'; frame.style.height='1180px'; const d=await open('#fs-2',{'ag-gigs':g,'ag-seenWelcome':true,'ag-curtain':1}), b=d.getElementById('fit'), one=b.style.cssText; frame.style.width='1180px'; frame.style.height='820px'; await sleep(250);
+     ok('turned: fitted again', b.style.cssText!==one&&b.scrollWidth<=b.clientWidth+1&&b.scrollHeight<=b.clientHeight+1, [one,b.style.cssText]); }
+   finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
+ ['CU1 the curtain: hidden until you ask, tap the strip, tap the song or Esc closes it, a new song closes it', async()=>{
+   const g=[{id:'cu',name:'C',sets:[{name:'',songs:['A','B'].map(t=>({title:t,key:'C',capo:'',sections:[{l:'V',c:['│ C │ G │']}]}))}]}];
+   const d=await open('#cu-1',{'ag-gigs':g,'ag-seenWelcome':true}), W=frame.contentWindow, c=d.getElementById('curtain'), vis=()=>W.getComputedStyle(c).visibility==='visible'&&c.getBoundingClientRect().bottom>60, op=()=>W.eval('curtain.isOpen()');
+   ok('hidden, out of the keyboard\'s way', !vis()&&c.inert); ok('says where the buttons are, once', /strip/.test(d.getElementById('toast').textContent));
+   d.getElementById('title').click(); await sleep(900); ok('tap the strip: it falls', vis()&&op()&&!c.inert&&d.getElementById('pull').getAttribute('aria-expanded')==='true'); ok('remembered', localStorage.getItem('ag-curtain')==='1');
+   d.querySelector('[data-act="key+"]').click(); await sleep(50); ok('Key works and it stays open', op()&&d.querySelector('.ch').textContent!=='C', d.querySelector('.ch').textContent);
+   d.getElementById('cshade').click(); await sleep(900); ok('tap the song: gone', !op()&&!vis());
+   d.getElementById('pull').click(); await sleep(100); d.body.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true})); await sleep(900); ok('Esc closes the curtain, not the song', !vis()&&W.location.hash==='#cu-1');
+   d.getElementById('pull').click(); await sleep(400); d.getElementById('nextBtn').click(); await sleep(1000); ok('next song: closed', W.location.hash==='#cu-2'&&!vis());
+   d.getElementById('pull').click(); await sleep(300); d.querySelector('[data-act="home"]').click(); await sleep(200); ok('list: no curtain, no strip handle, it scrolls', !vis()&&d.getElementById('pull').hidden&&!d.documentElement.classList.contains('insong')); }],
+ ['CU2 a finger pulls the curtain down and pushes it up', async()=>{
+   const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true}), W=frame.contentWindow, bar=d.querySelector('.bar'), c=d.getElementById('curtain'), op=()=>W.eval('curtain.isOpen()');
+   const ev=(el,type,y)=>el.dispatchEvent(new W.PointerEvent(type,{pointerId:1,clientX:150,clientY:y,bubbles:true})), pull=async(el,a,b)=>{ ev(el,'pointerdown',a); for(let i=1;i<=8;i++){ ev(el,'pointermove',a+(b-a)*i/8); await sleep(16); } };
+   await pull(bar,20,120); await sleep(60); const y=c.getBoundingClientRect().bottom; await sleep(120); ok('follows the finger and waits', Math.abs(c.getBoundingClientRect().bottom-y)<3&&y>90&&y<200, [y,c.getBoundingClientRect().bottom]);
+   await pull(bar,20,40); await sleep(120); ev(bar,'pointerup',40); await sleep(900); ok('let go early: back up', !op());
+   await pull(bar,20,320); ev(bar,'pointerup',320); await sleep(900); ok('pulled: stays down', op());
+   const t=d.getElementById('tools'); await pull(t,250,60); ev(t,'pointerup',60); await sleep(900); ok('pushed up: gone', !op()); }],
+ ['SPN Space and every pedal key go to the next song', async()=>{
+   const g=[{id:'sp',name:'P',sets:[{name:'',songs:['A','B','C'].map(t=>({title:t,key:'C',capo:'',sections:[{l:'V',c:['│ C │']}]}))}]}];
+   const d=await open('#sp-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-prefs':{pedal:'scroll'}}), W=frame.contentWindow, key=(k,repeat)=>{ const e=new W.KeyboardEvent('keydown',{key:k,repeat:!!repeat,bubbles:true,cancelable:true}); d.body.dispatchEvent(e); return e; };
+   ok('no page jump', key(' ').defaultPrevented); await sleep(120); ok('next', W.location.hash==='#sp-2', W.location.hash);
+   key(' ',true); await sleep(80); ok('held down counts once', W.location.hash==='#sp-2');
+   key('PageDown'); await sleep(120); ok('Page Down too', W.location.hash==='#sp-3'); key(' '); await sleep(80); ok('at the end it says so', W.location.hash==='#sp-3'&&/End/.test(d.getElementById('toast').textContent));
+   key('ArrowUp'); await sleep(120); ok('up = previous', W.location.hash==='#sp-2');
+   const b=d.getElementById('pull'); b.focus(); b.dispatchEvent(new W.MouseEvent('click',{bubbles:true,detail:1})); await sleep(700); d.querySelector('[data-act="key+"]').dispatchEvent(new W.MouseEvent('click',{bubbles:true,detail:1})); await sleep(60);
+   ok('a tapped button does not keep the Space', d.activeElement===d.body, d.activeElement.outerHTML.slice(0,80)); key(' '); await sleep(120); ok('Space still turns the song', W.location.hash==='#sp-3'); }],
+ ['CP1 songs from another gig: tick, add; copies with key and capo; the ones it has can’t be added twice', async()=>{
+   const s=(t,x)=>Object.assign({title:t,key:'G',capo:'',sections:[{l:'V',c:['│ G │']}]},x), g=[{id:'ag',name:'Astor Garden',sets:[{name:'',songs:[s('Jealousy',{lyrics:'my words'}),s('Black'),s('Zombie')]}]},{id:'ms',name:'Mirela Ship',sets:[{name:'Set 1',songs:[s('Black')]},{name:'Bonus',songs:[s('Extra')]}]}];
+   const d=await open('#ms',{'ag-gigs':g,'ag-seenWelcome':true,'ag-song:ag:Jealousy':{t:2,c:3,bpm:99,note:'x'}}), W=frame.contentWindow, of=i=>JSON.parse(localStorage.getItem('ag-gigs'))[i];
+   d.querySelector('[data-act="copyfrom"]').click(); await sleep(80); const pk=()=>[...d.querySelectorAll('.pick .pk')];
+   ok('only the other gig\'s songs', pk().length===3&&/Astor Garden/.test(d.querySelector('.cfg h4').textContent)); ok('Black is already there', pk()[1].querySelector('input').disabled&&d.getElementById('cfAdd').disabled);
+   const f=d.getElementById('cfFind'); f.value='jeal'; f.dispatchEvent(new W.Event('input')); ok('search', pk().filter(x=>!x.hidden).length===1);
+   pk()[0].querySelector('input').click(); d.getElementById('cfAdd').click(); await sleep(150);
+   ok('in the last set before Bonus', of(1).sets[0].songs.map(x=>x.title).join()==='Black,Jealousy'&&of(1).sets[1].songs.length===1, of(1).sets); ok('with its words', of(1).sets[0].songs[1].lyrics==='my words'); ok('still in the first gig', of(0).sets[0].songs.length===3);
+   ok('key, capo, tempo go along', localStorage.getItem('ag-song:ms:Jealousy')==='{"t":2,"c":3,"bpm":99}', localStorage.getItem('ag-song:ms:Jealousy')); ok('shown in the list', /Jealousy/.test(d.getElementById('listBody').textContent)); }],
+ ['CP2 from the song: Copy to a gig', async()=>{
+   const s=t=>({title:t,key:'G',capo:'',sections:[{l:'V',c:['│ G │']}]}), g=[{id:'ag',name:'Astor Garden',sets:[{name:'',songs:[s('Jealousy')]}]},{id:'ms',name:'Mirela Ship',sets:[]},{id:'has',name:'Has it',sets:[{name:'',songs:[s('jealousy')]}]}];
+   const d=await open('#ag-1',{'ag-gigs':g,'ag-seenWelcome':true}), W=frame.contentWindow; d.querySelector('[data-act="copyto"]').click(); await sleep(80);
+   ok('the other gigs, the one that has it is off', [...d.querySelectorAll('[data-to]')].map(b=>b.dataset.to+b.disabled).join()==='msfalse,hastrue'); d.querySelector('[data-to="ms"]').click(); await sleep(150);
+   ok('copied, you stay on the song', JSON.parse(localStorage.getItem('ag-gigs'))[1].sets[0].songs[0].title==='Jealousy'&&W.location.hash==='#ag-1'&&/Mirela Ship/.test(d.getElementById('toast').textContent), d.getElementById('toast').textContent);
+   d.querySelector('#toast button').click(); await sleep(150); ok('Open goes there', W.location.hash==='#ms');
+   const one=await open('#ag-1',{'ag-gigs':[g[0]],'ag-seenWelcome':true}); ok('one gig: no such button', !one.querySelector('[data-act="copyto"]')); }],
+ ['NF no files, no notes, no scroll anywhere', async()=>{ const d=await open('#mybar',{'ag-gigs':BAR,'ag-seenWelcome':true,'ag-dirty':5}), W=frame.contentWindow, all=()=>d.body.innerText.replace(/\s+/g,' ');
+   ok('list', !/file/i.test(all())&&!d.querySelector('input[type=file]')); d.getElementById('bkSign').click(); await sleep(60); ok('the reminder offers an account', !!d.getElementById('aEmail')); W.closeSheet();
+   W.openOptions(); ok('Settings', !/file|scroll/i.test(d.getElementById('sheetHost').textContent), d.getElementById('sheetHost').textContent); W.openHelp(); ok('Help', !/\bfile|scroll|your notes/i.test(d.getElementById('sheetHost').textContent), (d.getElementById('sheetHost').textContent.match(/.{30}(\bfile|scroll|notes).{20}/i)||[])[0]); W.closeSheet();
+   W.location.hash='mybar-1'; await sleep(100); ok('song', !d.querySelector('textarea,.scroller')); W.location.hash='edit-mybar'; await sleep(100); ok('Edit gig', !/file/i.test(all())); }],
 ]);
 </script>

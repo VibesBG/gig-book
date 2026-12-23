@@ -14,7 +14,7 @@
       "capo": "",
       "bpm": 69,
       "tip": {
-       "en": "Tap a chord to see how to play it. Use Key − / + to move the song up or down. Tap ♩ 69 for the metronome.",
+       "en": "Tap a chord to see how to play it. Key − / + moves the song up or down. ♩ 69 is the metronome.",
        "bg": "Натисни акорд, за да видиш как се хваща. С Тон − / + местиш песента нагоре или надолу. Натисни ♩ 69 за метронома."
       },
       "sections": [
@@ -62,8 +62,8 @@
       "capo": "",
       "bpm": 72,
       "tip": {
-       "en": "Try Capo + : the chord shapes change but the song still sounds the same. Press ▶ to auto-scroll, and swipe to move between songs.",
-       "bg": "Пробвай Капо + : позициите на акордите се сменят, но песента звучи същото. Натисни ▶ за авто-скрол и плъзни, за да сменяш песните."
+       "en": "Try Capo + : the chord shapes change but the song still sounds the same. Swipe the song to move to the next one.",
+       "bg": "Пробвай Капо + : позициите на акордите се сменят, но песента звучи същото. Плъзни песента, за да минеш на следващата."
       },
       "sections": [
        {
@@ -111,8 +111,8 @@
       "bpm": 80,
       "beats": 3,
       "tip": {
-       "en": "This song has chords and lyrics. Switch between them with Chords | Together | Lyrics at the top. Singers can set Aa › Open songs in › Lyrics.",
-       "bg": "Тази песен има акорди и текст. Сменяй ги с Акорди | Заедно | Текст горе. Певците могат да изберат Aa › Отваряй песните в › Текст."
+       "en": "This song has chords and lyrics. Switch between them with Chords | Together | Lyrics. Singers can set Aa › Open songs in › Lyrics.",
+       "bg": "Тази песен има акорди и текст. Сменяй ги с Акорди | Заедно | Текст. Певците могат да изберат Aa › Отваряй песните в › Текст."
       },
       "sections": [
        {
