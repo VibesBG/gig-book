@@ -1027,6 +1027,12 @@ run([
    key('ArrowUp'); await sleep(120); ok('up = previous', W.location.hash==='#sp-2');
    const b=d.getElementById('pull'); b.focus(); b.dispatchEvent(new W.MouseEvent('click',{bubbles:true,detail:1})); await sleep(700); d.querySelector('[data-act="key+"]').dispatchEvent(new W.MouseEvent('click',{bubbles:true,detail:1})); await sleep(60);
    ok('a tapped button does not keep the Space', d.activeElement===d.body, d.activeElement.outerHTML.slice(0,80)); key(' '); await sleep(120); ok('Space still turns the song', W.location.hash==='#sp-3'); }],
+ ['CU4 pulled far too low the cloth stays under the strip and goes back; pulling marks no text', async()=>{
+   const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true,'ag-curtain':1}), W=frame.contentWindow, bar=d.querySelector('.bar'), c=d.getElementById('curtain'), top=()=>c.getBoundingClientRect().top-160-bar.getBoundingClientRect().bottom;
+   const ev=(el,type,y)=>el.dispatchEvent(new W.PointerEvent(type,{pointerId:1,clientX:150,clientY:y,bubbles:true}));
+   for(const el of [bar,d.getElementById('tools')]){ W.eval('curtain.set(true)'); await sleep(900); const home=c.getBoundingClientRect().top; ev(el,'pointerdown',20); for(const y of [60,300,900,3000]){ ev(el,'pointermove',y); await sleep(50); ok(el.className+' '+y+': no gap above the cloth', top()<=0, top()); }
+     ok(el.className+' it does stretch a little', c.getBoundingClientRect().top-home>20&&c.getBoundingClientRect().top-home<48, c.getBoundingClientRect().top-home); ev(el,'pointerup',3000); await sleep(900); ok(el.className+' back in place, open', Math.abs(c.getBoundingClientRect().top-home)<1&&W.eval('curtain.isOpen()')); }
+   ok('text can not be marked', W.getComputedStyle(d.querySelector('#tools .sub')).userSelect==='none'); }],
  ['SPE Space is the next song also after the curtain was opened and closed from the keyboard', async()=>{
    const g=[{id:'se',name:'P',sets:[{name:'',songs:['A','B','C'].map(t=>({title:t,key:'C',capo:'',sections:[{l:'V',c:['│ C │']}]}))}]}];
    const d=await open('#se-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-curtain':1}), W=frame.contentWindow, key=k=>{ const e=new W.KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}); d.activeElement.dispatchEvent(e); return e; };

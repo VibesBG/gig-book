@@ -551,7 +551,7 @@ html.insong,.insong body{height:100%;margin:0;overflow:hidden;overscroll-behavio
 .fit .empty{padding:18vh 0 0}
 
 /* ---- the curtain: falls from behind the title strip, one smooth movement (curtain in the script) ---- */
-.curtain{--cloth:color-mix(in srgb,var(--accent) 11%,var(--panel));position:absolute;left:0;right:0;z-index:6;top:calc(46px + env(safe-area-inset-top,0px));visibility:hidden;touch-action:none;will-change:transform}
+.curtain{--cloth:color-mix(in srgb,var(--accent) 11%,var(--panel));position:absolute;left:0;right:0;z-index:6;top:calc(46px + env(safe-area-inset-top,0px));visibility:hidden;touch-action:none;user-select:none;-webkit-user-select:none;will-change:transform}
 @media (max-height:480px){ .curtain{top:calc(38px + env(safe-area-inset-top,0px))} }
 .curtain.live,.insong .curtain{visibility:visible}   /* in a song it waits above the screen, already drawn, so the first pull does not stutter */
 .insong .bar::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:env(safe-area-inset-top,0px);background:var(--bg)}   /* the cloth never shows above the strip, behind the clock */
@@ -1623,7 +1623,8 @@ const curtain=(()=>{
   let g=null, dragged=false;
   const down=e=>{ if(cur<0||e.button>0||e.target.closest('#beat')||e.currentTarget===el&&e.target.closest('button')) return; dragged=false; measure(); g={id:e.pointerId,on:e.currentTarget,y0:e.clientY,from:y,ly:e.clientY,lt:e.timeStamp,sp:0}; };
   const move=e=>{ if(!g||e.pointerId!==g.id) return; const d=e.clientY-g.y0; if(!held){ if(Math.abs(d)<7) return; if(calm()) return; held=dragged=true; try{ g.on.setPointerCapture(g.id); }catch(_){} g.y0=e.clientY; run(); }
-    const f=full(); let to=g.from+e.clientY-g.y0; if(to>f) to=f+(to-f)*.25; to=Math.max(0,to); const dt=Math.max(1,e.timeStamp-g.lt); g.sp=.6*g.sp+.4*(e.clientY-g.ly)/dt*1000; g.ly=e.clientY; g.lt=e.timeStamp; y=to; v=g.sp; };
+    const f=full(); let to=g.from+e.clientY-g.y0; if(to>f){ const o=to-f; to=f+48*o/(o+160); }   // pulled too far the cloth stretches less and less, never 48px: there is 160px of it above the buttons
+    to=Math.max(0,to); const dt=Math.max(1,e.timeStamp-g.lt); g.sp=.6*g.sp+.4*(e.clientY-g.ly)/dt*1000; g.ly=e.clientY; g.lt=e.timeStamp; y=to; v=g.sp; };
   const up=e=>{ if(!g||e.pointerId!==g.id) return; const sp=e.timeStamp-g.lt>90?0:g.sp; g=null; if(!held) return; held=false; v=Math.max(-2600,Math.min(2600,sp)); state(sp>250?true:sp<-250?false:y>full()*.45); if(open) store.set('curtain',1); run(); };
   [document.querySelector('.bar'),el].forEach(x=>x.addEventListener('pointerdown',down));
   addEventListener('pointermove',move); addEventListener('pointerup',up); addEventListener('pointercancel',up);
