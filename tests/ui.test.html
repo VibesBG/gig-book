@@ -1047,5 +1047,18 @@ run([
    ok('list', !/file/i.test(all())&&!d.querySelector('input[type=file]')); d.getElementById('bkSign').click(); await sleep(60); ok('the reminder offers an account', !!d.getElementById('aEmail')); W.closeSheet();
    W.openOptions(); ok('Settings', !/file|scroll/i.test(d.getElementById('sheetHost').textContent), d.getElementById('sheetHost').textContent); W.openHelp(); ok('Help', !/\bfile|scroll|your notes/i.test(d.getElementById('sheetHost').textContent), (d.getElementById('sheetHost').textContent.match(/.{30}(\bfile|scroll|notes).{20}/i)||[])[0]); W.closeSheet();
    W.location.hash='mybar-1'; await sleep(100); ok('song', !d.querySelector('textarea,.scroller')); W.location.hash='edit-mybar'; await sleep(100); ok('Edit gig', !/file/i.test(all())); }],
+ ['ST1 the strip: the key beside the open song, the next song on the right after an arrow', async()=>{
+   const s=(t,k)=>({title:t,key:k,capo:'',sections:[{l:'V',c:['│ C │ G │']}]}), g=[{id:'st',name:'S',sets:[{name:'',songs:[s('First song','C'),s('A rather long name for the next song','G')]}]}];
+   try{ for(const w of [320,390,820]){ frame.style.width=w+'px'; const d=await open('#st-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-curtain':1}), r=id=>d.getElementById(id).getBoundingClientRect();
+     ok(w+' the key', d.getElementById('keyNow').textContent==='C', d.getElementById('keyNow').textContent); ok(w+' right beside the title', r('keyNow').left>=r('title').right&&r('keyNow').left-r('title').right<20, [r('title').right,r('keyNow').left]);
+     ok(w+' next: arrow and name, no key', !!d.querySelector('#now svg')&&d.getElementById('now').textContent==='A rather long name for the next song'); ok(w+' at the right end, nothing overlaps', r('now').left>=r('keyNow').right&&r('pull').left-r('now').right<20&&r('pull').right<=w, [r('keyNow').right,r('now').left,r('now').right,r('pull').left]);
+     d.querySelector('[data-act="key+"]').click(); await sleep(40); ok(w+' follows Key', /^(C#|Db)$/.test(d.getElementById('keyNow').textContent), d.getElementById('keyNow').textContent);
+     frame.contentWindow.step(1); await sleep(120); ok(w+' last song: nothing on the right', !d.getElementById('now').textContent&&d.getElementById('keyNow').textContent==='G'); } }
+   finally{ frame.style.width='500px'; } }],
+ ['AH1 the next song is measured before you ask, out of sight, and comes out the same', async()=>{
+   const s=n=>({title:'S'+n,key:'C',capo:'',sections:Array.from({length:n},(_,i)=>({l:'Part '+i,c:['│ C │ G │ Am │ F │']}))}), g=[{id:'ah',name:'A',sets:[{name:'',songs:[s(2),s(9),s(5)]}]}];
+   const d=await open('#ah-2',{'ag-gigs':g,'ag-seenWelcome':true,'ag-curtain':1}), W=frame.contentWindow, look=()=>d.getElementById('fit').style.cssText+d.getElementById('fit').className, n=()=>W.eval('fitMem.size');
+   await sleep(1400); ok('both neighbours are ready', n()===3, n()); ok('nothing left behind', d.querySelectorAll('.song').length===1&&W.eval('SONGS[cur].title')==='S9');
+   W.step(1); await sleep(100); const a=look(); ok('no new measuring', n()===3, n()); W.eval('fitMem.clear();fitSong()'); ok('the same size as measured on screen', look()===a, [a,look()]); }],
 ]);
 </script>

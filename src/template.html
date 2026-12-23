@@ -506,11 +506,13 @@ html.insong,.insong body{height:100%;margin:0;overflow:hidden;overscroll-behavio
 .insong .bar h1{font-size:25px}
 .insong .bar h1.two{font-size:17px;line-height:1}
 .insong #optBtn{display:none}
-.now{display:none}
-.insong .now{flex:none;max-width:46%;display:flex;align-items:baseline;gap:12px;font-family:var(--f-cond);font-weight:800;font-size:18px;white-space:nowrap;overflow:hidden}
-.now .k{color:var(--accent)}
+.now,.keynow{display:none}
+.insong .bar h1{flex:0 1 auto;min-width:0}
+.insong .keynow{display:block;flex:none;font-family:var(--f-cond);font-weight:800;font-size:20px;white-space:nowrap;color:var(--accent)}
+.insong .now{flex:0 1 auto;min-width:0;max-width:40%;margin-left:auto;display:flex;align-items:center;gap:7px;font-family:var(--f-cond);font-weight:800;font-size:18px;white-space:nowrap;overflow:hidden}
+.now svg{flex:none;color:var(--muted)}
 .now .nx{color:var(--muted);font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:699px){ .now .nx{display:none} }
+@media (max-width:699px){ .insong .bar{gap:9px} .insong .now{max-width:32%;gap:5px} .now .nx{font-size:14px} .insong .keynow{font-size:17px} }
 .pull{flex:none;width:44px;height:44px;padding:0;border:0;background:none;color:var(--accent);cursor:pointer;display:grid;place-items:center}
 .pull[hidden]{display:none}
 .pull svg{transition:transform .35s var(--ease)}
@@ -555,7 +557,8 @@ html.insong,.insong body{height:100%;margin:0;overflow:hidden;overscroll-behavio
 /* the folds: as wide as the scallops of the hem, and more cloth above so a bounce never shows a gap */
 .curtain::before{content:"";position:absolute;inset:-160px 0 0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.2) 0,rgba(0,0,0,0) calc(var(--fold,64px)*.28),rgba(255,255,255,.045) calc(var(--fold,64px)*.5),rgba(0,0,0,0) calc(var(--fold,64px)*.72),rgba(0,0,0,.2) var(--fold,64px)) var(--cloth)}
 [data-theme="light"] .curtain::before{background:repeating-linear-gradient(90deg,rgba(60,30,0,.09) 0,rgba(60,30,0,0) calc(var(--fold,64px)*.3),rgba(60,30,0,0) calc(var(--fold,64px)*.7),rgba(60,30,0,.09) var(--fold,64px)) var(--cloth)}
-.hem{position:absolute;left:0;top:calc(100% - 1px);width:100%;height:70px;overflow:visible;filter:drop-shadow(0 10px 10px rgba(0,0,0,.4))}
+.hem{position:absolute;left:0;top:calc(100% - 1px);width:100%;height:70px;overflow:visible}
+.hem .drop{fill:#000;opacity:.28;transform:translateY(7px)}   /* a second edge instead of a blur: a blur is drawn again every frame */
 .hem .cloth{fill:var(--cloth)}
 .hem .fold{fill:url(#foldG)}
 .hem .fd{stop-color:#000;stop-opacity:.2}.hem .f0{stop-color:#000;stop-opacity:0}.hem .fl{stop-color:#fff;stop-opacity:.045}
@@ -623,6 +626,7 @@ details.menu[open]>.pop{transform-origin:0 0;animation:pop-in .16s var(--ease)}
   <header class="bar">
     <button class="tool" id="homeBtn" aria-label="All songs" hidden>☰</button>
     <h1 id="title">Gig Book</h1>
+    <span class="keynow" id="keyNow"></span>
     <button class="tool stopclick" id="beat" aria-label="Stop the click" hidden><span class="beat"></span><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect width="14" height="14" rx="2.5" fill="currentColor"/></svg></button>
     <a class="tool info" id="aboutBtn" href="welcome.html" aria-label="What is Gig Book?" hidden><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="7.6" r="1.4" fill="currentColor"/><rect x="10.9" y="10.4" width="2.2" height="7" rx="1.1" fill="currentColor"/></svg></a>
     <button class="tool" id="optBtn" aria-label="Display settings">Aa</button>
@@ -631,7 +635,7 @@ details.menu[open]>.pop{transform-origin:0 0;animation:pop-in .16s var(--ease)}
   </header>
   <main id="view"></main>
   <div class="cshade" id="cshade"></div>
-  <div class="curtain" id="curtain" inert><div class="tools" id="tools"></div><svg class="hem" id="hem" aria-hidden="true"><defs><linearGradient id="foldG" gradientUnits="userSpaceOnUse" spreadMethod="repeat" x1="0" y1="0" x2="64" y2="0"><stop class="fd"/><stop class="f0" offset=".28"/><stop class="fl" offset=".5"/><stop class="f0" offset=".72"/><stop class="fd" offset="1"/></linearGradient></defs><path class="cloth"/><path class="fold"/><path class="trim"/></svg></div>
+  <div class="curtain" id="curtain" inert><div class="tools" id="tools"></div><svg class="hem" id="hem" aria-hidden="true"><defs><linearGradient id="foldG" gradientUnits="userSpaceOnUse" spreadMethod="repeat" x1="0" y1="0" x2="64" y2="0"><stop class="fd"/><stop class="f0" offset=".28"/><stop class="fl" offset=".5"/><stop class="f0" offset=".72"/><stop class="fd" offset="1"/></linearGradient></defs><path class="drop"/><path class="cloth"/><path class="fold"/><path class="trim"/></svg></div>
 </div>
 <div id="sheetHost"></div>
 <div class="toast" id="toast" role="status"></div>
@@ -850,7 +854,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=27;
+const ABOUT_V=28;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -999,7 +1003,7 @@ function offerUpdate(){ if(updReady&&cur<0&&editing==null&&!sheetOpen()) toast(t
 // In a song the top bar slides away while you scroll down and comes back as soon as you scroll up, so the song
 // gets the whole screen. It stays while the metronome runs (the beat blinks there) and on the gig page.
 // a song takes the whole screen (inSong), every other page scrolls as usual
-function inSong(on){ document.documentElement.classList.toggle('insong',on); $('pull').hidden=!on; if(!on){ curtain.shut(); $('now').textContent=''; } }
+function inSong(on){ document.documentElement.classList.toggle('insong',on); $('pull').hidden=!on; if(!on){ curtain.shut(); $('now').textContent=$('keyNow').textContent=''; } }
 let switchedGig=false;
 function showList(){
   cur=-1; inSong(false); songWake(false); setTimeout(offerUpdate,600); $('homeBtn').hidden=true; $('title').textContent=LIST.name; aboutBtn(true); fitNames();
@@ -1355,33 +1359,9 @@ function openTabEditor(song,idx){
   });
 }
 const lyricsHTML=text=>parseLyrics(text).map(s=>`<p class="st${s.rep?' cho':''}">${s.label?`<span class="lbl">${esc(s.label)}</span>`:''}${s.lines.map(l=>`<span class="l">${esc(l)}</span>`).join('')}</p>`).join('');
-function showSong(i){
-  if(cur!==i){ forceView=null; curtain.set(false); }
-  cur=i; store.set('last-'+LIST.id,i);
-  const s=SONGS[i], k=C(s), st=sstate(s), c0=+k.capo||0;
-  const shift=st.t-(st.c-c0);
-  const shapeKey=keyName(k.key,shift), soundKey=keyName(k.key,c0+st.t), flats=useFlats(shapeKey);
-  const bpm=bpmOf(s), mode=curMode=modeOf(s);
-  const tabs=s.tabs||[], ed=!LIST.ex&&canEdit(LIST.id), moved=!!(st.t||st.c!==c0);
-  const vsw=`<div class="vsw" role="group" aria-label="${tr('Show')}"><button data-act="view" data-v="chords" aria-pressed="${mode==='chords'}">${tr('Chords')}</button><button data-act="view" data-v="together" aria-pressed="${mode==='together'}"${s.sheet?'':' class="off" aria-disabled="true"'}>${tr('Together')}</button><button data-act="view" data-v="lyrics" aria-pressed="${mode==='lyrics'}"${s.lyrics||s.sheet?'':' class="off" aria-disabled="true"'}>${tr('Lyrics')}</button></div>`;
-  const p=SONGS[i-1], n=SONGS[i+1];
-  inSong(true); $('homeBtn').hidden=true; aboutBtn(false); songWake(true);
-  $('now').innerHTML=`<span class="k">${esc(soundKey)}${st.c&&mode!=='lyrics'?' · '+tr('capo')+' '+st.c:''}</span>${n?`<span class="nx">› ${esc(n.title)}</span>`:''}`;
-  $('title').innerHTML=`<span class="num">${s.no}</span>${esc(s.title)}`;
-  $('tools').innerHTML=`<div class="crow cnav"><button class="tbtn" data-act="home" aria-label="${tr('All songs')}">☰<span class="tx"> ${tr('All songs')}</span></button>
-     <button class="nav" id="prevBtn" data-act="prev"${p?'':' disabled'}><small>${tr('‹ Previous')}</small><b id="prevT">${esc(p?p.title:'—')}</b></button>
-     <button class="nav next" id="nextBtn" data-act="next"${n?'':' disabled'}><small>${tr('Next ›')}</small><b id="nextT">${esc(n?n.title:tr('End of setlist'))}</b></button></div>
-   <div class="crow">${vsw}
-     <div class="step${st.t?' moved':''}"><button data-act="key-" aria-label="${tr('Key down a semitone')}">−</button><span class="v"><small>${tr('Key')}</small><b>${esc(soundKey)}</b></span><button data-act="key+" aria-label="${tr('Key up a semitone')}">+</button></div>
-     <div class="step${st.c!==c0?' moved':''}"><button data-act="capo-" aria-label="${tr('Capo down')}">−</button><span class="v"><small>${tr('Capo')}</small><b>${st.c||'–'}</b></span><button data-act="capo+" aria-label="${tr('Capo up')}">+</button></div></div>
-   <div class="crow"><button class="tbtn" data-act="tempo">♩ ${bpm||'–'} <small>BPM</small></button>
-     ${mode==='lyrics'?'':`<button class="tbtn" data-act="chords">${tr('Diagrams')}</button>`}
-     ${ed?`<button class="tbtn" data-act="edit">${tr('✎ Edit')}</button>`:''}
-     ${mode!=='lyrics'&&ed?`<button class="tbtn" data-act="tabnew">${tr('＋ Add a tab')}</button>`+tabs.map((x,j)=>`<button class="tbtn" data-act="tabedit" data-i="${j}" aria-label="${tr('Edit the tab')}: ${esc(x.l||tr('Tab'))}">✎ ${esc(x.l||tr('Tab'))}</button>`).join(''):''}
-     ${GIGS.length>(LIST.ex?0:1)?`<button class="tbtn" data-act="copyto">${tr('Copy to a gig')}</button>`:''}
-     <button class="tbtn" data-act="settings" aria-label="${tr('Settings')}">Aa</button></div>
-   <p class="sub">${s.artist?`<span><b>${esc(s.artist)}</b></span>`:''}<span class="where">${esc(LIST.name)} · ${esc(s.set)} · ${tr('{0} of {1}',s.idx+1,SONGS.length)}</span>${setLeft(s)}${moved?`<span>${tr('Original:')} <b>${esc(keyName(k.key,c0))}${c0?' · '+tr('capo')+' '+c0:''}</b> <button class="tbtn reset" data-act="reset">${tr('Reset')}</button></span>`:''}${mode==='chords'&&k!==s?`<span>${tr('Chords from {0}',esc(k.list.name))}</span>`:''}${tabs.length&&shift&&mode!=='lyrics'?`<span>${tr('The frets moved with the key. ✎ edits the tab as it was written.')}</span>`:''}</p>${s.tip?`<p class="tip">${esc(s.tip[prefs.lang]||s.tip.en||'')}</p>`:''}`;
-  let h='<article class="song"><div class="fit" id="fit">';
+function songBody(s,mode){
+  const k=C(s), st=sstate(s), shift=st.t-(st.c-(+k.capo||0)), flats=useFlats(keyName(k.key,shift)), tabs=s.tabs||[];
+  let h='';
   if(mode==='lyrics') h+=s.lyrics||s.sheet?`<div class="lyrics">${lyricsHTML(s.lyrics||sheetPlain(s.sheet))}</div>`:`<p class="empty">${LIST.ex?'':tr('No lyrics yet. Tap ✎ Edit to add them.')}</p>`;
   else if(mode==='together') h+=togetherHTML(s.sheet,shift,flats,tabs);
   else { const parts=[], secPart=[]; k.sections.forEach(sec=>{ if(sec.l||!parts.length) parts.push(sec.l); secPart.push(parts.length-1); });
@@ -1396,43 +1376,107 @@ function showSong(i){
     if(secPart[si+1]!==secPart[si]) h+=TB(pl.at[secPart[si]]);
   }); h+=TB(pl.end); }
   if(mode==='chords'&&!k.sections.length) h+=`<p class="empty">${LIST.ex?'':tr('No chords yet. Tap ✎ Edit to add them.')}</p>`;
-  view.innerHTML=h+'</div></article>';
+  return h;
+}
+function showSong(i){
+  if(cur!==i){ forceView=null; curtain.set(false); }
+  cur=i; store.set('last-'+LIST.id,i);
+  const s=SONGS[i], k=C(s), st=sstate(s), c0=+k.capo||0;
+  const shift=st.t-(st.c-c0);
+  const shapeKey=keyName(k.key,shift), soundKey=keyName(k.key,c0+st.t), flats=useFlats(shapeKey);
+  const bpm=bpmOf(s), mode=curMode=modeOf(s);
+  const tabs=s.tabs||[], ed=!LIST.ex&&canEdit(LIST.id), moved=!!(st.t||st.c!==c0);
+  const vsw=`<div class="vsw" role="group" aria-label="${tr('Show')}"><button data-act="view" data-v="chords" aria-pressed="${mode==='chords'}">${tr('Chords')}</button><button data-act="view" data-v="together" aria-pressed="${mode==='together'}"${s.sheet?'':' class="off" aria-disabled="true"'}>${tr('Together')}</button><button data-act="view" data-v="lyrics" aria-pressed="${mode==='lyrics'}"${s.lyrics||s.sheet?'':' class="off" aria-disabled="true"'}>${tr('Lyrics')}</button></div>`;
+  const p=SONGS[i-1], n=SONGS[i+1];
+  inSong(true); $('homeBtn').hidden=true; aboutBtn(false); songWake(true);
+  $('keyNow').textContent=soundKey+(st.c&&mode!=='lyrics'?' · '+tr('capo')+' '+st.c:'');
+  $('now').innerHTML=n?`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${esc(tr('Next ›').replace(/\s*›/,''))}"><path d="M4 12h15M13 6l6 6-6 6"/></svg><span class="nx">${esc(n.title)}</span>`:'';
+  $('title').innerHTML=`<span class="num">${s.no}</span>${esc(s.title)}`;
+  $('tools').innerHTML=`<div class="crow cnav"><button class="tbtn" data-act="home" aria-label="${tr('All songs')}">☰<span class="tx"> ${tr('All songs')}</span></button>
+     <button class="nav" id="prevBtn" data-act="prev"${p?'':' disabled'}><small>${tr('‹ Previous')}</small><b id="prevT">${esc(p?p.title:'—')}</b></button>
+     <button class="nav next" id="nextBtn" data-act="next"${n?'':' disabled'}><small>${tr('Next ›')}</small><b id="nextT">${esc(n?n.title:tr('End of setlist'))}</b></button></div>
+   <div class="crow">${vsw}
+     <div class="step${st.t?' moved':''}"><button data-act="key-" aria-label="${tr('Key down a semitone')}">−</button><span class="v"><small>${tr('Key')}</small><b>${esc(soundKey)}</b></span><button data-act="key+" aria-label="${tr('Key up a semitone')}">+</button></div>
+     <div class="step${st.c!==c0?' moved':''}"><button data-act="capo-" aria-label="${tr('Capo down')}">−</button><span class="v"><small>${tr('Capo')}</small><b>${st.c||'–'}</b></span><button data-act="capo+" aria-label="${tr('Capo up')}">+</button></div></div>
+   <div class="crow"><button class="tbtn" data-act="tempo">♩ ${bpm||'–'} <small>BPM</small></button>
+     ${mode==='lyrics'?'':`<button class="tbtn" data-act="chords">${tr('Diagrams')}</button>`}
+     ${ed?`<button class="tbtn" data-act="edit">${tr('✎ Edit')}</button>`:''}
+     ${mode!=='lyrics'&&ed?`<button class="tbtn" data-act="tabnew">${tr('＋ Add a tab')}</button>`+tabs.map((x,j)=>`<button class="tbtn" data-act="tabedit" data-i="${j}" aria-label="${tr('Edit the tab')}: ${esc(x.l||tr('Tab'))}">✎ ${esc(x.l||tr('Tab'))}</button>`).join(''):''}
+     ${GIGS.length>(LIST.ex?0:1)?`<button class="tbtn" data-act="copyto">${tr('Copy to a gig')}</button>`:''}
+     <button class="tbtn" data-act="settings" aria-label="${tr('Settings')}">Aa</button></div>
+   <p class="sub">${s.artist?`<span><b>${esc(s.artist)}</b></span>`:''}<span class="where">${esc(LIST.name)} · ${esc(s.set)} · ${tr('{0} of {1}',s.idx+1,SONGS.length)}</span>${setLeft(s)}${moved?`<span>${tr('Original:')} <b>${esc(keyName(k.key,c0))}${c0?' · '+tr('capo')+' '+c0:''}</b> <button class="tbtn reset" data-act="reset">${tr('Reset')}</button></span>`:''}${mode==='chords'&&k!==s?`<span>${tr('Chords from {0}',esc(k.list.name))}</span>`:''}${tabs.length&&shift&&mode!=='lyrics'?`<span>${tr('The frets moved with the key. ✎ edits the tab as it was written.')}</span>`:''}</p>${s.tip?`<p class="tip">${esc(s.tip[prefs.lang]||s.tip.en||'')}</p>`:''}`;
+  view.innerHTML='<article class="song"><div class="fit" id="fit">'+songBody(s,mode)+'</div></article>';
   if(metro.on&&metro.song!==s){ if(metro.song&&metro.song.title===s.title&&metro.song.list&&metro.song.list.id===LIST.id) metro.song=s; else metroStop(); }
-  fitNames(); fitVsw(); fitSong(); curtain.sync();
+  fitNames(); fitVsw(); fitSong(); curtain.sync(); fitAhead();
   if(!store.get('curtain',0)&&!showSong.told){ showSong.told=true; toast(tr('The buttons are behind the strip on top: tap it or pull it down')); }
 }
 // The whole song on one screen, as big as it goes. It tries one to four columns, part names above or beside the chords, parts kept
 // whole or not, and lines that stay on one row (nicer to read, so they win unless wrapping is much bigger); then it looks for the size.
 const FITMAX=2.1, FITMIN=.12, fitMem=new Map();
-function fitSong(){
-  const box=$('fit'); if(!box||cur<0) return; const W=box.clientWidth, H=box.clientHeight; if(!W||!H) return;
-  const s=SONGS[cur], k=C(s), chords=curMode==='chords', together=curMode==='together', tabs=!!box.querySelector('.tab');
+let inkCtx=null; const inkMem=new Map();
+function ink(font,w){ const k=font+w; let x=inkMem.get(k); if(x===undefined){ inkCtx=inkCtx||document.createElement('canvas').getContext('2d'); inkCtx.font=font; x=inkCtx.measureText(w).width; if(inkMem.size>20000) inkMem.clear(); inkMem.set(k,x); } return x; }
+function fitPlan(box,W,H,together){
+  // the song as one long column, no line wrapped
+  box.classList.remove('side','whole'); box.classList.add('one'); box.style.columnCount='auto'; box.style.height='auto'; box.style.setProperty('--scale',1); if(together) clearTogether(box);
+  if(box.querySelector('.tab')){ fitS=1; fitTabs(); }
+  const B=box.getBoundingClientRect(), rows=[], parts=[...box.querySelectorAll('.sec,.st,.tst')], fonts=new Map(); let end=B.top;
+  box.querySelectorAll('.sec-l,.lbl,.ln,.l,.tl,.tab').forEach(e=>{ if(e.closest('.tab')&&!e.matches('.tab')) return; const r=e.getBoundingClientRect(); if(!r.height) return;
+    const cs=e.matches('.ln')?null:getComputedStyle(e), row={part:parts.indexOf(e.closest('.sec,.st,.tst')),gap:Math.max(0,r.top-end),h:r.height,x:r.left-B.left,label:e.matches('.sec-l,.lbl'),p:[],sp:0,hang:0,more:r.height,bare:0}; end=r.bottom;
+    if(row.label){ rows.push(row); return; }
+    if(e.matches('.tab')){ const sv=[...e.querySelectorAll('.tsv')], sh=sv.length?sv[0].getBoundingClientRect().height+4:0; row.tab={w:sv.reduce((a,x)=>a+x.getBoundingClientRect().width,0),h:sh,head:r.height-sh*sv.length}; rows.push(row); return; }
+    if(e.matches('.ln,.hc,.tco')){ row.sp=e.matches('.ln')?6:e.matches('.tco')?parseFloat(cs.columnGap)||0:0; row.p=[...e.children].map(x=>({w:x.getBoundingClientRect().width,c:!e.matches('.hc')||!!x.querySelector('.tc')}));
+      if(e.matches('.hc')){ const tn=e.querySelector('.tn,.tc'); row.bare=tn?tn.getBoundingClientRect().height:0; } }
+    else { let f=fonts.get(e.className); if(!f) fonts.set(e.className,f=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`); row.sp=ink(f,' '); row.hang=e.matches('.l')?1.1*parseFloat(cs.fontSize):0; row.p=e.textContent.split(/\s+/).filter(Boolean).map(w=>({w:ink(f,w),c:true})); }
+    row.w=row.p.reduce((a,p)=>a+p.w,0)+row.sp*Math.max(0,row.p.length-1); rows.push(row); });
+  box.style.height=''; if(!rows.length) return [];
+  const tail=Math.max(0,box.querySelector('.lyrics')?14:0), chords=!!box.querySelector('.sec');
+  const GAP=24;
+  // does it fit at size s? The same as size 1 on a screen s times smaller
+  const ok=(k,s)=>{ const cw=(W/s-GAP*(k.n-1))/k.n, ch=H/s; let col=1, y=0, held=null;
+    const place=(gap,h)=>{ if(y&&y+gap+h>ch+.5){ col++; y=0; } if(h>ch+.5) return false; y+=(y?gap:0)+h; return col<=k.n; };
+    let part=-2, blockG=0, blockH=0; const flush=()=>{ if(!blockH) return true; const r=place(blockG,blockH); blockG=blockH=0; return r; };
+    for(const r of rows){ const x=k.side&&!r.label&&r.part>=0?112:r.x, room=cw-x-(r.hang||tail?tail:0); let g=r.gap;
+      if(r.label){ if(k.side&&chords){ held={g,h:0}; continue; } held={g,h:r.h}; continue; }
+      let hs;
+      if(r.tab) hs=[r.tab.head+r.tab.h*Math.max(1,Math.ceil(r.tab.w/Math.max(60,room-20)))];
+      else if(k.one||r.w<=room){ if(r.w>room+.5) return false; hs=[r.h]; }
+      else { let lines=1, plain=0, wide=0, has=false; r.p.forEach(p=>{ const add=(wide?r.sp:0)+p.w; if(wide&&wide+add>room){ if(!has) plain++; lines++; wide=p.w; has=p.c; } else { wide+=add; has=has||p.c; } if(p.w>room) lines=1e4; }); if(!has) plain++; if(lines>999) return false; hs=[r.h*lines-plain*r.bare]; }
+      let h=hs[0]; if(held){ const lead=held.h?held.h+g:0; g=held.g; h+=lead; held=null; }
+      if(k.whole&&r.part>=0){ if(r.part!==part){ if(!flush()) return false; blockG=g; blockH=h; part=r.part; } else blockH+=g+h; }
+      else { if(!flush()) return false; part=-2; if(!place(g,h)) return false; } }
+    return flush()&&(!held||place(held.g,held.h)); };
+  const all=[];
+  for(const one of [true,false]) for(let n=1;n<=4;n++) for(const side of chords?[true,false]:[false]) for(const whole of n>1?[true,false]:[false]){ const k={n,side,whole,one};
+    let lo=FITMIN, hi=Math.min(FITMAX,(W/n)/(one?90:chords?(side?270:150):190)); if(lo>hi||!ok(k,lo)) continue;
+    if(ok(k,hi)) lo=hi; else for(let i=0;i<9;i++){ const m=(lo+hi)/2; if(ok(k,m)) lo=m; else hi=m; } k.s=lo; all.push(k); }
+  const v=k=>k.s*(k.one?(k.s<.95?1.07:1.25):1)*(1-.02*k.n+(k.whole?.03:0));
+  return all.sort((a,b)=>v(b)-v(a));
+}
+function fitSong(box=$('fit'),s=SONGS[cur],mode=curMode){
+  if(!box||cur<0) return; const W=box.clientWidth, H=box.clientHeight; if(!W||!H) return;
+  const k=C(s), together=mode==='together', tabs=!!box.querySelector('.tab');
   const lines=[...box.querySelectorAll('.ln,.l,.tl')];
   // the same words and chords in the same space keep their size: a Key change must not move the music
-  const id=[curMode,W,H,prefs.simple,JSON.stringify([k.sections,s.sheet,s.lyrics,s.tabs])].join('|');
-  const put=c=>{ box.style.columnCount=c.n; box.classList.toggle('side',c.side); box.classList.toggle('whole',c.whole); box.classList.toggle('one',c.one); box.style.setProperty('--scale',c.s); fitS=c.s; if(tabs) fitTabs(); if(together) c.done?fitTogether():clearTogether(); };
+  const id=[mode,W,H,prefs.simple,JSON.stringify([k.sections,s.sheet,s.lyrics,s.tabs])].join('|');
+  const put=c=>{ box.style.columnCount=c.n; box.classList.toggle('side',c.side); box.classList.toggle('whole',c.whole); box.classList.toggle('one',c.one); box.style.setProperty('--scale',c.s); fitS=c.s; if(tabs) fitTabs(); if(together) c.done?fitTogether(box):clearTogether(box); };
   const fits=c=>{ put(c); return box.scrollWidth<=W+1&&box.scrollHeight<=H+1&&(!c.one||lines.every(l=>l.scrollWidth<=l.clientWidth+1)); };
   const old=fitMem.get(id); if(old){ let c=old; for(let i=0;i<30;i++){ if(fits(c)) return; c=Object.assign({},c,{s:c.s*.985}); } }   // Eb is wider than D: a touch smaller, in the same places
-  const search=one=>{ let best=null;
-    for(let n=1;n<=4;n++) for(const side of chords?[true,false]:[false]) for(const whole of n>1?[true,false]:[false]){
-      const top=Math.min(FITMAX,(W/n)/(one?90:chords?(side?270:150):190)); let lo=best?best.s*1.07:FITMIN, hi=top; if(lo>hi) continue;
-      const at=x=>fits({n,side,whole,one,s:x}); if(!at(lo)) continue;
-      if(at(hi)) lo=hi; else for(let i=0;i<7;i++){ const m=(lo+hi)/2; if(at(m)) lo=m; else hi=m; }
-      best={n,side,whole,one,s:lo}; }
-    return best; };
-  const a=search(true), b=a&&a.s>=FITMAX*.99?null:search(false);
-  let c=a&&(!b||a.s>=b.s*(b.s<.95?.93:.8))?a:b;   // small letters: size matters more than unbroken lines
-   if(!c) c={n:1,side:false,whole:false,one:false,s:FITMIN};
-  if(together){ // the wrapped rows without a chord lose their empty chord row: use the room that frees, or give back what the chords took
-    c.done=true; if(fits(c)) for(let i=0;i<8&&c.s*1.03<=FITMAX;i++){ const m=Object.assign({},c,{s:c.s*1.03}); if(!fits(m)) break; c=m; }
-    else for(let i=0;i<20&&!fits(c);i++) c=Object.assign({},c,{s:c.s*.97}); }
+  // measured once at size 1 (every size and gap follows --scale), the rest is arithmetic; the screen then only confirms the answer
+  const worth=k=>k.s*(k.one?(k.s<.95?1.07:1.25):1);   // unbroken lines are worth a little size, less so when the letters are small
+  let c=null, tried=0;
+  for(const p of fitPlan(box,W,H,together)){ if(tried>=(together?3:6)||(c&&worth(p)*1.06<=worth(c))) break; tried++;
+    let k=Object.assign(p,{done:together}), good=fits(k);
+    if(good) for(let i=0;i<8&&k.s*1.025<=FITMAX;i++){ const m=Object.assign({},k,{s:k.s*1.025}); if(!fits(m)) break; k=m; }
+    else for(let i=0;i<8&&!good;i++){ k=Object.assign({},k,{s:k.s*.975}); if(c&&worth(k)<=worth(c)) break; good=fits(k); }
+    if(good&&(!c||worth(k)>worth(c))) c=k; }
+  if(!c){ c={n:1,side:false,whole:false,one:false,s:.8,done:together}; for(let i=0;i<60&&!fits(c);i++) c=Object.assign({},c,{s:c.s*.93}); }
   put(c); if(fitMem.size>300) fitMem.clear(); fitMem.set(id,c);
 }
 // A long line wraps on a phone: the rows that got no chord drop the empty chord row above their words
 // A chord wider than its syllable reaches over the next syllables (like a printed songbook) unless it would run into the next chord.
-const clearTogether=()=>view.querySelectorAll('.tu.nc,.tu.push').forEach(u=>u.classList.remove('nc','push'));
-function fitTogether(){ clearTogether();   // read everything, then write: a song is laid out three times, not once a line
-  const L=[...view.querySelectorAll('.together .tl.hc')].map(l=>({l,us:[...l.querySelectorAll('.tu')],cs:[...l.querySelectorAll('.tu > .tc')]})), push=[], nc=[];
+const clearTogether=box=>box.querySelectorAll('.tu.nc,.tu.push').forEach(u=>u.classList.remove('nc','push'));
+function fitTogether(box){ clearTogether(box);   // read everything, then write: a song is laid out three times, not once a line
+  const L=[...box.querySelectorAll('.together .tl.hc')].map(l=>({l,us:[...l.querySelectorAll('.tu')],cs:[...l.querySelectorAll('.tu > .tc')]})), push=[], nc=[];
   L.forEach(({l,cs})=>{ const gap=parseFloat(getComputedStyle(l).fontSize)*.3, right=l.getBoundingClientRect().right;
     const R=cs.map(c=>{ const r=document.createRange(); r.selectNodeContents(c); return r.getBoundingClientRect(); });
     cs.forEach((c,i)=>{ const nx=R[i+1], limit=nx&&Math.abs(nx.top-R[i].top)<4?nx.left-gap:right; if(R[i].right>limit) push.push(c.parentNode); }); });
@@ -1451,8 +1495,15 @@ document.addEventListener('paste',e=>{ const el=e.target;
   const txt=(e.clipboardData&&e.clipboardData.getData('text/plain'))||''; if(!txt.trim()) return;
   const p=pasteSheet(txt); if(!p.sections.length&&!p.sheet) return;
   e.preventDefault(); openSongEditor(LIST.id,null,{text:txt}); });
+// While you play, the next song, the one before and this song's other views are measured out of sight: a tap then only draws them
+let aheadT=0, touchedAt=0; addEventListener('pointerdown',()=>{ touchedAt=performance.now(); },{passive:true,capture:true});
+function fitAhead(){ clearTimeout(aheadT); const at=cur, s=SONGS[cur], jobs=[[SONGS[cur+1]],[SONGS[cur-1]],...VIEWS.filter(m=>m!==curMode&&(m==='chords'||m==='together'&&s.sheet||m==='lyrics'&&(s.lyrics||s.sheet))).map(m=>[s,m])].filter(j=>j[0]&&!(j[0].tabs||[]).length);
+  const next=ms=>{ aheadT=setTimeout(()=>{ if(cur!==at||!jobs.length) return; if(!curtain.still()||sheetOpen()||document.hidden||performance.now()-touchedAt<400){ next(300); return; }
+    const [x,m]=jobs.shift(), mode=m||modeOf(x), was=fitS, el=document.createElement('article'); el.className='song'; el.style.visibility='hidden'; el.innerHTML='<div class="fit">'+songBody(x,mode)+'</div>';
+    view.append(el); try{ fitSong(el.firstChild,x,mode); }finally{ el.remove(); fitS=was; } next(60); },ms); };
+  next(450); }
 // A name too long for its line gets two smaller lines: on stage "Nothing Else Matter…" is not enough
-function fitNames(){ ['title','prevT','nextT'].forEach(id=>{ const e=$(id); if(!e) return; e.classList.remove('two'); if(e.scrollWidth>e.clientWidth+1) e.classList.add('two'); }); }
+function fitNames(){ const es=['title','prevT','nextT'].map($).filter(Boolean); es.forEach(e=>e.classList.remove('two')); es.filter(e=>e.scrollWidth>e.clientWidth+1).forEach(e=>e.classList.add('two')); }
 { let t; const all=()=>{ fitNames(); fitVsw(); fitSong(); curtain.sync(); };
   addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(all,60); });
   if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',()=>{ fitMem.clear(); all(); }); }   // the real letters are wider or narrower than the stand-ins
@@ -1526,9 +1577,9 @@ function thumb(box,from,line){ if(!box||calm()) return; const now=box.querySelec
 // Chords / Together / Lyrics: the music comes from the side the plate went to; the line above it stays
 const VIEWS=['chords','together','lyrics'];
 function viewIn(from){ const d=Math.sign(VIEWS.indexOf(curMode)-VIEWS.indexOf(from)); if(!d) return; thumb($('tools').querySelector('.vsw'),from);
-  [...view.querySelectorAll('.song>*')].forEach(e=>anim(e,[calm()?{opacity:.3}:{opacity:.2,transform:`translateX(${d*36}px)`},{opacity:1,transform:'none'}],calm()?120:280)); }
+  [...view.querySelectorAll('.song>*')].forEach(e=>anim(e,[calm()?{opacity:.3}:{opacity:.2,transform:`translateX(${d*36}px)`},{opacity:1,transform:'none'}],calm()?100:170)); }
 function slideIn(dir,same){ if(!dir) return; const from=calm()?{opacity:.3}:{opacity:.3,transform:`translateX(${dir*44}px)`};
-  const box=same&&view.querySelector('.song,.list'); (box?[...box.children].filter(e=>!e.matches('.switch')):[view]).forEach(e=>anim(e,[from,{opacity:1,transform:'none'}],calm()?120:240)); anim($('title'),[calm()?{opacity:.3}:{opacity:.3,transform:`translateX(${dir*20}px)`},{opacity:1,transform:'none'}],calm()?120:240); }
+  const box=same&&view.querySelector('.song,.list'); (box?[...box.children].filter(e=>!e.matches('.switch')):[view]).forEach(e=>anim(e,[from,{opacity:1,transform:'none'}],calm()?100:160)); anim($('title'),[calm()?{opacity:.3}:{opacity:.3,transform:`translateX(${dir*20}px)`},{opacity:1,transform:'none'}],calm()?100:160); }
 // Key or Capo: the number rolls the way you pressed, and the chords that changed light up for a moment
 function tick(act,run){ const chs=()=>[...view.querySelectorAll('.ch,.tc[data-ch]')], was=chs().map(c=>c.dataset.ch), up=act.endsWith('+')?1:-1;
   const val=()=>{ const st=$('tools').querySelector(`[data-act="${act}"]`); return st&&st.closest('.step').querySelector('b'); }, had=val()&&val().textContent;
@@ -1547,18 +1598,18 @@ function flip(run){ const rows=()=>[...view.querySelectorAll('.items .it')], nam
 // weaker spring and pulls on its neighbours, so the edge lags, swings and settles. A finger can pull it down and push it up.
 const HEM=30;
 const curtain=(()=>{
-  const el=$('curtain'), tools=$('tools'), [cloth,fold,trim]=$('hem').querySelectorAll('path');
+  const el=$('curtain'), tools=$('tools'), [drop,cloth,fold,trim]=$('hem').querySelectorAll('path');
   let open=false, y=0, v=0, H=0, W=0, N=0, pts=[], raf=0, last=0, held=false, resting=true;   // y: how much of the cloth is out, in px
   const full=()=>H+HEM;
   function measure(){ const w=el.clientWidth, n=Math.max(6,Math.round(w/64)); H=tools.offsetHeight; if(n!==N||w!==W){ N=n; W=w; pts=Array.from({length:n+1},()=>({y,v:0})); el.style.setProperty('--fold',W/N+'px'); $('foldG').setAttribute('x2',W/N); } }
   function draw(){ el.style.transform=`translateY(${(y-full()).toFixed(1)}px)`;
     const f=W/N, at=pts.map(p=>HEM-12+Math.max(8-HEM,Math.min(30,p.y-y))); let d='';
     for(let i=N;i>0;i--) d+=` Q${((i-.5)*f).toFixed(1)} ${((at[i]+at[i-1])/2+13).toFixed(1)} ${((i-1)*f).toFixed(1)} ${at[i-1].toFixed(1)}`;
-    const edge=`M${W} ${at[N].toFixed(1)}${d}`; [cloth,fold].forEach(p=>p.setAttribute('d',edge+`V0H${W}Z`)); trim.setAttribute('d',edge); }
+    const edge=`M${W} ${at[N].toFixed(1)}${d}`; [drop,cloth,fold].forEach(p=>p.setAttribute('d',edge+`V0H${W}Z`)); trim.setAttribute('d',edge); }
   function rest(){ cancelAnimationFrame(raf); raf=0; last=0; resting=true; y=open?full():0; v=0; pts.forEach(p=>{ p.y=y; p.v=0; }); el.classList.toggle('live',open); draw(); }
   function frame(t){ const dt=Math.min(last?(t-last)/1000:1/60,1/30); last=t; const to=open?full():0, n=4, h=dt/n; let busy=held;
     for(let s=0;s<n;s++){
-      if(!held){ v+=(190*(to-y)-21*v)*h; y+=v*h; }
+      if(!held){ v+=(420*(to-y)-33*v)*h; y+=v*h; }
       pts.forEach((p,i)=>{ const u=Math.abs(i/N-.5)*2, a=pts[i-1]||p, b=pts[i+1]||p; p.v+=((230-110*u)*(y-p.y)+9*(v*.55-p.v)+120*((a.y+b.y)/2-p.y))*h; });
       pts.forEach(p=>{ p.y+=p.v*h; }); }
     if(Math.abs(y-to)>.4||Math.abs(v)>5||pts.some(p=>Math.abs(p.y-y)>.4||Math.abs(p.v)>5)) busy=true;
@@ -1566,7 +1617,7 @@ const curtain=(()=>{
   function run(){ resting=false; el.classList.add('live'); if(!raf){ last=0; raf=requestAnimationFrame(frame); } }
   function state(on){ const was=open; open=on; el.inert=!on; $('pull').setAttribute('aria-expanded',on); $('cshade').classList.toggle('on',on); if(on&&!was) $('toast').classList.remove('on'); return was!==on; }
   // the rows drop onto the cloth one after another
-  const rows=()=>{ if(!calm()) [...tools.children].forEach((r,i)=>r.animate([{opacity:0,transform:'translateY(-34px)'},{opacity:1,transform:'none'}],{duration:420,delay:40+i*55,easing:'cubic-bezier(.2,1.3,.4,1)',fill:'backwards'})); };
+  const rows=()=>{ if(!calm()) [...tools.children].forEach((r,i)=>r.animate([{opacity:0,transform:'translateY(-34px)'},{opacity:1,transform:'none'}],{duration:260,delay:i*28,easing:'cubic-bezier(.2,1.3,.4,1)',fill:'backwards'})); };
   function set(on){ if(on&&(cur<0||sheetOpen())) return; const fresh=y<4; if(!state(on)) return; measure(); if(on) store.set('curtain',1);
     if(calm()){ rest(); if(on) anim(el,[{opacity:0},{opacity:1}],120); } else { if(on&&fresh) rows(); run(); }
     if(byKeys) (on?tools.querySelector('[data-act="next"]:not(:disabled),[data-act]'):$('pull')).focus({preventScroll:true}); }
@@ -1580,7 +1631,7 @@ const curtain=(()=>{
   addEventListener('pointermove',move); addEventListener('pointerup',up); addEventListener('pointercancel',up);
   document.querySelector('.bar').addEventListener('click',e=>{ if(cur<0||e.target.closest('#beat')) return; if(dragged){ dragged=false; return; } set(!open); });
   $('cshade').addEventListener('click',()=>set(false));
-  return { set, isOpen:()=>open,
+  return { set, isOpen:()=>open, still:()=>resting&&!g,
     shut(){ state(false); held=false; g=null; if(N) rest(); else el.classList.remove('live'); },   // at once: you left the song
     sync(){ measure(); if(resting) rest(); } };   // the buttons were drawn again: the same place, maybe another height
 })();

@@ -219,6 +219,7 @@ en:{
     gig:['The whole gig','Sets, a break and a start time. Every song shows when it starts and how long the gig runs. Tap a song to open it.']},
   newsH:'What’s new',
   news:[
+    ['2026-12-23','Much faster','The next song, the views and the curtain answer at once, on older tablets too. The key is now beside the name of the open song, and the next song is on the right, after the arrow.'],
     ['2026-12-23','The whole song on one screen','No more scrolling: every song is sized to fit the screen, in columns when that makes it bigger, upright and sideways. The buttons moved to a curtain: tap the strip with the title or pull it down. Space, or any pedal button, goes to the next song. Auto-scroll and the notes under a song are gone.'],
     ['2026-12-23','Take a song from one gig to another','＋ Add › ＋ From another gig: tick the songs and they are in. Or pull down the curtain of a song and tap Copy to a gig. Key, capo and tempo go with it.'],
     ['2026-12-23','No more files','Your gigs live in your account and are the same on every device, and the band joins with a link. Loading and saving files is gone.'],
@@ -303,6 +304,7 @@ bg:{
     gig:['Цялото участие','Сетове, почивка и начален час. До всяка песен пише кога започва и колко трае цялото участие. Натисни песен, за да я отвориш.']},
   newsH:'Какво ново',
   news:[
+    ['2026-12-23','Много по-бързо','Следващата песен, изгледите и завесата реагират веднага, и на по-стари таблети. Тонът вече е до името на отворената песен, а следващата песен е вдясно, след стрелката.'],
     ['2026-12-23','Цялата песен на един екран','Край на скрола: всяка песен се оразмерява да се побере на екрана, на колони, когато така е по-едра, и изправено, и легнало. Бутоните са на завеса: натисни лентата със заглавието или я дръпни надолу. Интервалът и всяко копче на педала минават на следващата песен. Авто-скролът и бележките под песента ги няма.'],
     ['2026-12-23','Песен от едно участие в друго','＋ Добави › ＋ От друго участие: отмяташ песните и са вътре. Или дръпни завесата на песента и натисни „Копирай в участие“. Тонът, капото и темпото отиват с нея.'],
     ['2026-12-23','Без файлове','Участията са в профила ти и са еднакви на всяко устройство, а групата влиза с линк. Зареждането и записването на файлове го няма.'],
@@ -480,7 +482,7 @@ document.querySelectorAll('#langSw button').forEach(b=>b.onclick=()=>{ if(b.data
 render();
 if(location.hash==='#get'&&!installed()) document.getElementById('get').scrollIntoView({block:'start',behavior:'instant'});   // the short link …/gig-book/get
 // the app's ⓘ shows a dot until this number has been seen; bump it with every new item in news
-const NEWS_V=27; try{ localStorage.setItem('gb-about-seen',String(NEWS_V)); }catch(e){}
+const NEWS_V=28; try{ localStorage.setItem('gb-about-seen',String(NEWS_V)); }catch(e){}
 </script>
 </body>
 </html>
