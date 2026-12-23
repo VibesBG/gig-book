@@ -1,7 +1,7 @@
 // Offline support. The app is saved on the first visit, so it opens at a venue with no internet.
 // Pages open at once from the saved copy. The app then asks for the newest page (?gbcheck), which is saved here,
 // and offers Update when it changed. Other files: the newest if it comes within 3 s, else the saved copy.
-const CACHE='gig-book-v60';
+const CACHE='gig-book-v61';
 const FILES=['./','welcome.html','manifest.webmanifest','pick-192.png','pick-512.png','pick-180.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(k=>k.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).catch(()=>{}).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&/^(gig-book|chords-sheet|setlists)-/.test(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

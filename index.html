@@ -525,7 +525,7 @@ html.insong,.insong body{height:100%;margin:0;overflow:hidden;overscroll-behavio
 @media (max-width:699px){ .insong .bar{gap:9px} .insong .now{max-width:32%;gap:5px} .now .nx{font-size:14px} .insong .keynow{font-size:17px} }
 .pull{flex:none;width:44px;height:44px;padding:0;border:0;background:none;color:var(--accent);cursor:pointer;display:grid;place-items:center}
 .pull[hidden]{display:none}
-.pull svg{transition:transform .35s var(--ease)}
+.pull svg{transition:transform .3s var(--ease)}
 .pull[aria-expanded="true"] svg{transform:rotate(180deg)}
 .insong .stopclick{height:38px}
 .insong #view{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:pinch-zoom}
@@ -560,11 +560,12 @@ html.insong,.insong body{height:100%;margin:0;overflow:hidden;overscroll-behavio
 .fit.one .l,.fit.one .tl{white-space:pre;overflow-wrap:normal}
 .fit .empty{padding:18vh 0 0}
 
-/* ---- the curtain: falls from behind the title strip, its hem swings (curtain in the script) ---- */
+/* ---- the curtain: falls from behind the title strip, one smooth movement (curtain in the script) ---- */
 .curtain{--cloth:color-mix(in srgb,var(--accent) 11%,var(--panel));position:absolute;left:0;right:0;z-index:6;top:calc(46px + env(safe-area-inset-top,0px));visibility:hidden;touch-action:none;will-change:transform}
 @media (max-height:480px){ .curtain{top:calc(38px + env(safe-area-inset-top,0px))} }
-.curtain.live{visibility:visible}
-/* the folds: as wide as the scallops of the hem, and more cloth above so a bounce never shows a gap */
+.curtain.live,.insong .curtain{visibility:visible}   /* in a song it waits above the screen, already drawn, so the first pull does not stutter */
+.insong .bar::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:env(safe-area-inset-top,0px);background:var(--bg)}   /* the cloth never shows above the strip, behind the clock */
+/* the folds: as wide as the scallops of the hem, and more cloth above so pulling it too far never shows a gap */
 .curtain::before{content:"";position:absolute;inset:-160px 0 0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.2) 0,rgba(0,0,0,0) calc(var(--fold,64px)*.28),rgba(255,255,255,.045) calc(var(--fold,64px)*.5),rgba(0,0,0,0) calc(var(--fold,64px)*.72),rgba(0,0,0,.2) var(--fold,64px)) var(--cloth)}
 [data-theme="light"] .curtain::before{background:repeating-linear-gradient(90deg,rgba(60,30,0,.09) 0,rgba(60,30,0,0) calc(var(--fold,64px)*.3),rgba(60,30,0,0) calc(var(--fold,64px)*.7),rgba(60,30,0,.09) var(--fold,64px)) var(--cloth)}
 .hem{position:absolute;left:0;top:calc(100% - 1px);width:100%;height:70px;overflow:visible}
@@ -574,8 +575,8 @@ html.insong,.insong body{height:100%;margin:0;overflow:hidden;overscroll-behavio
 .hem .fd{stop-color:#000;stop-opacity:.2}.hem .f0{stop-color:#000;stop-opacity:0}.hem .fl{stop-color:#fff;stop-opacity:.045}
 [data-theme="light"] .hem .fd{stop-color:#3c1e00;stop-opacity:.09}
 .hem .trim{fill:none;stroke:var(--accent);stroke-width:3;stroke-linejoin:round}
-.cshade{position:absolute;inset:0;z-index:5;background:var(--shade);opacity:0;pointer-events:none;transition:opacity .25s}
-.cshade.on{opacity:.5;pointer-events:auto}
+.cshade{position:absolute;inset:0;z-index:5;background:var(--shade);opacity:0;pointer-events:none}   /* its darkness follows the cloth (curtain in the script) */
+.cshade.on{pointer-events:auto}
 .tools{position:relative;max-width:980px;margin:0 auto;padding:8px 14px 2px;display:grid;gap:8px;max-height:calc(100dvh - 90px);overflow-y:auto;scrollbar-width:none}
 .crow{display:flex;flex-wrap:wrap;gap:8px}
 .crow .tbtn,.crow .step{flex:1 1 auto;justify-content:center}
@@ -1802,7 +1803,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=28;
+const ABOUT_V=29;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -1941,7 +1942,7 @@ function songRow(x,showGig,snip,at){
 }
 // A new version: the app opens at once from the saved copy (sw.js), then asks the site whether there is a newer one.
 // The newer one is saved right away; you're offered Update only on the gig page, never in the middle of a song or an editor.
-const BUILD='9209141c9819'; let updReady=false, updAt=0;
+const BUILD='bc39ab0dbdd3'; let updReady=false, updAt=0;
 function checkUpdate(){
   if(DEMO||!navigator.serviceWorker||!navigator.serviceWorker.controller||updReady||Date.now()-updAt<60000) return; updAt=Date.now();
   fetch(location.pathname+'?gbcheck='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
@@ -2542,38 +2543,35 @@ function flip(run){ const rows=()=>[...view.querySelectorAll('.items .it')], nam
     const d=t-r.getBoundingClientRect().top; if(d&&!calm()) anim(r,[{transform:`translateY(${d}px)`},{transform:'none'}],240); });
   return ret; }
 // a closed sheet slides out as a picture of itself: it is out of the page at once, so nothing can press it or find it
-// The curtain with the song's buttons. The cloth is a spring that falls from the strip; every point of the hem hangs from it on its own
-// weaker spring and pulls on its neighbours, so the edge lags, swings and settles. A finger can pull it down and push it up.
+// The curtain with the song's buttons: one heavy cloth, one movement. It is lowered, slows down and stops exactly in place, never past it.
+// The hem has no movement of its own: its bow follows the speed of the cloth, so it is straight again the moment the cloth stops.
 const HEM=30;
 const curtain=(()=>{
-  const el=$('curtain'), tools=$('tools'), [drop,cloth,fold,trim]=$('hem').querySelectorAll('path');
-  let open=false, y=0, v=0, H=0, W=0, N=0, pts=[], raf=0, last=0, held=false, resting=true;   // y: how much of the cloth is out, in px
-  const full=()=>H+HEM;
-  function measure(){ const w=el.clientWidth, n=Math.max(6,Math.round(w/64)); H=tools.offsetHeight; if(n!==N||w!==W){ N=n; W=w; pts=Array.from({length:n+1},()=>({y,v:0})); el.style.setProperty('--fold',W/N+'px'); $('foldG').setAttribute('x2',W/N); } }
+  const el=$('curtain'), tools=$('tools'), shade=$('cshade'), [drop,cloth,fold,trim]=$('hem').querySelectorAll('path');
+  let open=false, y=0, v=0, H=0, W=0, N=0, raf=0, py=0, last=0, held=false, resting=true, bow=0;   // y: how much of the cloth is out, in px; v: its speed; bow: how far the speed bends the hem, -1..1
+  const full=()=>H+HEM+10;   // 10: its shadow is out of sight too
+  function measure(){ const w=el.clientWidth, n=Math.max(6,Math.round(w/64)); H=tools.offsetHeight; if(n!==N||w!==W){ N=n; W=w; el.style.setProperty('--fold',W/N+'px'); $('foldG').setAttribute('x2',W/N); } }
   function draw(){ el.style.transform=`translateY(${(y-full()).toFixed(1)}px)`;
-    const f=W/N, at=pts.map(p=>HEM-12+Math.max(8-HEM,Math.min(30,p.y-y))); let d='';
-    for(let i=N;i>0;i--) d+=` Q${((i-.5)*f).toFixed(1)} ${((at[i]+at[i-1])/2+13).toFixed(1)} ${((i-1)*f).toFixed(1)} ${at[i-1].toFixed(1)}`;
+    shade.style.opacity=(.5*Math.max(0,Math.min(1,y/full()))).toFixed(3);
+    const f=W/N, dip=13*(1-.45*Math.abs(bow)), at=Array.from({length:N+1},(_,i)=>{ const u=2*i/N-1; return HEM-12-11*bow*(1-u*u); }); let d='';   // the middle trails behind, the sides hang on the edges of the screen
+    for(let i=N;i>0;i--) d+=` Q${((i-.5)*f).toFixed(1)} ${((at[i]+at[i-1])/2+dip).toFixed(1)} ${((i-1)*f).toFixed(1)} ${at[i-1].toFixed(1)}`;
     const edge=`M${W} ${at[N].toFixed(1)}${d}`; [drop,cloth,fold].forEach(p=>p.setAttribute('d',edge+`V0H${W}Z`)); trim.setAttribute('d',edge); }
-  function rest(){ cancelAnimationFrame(raf); raf=0; last=0; resting=true; y=open?full():0; v=0; pts.forEach(p=>{ p.y=y; p.v=0; }); el.classList.toggle('live',open); draw(); }
-  function frame(t){ const dt=Math.min(last?(t-last)/1000:1/60,1/30); last=t; const to=open?full():0, n=4, h=dt/n; let busy=held;
-    for(let s=0;s<n;s++){
-      if(!held){ v+=(420*(to-y)-33*v)*h; y+=v*h; }
-      pts.forEach((p,i)=>{ const u=Math.abs(i/N-.5)*2, a=pts[i-1]||p, b=pts[i+1]||p; p.v+=((230-110*u)*(y-p.y)+9*(v*.55-p.v)+120*((a.y+b.y)/2-p.y))*h; });
-      pts.forEach(p=>{ p.y+=p.v*h; }); }
-    if(Math.abs(y-to)>.4||Math.abs(v)>5||pts.some(p=>Math.abs(p.y-y)>.4||Math.abs(p.v)>5)) busy=true;
-    if(!busy){ rest(); return; } draw(); raf=requestAnimationFrame(frame); }
-  function run(){ resting=false; el.classList.add('live'); if(!raf){ last=0; raf=requestAnimationFrame(frame); } }
+  function rest(){ cancelAnimationFrame(raf); raf=0; last=0; resting=true; y=open?full():0; v=bow=0; el.classList.toggle('live',open); draw(); }
+  function frame(t){ const dt=Math.min(last?(t-last)/1000:1/60,1/30); last=t; const to=open?full():0;
+    if(held) v=(y-py)/dt;
+    else { const w=open?13:19, x=y-to; v=Math.max(-w*Math.abs(x),Math.min(w*Math.abs(x),v)); const k=v+w*x, e=Math.exp(-w*dt); y=to+(x+k*dt)*e; v=(v-w*k*dt)*e; }   // a critically damped spring, solved exactly: the fastest way there without passing it, at any frame rate; the speed limit keeps a hard flick from passing it too
+    py=y; bow+=(Math.max(-1,Math.min(1,v/1500))-bow)*(1-Math.exp(-dt/.045));
+    if(!held&&Math.abs(y-to)<.4&&Math.abs(v)<6&&Math.abs(bow)<.02){ rest(); return; } draw(); raf=requestAnimationFrame(frame); }
+  function run(){ resting=false; el.classList.add('live'); if(!raf){ last=0; py=y; raf=requestAnimationFrame(frame); } }
   function state(on){ const was=open; open=on; el.inert=!on; $('pull').setAttribute('aria-expanded',on); $('cshade').classList.toggle('on',on); if(on&&!was) $('toast').classList.remove('on'); return was!==on; }
-  // the rows drop onto the cloth one after another
-  const rows=()=>{ if(!calm()) [...tools.children].forEach((r,i)=>r.animate([{opacity:0,transform:'translateY(-34px)'},{opacity:1,transform:'none'}],{duration:260,delay:i*28,easing:'cubic-bezier(.2,1.3,.4,1)',fill:'backwards'})); };
-  function set(on){ if(on&&(cur<0||sheetOpen())) return; const fresh=y<4; if(!state(on)) return; measure(); if(on) store.set('curtain',1);
-    if(calm()){ rest(); if(on) anim(el,[{opacity:0},{opacity:1}],120); } else { if(on&&fresh) rows(); run(); }
-    if(byKeys) (on?tools.querySelector('[data-act="next"]:not(:disabled),[data-act]'):$('pull')).focus({preventScroll:true}); }
+  function set(on){ if(on&&(cur<0||sheetOpen())) return; if(!state(on)) return; measure(); if(on) store.set('curtain',1);
+    if(calm()){ rest(); if(on) anim(el,[{opacity:0},{opacity:1}],120); } else run();
+    if(byKeys) (on?tools.querySelector('[data-act="next"]:not(:disabled)')||tools.querySelector('[data-act]'):$('pull')).focus({preventScroll:true}); }
   // pulling: the strip and the cloth itself follow the finger
   let g=null, dragged=false;
   const down=e=>{ if(cur<0||e.button>0||e.target.closest('#beat')||e.currentTarget===el&&e.target.closest('button')) return; dragged=false; measure(); g={id:e.pointerId,on:e.currentTarget,y0:e.clientY,from:y,ly:e.clientY,lt:e.timeStamp,sp:0}; };
-  const move=e=>{ if(!g||e.pointerId!==g.id) return; const d=e.clientY-g.y0; if(!held){ if(Math.abs(d)<7) return; if(calm()) return; held=dragged=true; try{ g.on.setPointerCapture(g.id); }catch(_){} if(g.from<4&&d>0) rows(); run(); }
-    const f=full(); let to=g.from+d; if(to>f) to=f+(to-f)*.25; to=Math.max(0,to); const dt=Math.max(1,e.timeStamp-g.lt); g.sp=.6*g.sp+.4*(e.clientY-g.ly)/dt*1000; g.ly=e.clientY; g.lt=e.timeStamp; y=to; v=g.sp; };
+  const move=e=>{ if(!g||e.pointerId!==g.id) return; const d=e.clientY-g.y0; if(!held){ if(Math.abs(d)<7) return; if(calm()) return; held=dragged=true; try{ g.on.setPointerCapture(g.id); }catch(_){} g.y0=e.clientY; run(); }
+    const f=full(); let to=g.from+e.clientY-g.y0; if(to>f) to=f+(to-f)*.25; to=Math.max(0,to); const dt=Math.max(1,e.timeStamp-g.lt); g.sp=.6*g.sp+.4*(e.clientY-g.ly)/dt*1000; g.ly=e.clientY; g.lt=e.timeStamp; y=to; v=g.sp; };
   const up=e=>{ if(!g||e.pointerId!==g.id) return; const sp=e.timeStamp-g.lt>90?0:g.sp; g=null; if(!held) return; held=false; v=Math.max(-2600,Math.min(2600,sp)); state(sp>250?true:sp<-250?false:y>full()*.45); if(open) store.set('curtain',1); run(); };
   [document.querySelector('.bar'),el].forEach(x=>x.addEventListener('pointerdown',down));
   addEventListener('pointermove',move); addEventListener('pointerup',up); addEventListener('pointercancel',up);
@@ -3343,7 +3341,7 @@ document.addEventListener('touchend',e=>{
 // A button tapped with a finger gives the focus back, so a pedal sending Space/Enter reaches the song instead of pressing it again
 document.addEventListener('click',e=>{ if(e.detail>0){ const b=e.target.closest&&e.target.closest('button'); if(b&&!b.closest('.sheet')) setTimeout(()=>{ if(document.activeElement===b) b.blur(); },0); } },true);
 function pedalDir(e){ const k=e.key;
-  if(k==='PageDown'||k==='ArrowDown'||k==='ArrowRight'||k==='MediaTrackNext'||((k===' '||k==='Enter')&&(e.target===document.body||e.target===document.documentElement||e.target.classList.contains('sheet')))) return 1;
+  if(k==='PageDown'||k==='ArrowDown'||k==='ArrowRight'||k==='MediaTrackNext'||((k===' '||k==='Enter')&&(e.target===document.body||e.target===document.documentElement||e.target.classList.contains('sheet')))||k===' '&&e.target.id==='pull') return 1;   // Space is the next song even when the strip's arrow has the focus (after Esc); Enter opens the curtain there
   if(k==='PageUp'||k==='ArrowUp'||k==='ArrowLeft'||k==='MediaTrackPrevious') return -1;
   return 0; }
 document.addEventListener('keydown',e=>{

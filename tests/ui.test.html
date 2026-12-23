@@ -1027,6 +1027,12 @@ run([
    key('ArrowUp'); await sleep(120); ok('up = previous', W.location.hash==='#sp-2');
    const b=d.getElementById('pull'); b.focus(); b.dispatchEvent(new W.MouseEvent('click',{bubbles:true,detail:1})); await sleep(700); d.querySelector('[data-act="key+"]').dispatchEvent(new W.MouseEvent('click',{bubbles:true,detail:1})); await sleep(60);
    ok('a tapped button does not keep the Space', d.activeElement===d.body, d.activeElement.outerHTML.slice(0,80)); key(' '); await sleep(120); ok('Space still turns the song', W.location.hash==='#sp-3'); }],
+ ['SPE Space is the next song also after the curtain was opened and closed from the keyboard', async()=>{
+   const g=[{id:'se',name:'P',sets:[{name:'',songs:['A','B','C'].map(t=>({title:t,key:'C',capo:'',sections:[{l:'V',c:['│ C │']}]}))}]}];
+   const d=await open('#se-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-curtain':1}), W=frame.contentWindow, key=k=>{ const e=new W.KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}); d.activeElement.dispatchEvent(e); return e; };
+   key('Shift'); d.getElementById('pull').click(); await sleep(60); ok('Next has the focus', d.activeElement.id==='nextBtn', d.activeElement.id);
+   key('Escape'); await sleep(60); ok('Esc: back on the arrow, closed', d.activeElement.id==='pull'&&!W.eval('curtain.isOpen()')); ok('Space is ours', key(' ').defaultPrevented); await sleep(100); ok('next song, curtain still closed', W.location.hash==='#se-2'&&!W.eval('curtain.isOpen()'), W.location.hash);
+   ok('Enter is left to the arrow', !key('Enter').defaultPrevented&&W.location.hash==='#se-2'); }],
  ['CP1 songs from another gig: tick, add; copies with key and capo; the ones it has can’t be added twice', async()=>{
    const s=(t,x)=>Object.assign({title:t,key:'G',capo:'',sections:[{l:'V',c:['│ G │']}]},x), g=[{id:'ag',name:'Astor Garden',sets:[{name:'',songs:[s('Jealousy',{lyrics:'my words'}),s('Black'),s('Zombie')]}]},{id:'ms',name:'Mirela Ship',sets:[{name:'Set 1',songs:[s('Black')]},{name:'Bonus',songs:[s('Extra')]}]}];
    const d=await open('#ms',{'ag-gigs':g,'ag-seenWelcome':true,'ag-song:ag:Jealousy':{t:2,c:3,bpm:99,note:'x'}}), W=frame.contentWindow, of=i=>JSON.parse(localStorage.getItem('ag-gigs'))[i];
@@ -1060,5 +1066,14 @@ run([
    const d=await open('#ah-2',{'ag-gigs':g,'ag-seenWelcome':true,'ag-curtain':1}), W=frame.contentWindow, look=()=>d.getElementById('fit').style.cssText+d.getElementById('fit').className, n=()=>W.eval('fitMem.size');
    await sleep(1400); ok('both neighbours are ready', n()===3, n()); ok('nothing left behind', d.querySelectorAll('.song').length===1&&W.eval('SONGS[cur].title')==='S9');
    W.step(1); await sleep(100); const a=look(); ok('no new measuring', n()===3, n()); W.eval('fitMem.clear();fitSong()'); ok('the same size as measured on screen', look()===a, [a,look()]); }],
+ ['CU3 the curtain moves once and stops: never past its place, no swinging, also after a hard flick; closed, nothing of it shows', async()=>{
+   const d=await open('#mybar-1',{'ag-gigs':BAR,'ag-seenWelcome':true,'ag-curtain':1}), W=frame.contentWindow, c=d.getElementById('curtain'), sh=d.getElementById('cshade'), bar=d.querySelector('.bar'), at=()=>c.getBoundingClientRect().bottom;
+   const hem=()=>{ const n=d.querySelector('#hem .trim').getAttribute('d').match(/-?[\d.]+/g).map(Number); return n[1]-Math.min(...n.filter((x,i)=>i%2)); };
+   const hid=()=>Math.max(...[...d.querySelectorAll('#hem path')].map(p=>p.getBoundingClientRect().bottom))<=bar.getBoundingClientRect().bottom+.5; ok('closed: all of it is behind the strip', hid());
+   const rec=async f=>{ const a=[at()]; f(); const t0=performance.now(); while(performance.now()-t0<1100){ await new Promise(r=>W.requestAnimationFrame(r)); a.push(at()); } return a; }, once=a=>{ const s=Math.sign(a[a.length-1]-a[0]); return a.every((y,i)=>!i||(y-a[i-1])*s>=-.2); };
+   const o=await rec(()=>W.eval('curtain.set(true)')); ok('down: one movement', once(o)&&o[o.length-1]-o[0]>100); ok('the hem hangs level', Math.abs(hem())<.5, hem()); ok('the song is dimmed', +sh.style.opacity===.5, sh.style.opacity);
+   const q=await rec(()=>W.eval('curtain.set(false)')); ok('up: one movement', once(q)); ok('out of sight, not dimmed', hid()&&+sh.style.opacity===0, sh.style.opacity);
+   const ev=(type,y)=>bar.dispatchEvent(new W.PointerEvent(type,{pointerId:1,clientX:150,clientY:y,bubbles:true})); ev('pointerdown',10); for(let i=1;i<=4;i++){ ev('pointermove',10+i*30); await sleep(10); }
+   const f=await rec(()=>ev('pointerup',130)); ok('a hard flick: open, not past its place', once(f)&&Math.abs(f[f.length-1]-o[o.length-1])<1&&W.eval('curtain.isOpen()'), [Math.max(...f),o[o.length-1]]); }],
 ]);
 </script>
