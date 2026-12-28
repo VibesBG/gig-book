@@ -386,6 +386,7 @@ details.menu .mi:hover,details.menu .mi:focus-visible{background:var(--chip)}
 .tu{display:inline-flex;flex-direction:column;white-space:pre}
 .wd{display:inline-flex;align-items:flex-end;white-space:nowrap}
 .tu.nc .tn{display:none}
+.tj{color:var(--muted);padding:0 .45em}
 .tl.hc .tu:not(.push) > .tc{width:0;padding-right:0;overflow:visible}
 .tl.tnote{color:var(--muted);font-style:italic;font-size:.72em;line-height:1.3}
 .tc,.tn{display:block;min-height:1.15em;font-family:var(--f-cond);font-weight:800;font-size:.92em;line-height:1.15;color:var(--accent);padding-right:.35em;white-space:nowrap}
@@ -549,9 +550,10 @@ html.insong,.insong body{height:100%;margin:0;overflow:hidden;overscroll-behavio
 .fit .tab,.fit .l,.fit .tl{break-inside:avoid}
 .fit .lyrics,.fit .together{max-width:none;margin:0;font-size:calc(23px*var(--scale))}
 .fit .lyrics{line-height:1.32}
-.fit .together{line-height:1.2}
+.fit .together{line-height:1.16}
+.fit .tl{margin-bottom:.24em}
 .fit .st{margin-bottom:.7em;padding-block:0}
-.fit .tst{margin-bottom:.8em}
+.fit .tst{margin-bottom:.6em}
 .fit .lbl{break-after:avoid}
 .fit .tab{margin:0 0 calc(12px*var(--scale));padding:calc(8px*var(--scale)) calc(10px*var(--scale))}
 .fit .ch{white-space:normal;overflow-wrap:anywhere}
@@ -1803,7 +1805,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=29;
+const ABOUT_V=30;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -1942,7 +1944,7 @@ function songRow(x,showGig,snip,at){
 }
 // A new version: the app opens at once from the saved copy (sw.js), then asks the site whether there is a newer one.
 // The newer one is saved right away; you're offered Update only on the gig page, never in the middle of a song or an editor.
-const BUILD='2b787a5839ee'; let updReady=false, updAt=0;
+const BUILD='e0bc6f431e10'; let updReady=false, updAt=0;
 function checkUpdate(){
   if(DEMO||!navigator.serviceWorker||!navigator.serviceWorker.controller||updReady||Date.now()-updAt<60000) return; updAt=Date.now();
   fetch(location.pathname+'?gbcheck='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
@@ -2025,20 +2027,25 @@ function modeOf(s){ const hasT=!!s.sheet, hasL=!!(s.lyrics||s.sheet), hasC=C(s).
   if(want==='lyrics') return hasL||!hasC?'lyrics':'chords'; return hasC||!hasL?'chords':'lyrics'; }
 const CHO_RX=/^(chorus|refrain|hook|припев|рефрен)/i;
 // Chords over the words: each chord sits over the letter it lands on; a line wraps between words, never inside one
-function togetherHTML(sheet,shift,flats,tabs){
+// join: short lines share a row, a quiet / between them, while the row stays under that many letters (0 = every line on its own)
+function togetherHTML(sheet,shift,flats,tabs,join){
   let h='<div class="together">', open=false, part=-1;
-  const lines=sheetLines(sheet), pl=placeTabs(tabs||[],lines.filter(L=>L.k==='label').map(L=>L.l)), TB=l=>(l||[]).map(j=>tabHTML(tabs[j],shift)).join('');
+  const lines=sheetLines(sheet).filter((L,i,a)=>!(L.k==='blank'&&i&&a[i-1].k==='label')), pl=placeTabs(tabs||[],lines.filter(L=>L.k==='label').map(L=>L.l)), TB=l=>(l||[]).map(j=>tabHTML(tabs[j],shift)).join('');
   h+=TB(pl.start);
   const close=()=>{ if(open){ h+='</div>'; open=false; } }, start=lbl=>{ close(); h+=`<div class="tst${lbl&&CHO_RX.test(lbl)?' cho':''}">`+(lbl?`<span class="lbl">${esc(lbl)}</span>`:''); open=true; };
   const chord=x=>x.note?`<b class="tc note">${esc(x.c)}</b>`:(v=>`<b class="tc" role="button" tabindex="0" data-ch="${esc(v)}">${esc(v)}</b>`)(xform(x.c,shift,flats));
+  // the letters a line takes: its words, or its chords when they need more
+  const len=L=>{ let w=0, c=0; L.segs.forEach(x=>{ if(x.c) c=Math.max(c,w)+x.c.length+1; w+=x.t.trimEnd()===''&&!x.t?0:x.t.length; }); return Math.max(w,c); };
+  const max=join?Math.max(18,...lines.filter(L=>L.k==='line').map(len))*join:0; let row=0;
   let hint=false;   // "Hint: …" / "Note: …" from the page, and the lines that go on with it, are a quiet note
   lines.forEach(L=>{
+    const at=row; row=0;
     if(L.k==='blank'){ close(); hint=false; return; }
     if(L.k==='label'){ close(); hint=false; h+=TB(pl.at[part]); part++; start(L.l); return; }
     if(!open) start('');
     if(L.k==='chords'){ hint=false; h+='<div class="tl tco">'+L.segs.map(chord).join('')+'</div>'; return; }
     if(!L.segs.some(x=>x.c)){ const t=L.segs.map(x=>x.t).join(''); if(/^\s*(hint|note|tip|n\.\s?b\.|забележка|бележка|съвет)\s*[:\-–]/i.test(t)) hint=true;
-      h+=`<div class="tl${hint?' tnote':''}">${esc(t)}</div>`; return; }
+      if(!max||hint){ h+=`<div class="tl${hint?' tnote':''}">${esc(t)}</div>`; return; } }
     hint=false;
     // a chord a few spaces before a word sits on the word (pages indent the words under a pickup chord)
     const segs=L.segs.map(x=>Object.assign({},x));
@@ -2052,7 +2059,10 @@ function togetherHTML(sheet,shift,flats,tabs){
     let out='', word='', n=0;
     const flush=()=>{ if(word){ out+=n>1?`<span class="wd">${word}</span>`:word; word=''; n=0; } };
     units.forEach(u=>{ word+=`<span class="tu">${u.h}<span>${esc(u.t)||'&nbsp;'}</span></span>`; n++; if(!u.t||/\s$/.test(u.t)) flush(); });
-    flush(); h+='<div class="tl hc">'+out+'</div>';
+    flush();
+    const w=len(L), tail='</div>';
+    if(max&&at&&at+3+w<=max&&h.endsWith(tail)){ h=h.slice(0,-tail.length)+'<span class="tu tj"><b class="tn"></b><span>/</span></span>'+out+tail; row=at+3+w; }
+    else { h+='<div class="tl hc">'+out+tail; row=w; }
   });
   close(); h+=TB(pl.at[part])+TB(pl.end); return h+'</div>';
 }
@@ -2308,11 +2318,11 @@ function openTabEditor(song,idx){
   });
 }
 const lyricsHTML=text=>parseLyrics(text).map(s=>`<p class="st${s.rep?' cho':''}">${s.label?`<span class="lbl">${esc(s.label)}</span>`:''}${s.lines.map(l=>`<span class="l">${esc(l)}</span>`).join('')}</p>`).join('');
-function songBody(s,mode){
+function songBody(s,mode,join){
   const k=C(s), st=sstate(s), shift=st.t-(st.c-(+k.capo||0)), flats=useFlats(keyName(k.key,shift)), tabs=s.tabs||[];
   let h='';
   if(mode==='lyrics') h+=s.lyrics||s.sheet?`<div class="lyrics">${lyricsHTML(s.lyrics||sheetPlain(s.sheet))}</div>`:`<p class="empty">${LIST.ex?'':tr('No lyrics yet. Tap ✎ Edit to add them.')}</p>`;
-  else if(mode==='together') h+=togetherHTML(s.sheet,shift,flats,tabs);
+  else if(mode==='together') h+=togetherHTML(s.sheet,shift,flats,tabs,join);
   else { const parts=[], secPart=[]; k.sections.forEach(sec=>{ if(sec.l||!parts.length) parts.push(sec.l); secPart.push(parts.length-1); });
     const pl=placeTabs(tabs,parts), TB=l=>(l||[]).map(j=>tabHTML(tabs[j],shift)).join('');
     h+=TB(pl.start);
@@ -2361,6 +2371,8 @@ function showSong(i){
 }
 // The whole song on one screen, as big as it goes. It tries one to four columns, part names above or beside the chords, parts kept
 // whole or not, and lines that stay on one row (nicer to read, so they win unless wrapping is much bigger); then it looks for the size.
+// how good a size is: whole lines are worth a little size. With chords over the words every broken line costs, so a few may break but not all
+const fitWorth=k=>k.wr===undefined?k.s*(k.one?(k.s<.95?1.07:1.25):1):k.s*(1-.25*Math.min(1,k.wr))*(k.j?.96:1);
 const FITMAX=2.1, FITMIN=.12, fitMem=new Map();
 let inkCtx=null; const inkMem=new Map();
 function ink(font,w){ const k=font+w; let x=inkMem.get(k); if(x===undefined){ inkCtx=inkCtx||document.createElement('canvas').getContext('2d'); inkCtx.font=font; x=inkCtx.measureText(w).width; if(inkMem.size>20000) inkMem.clear(); inkMem.set(k,x); } return x; }
@@ -2381,7 +2393,8 @@ function fitPlan(box,W,H,together){
   const tail=Math.max(0,box.querySelector('.lyrics')?14:0), chords=!!box.querySelector('.sec');
   const GAP=24;
   // does it fit at size s? The same as size 1 on a screen s times smaller
-  const ok=(k,s)=>{ const cw=(W/s-GAP*(k.n-1))/k.n, ch=H/s; let col=1, y=0, held=null;
+  let broken=0;
+  const ok=(k,s)=>{ broken=0; const cw=(W/s-GAP*(k.n-1))/k.n, ch=H/s; let col=1, y=0, held=null;
     const place=(gap,h)=>{ if(y&&y+gap+h>ch+.5){ col++; y=0; } if(h>ch+.5) return false; y+=(y?gap:0)+h; return col<=k.n; };
     let part=-2, blockG=0, blockH=0; const flush=()=>{ if(!blockH) return true; const r=place(blockG,blockH); blockG=blockH=0; return r; };
     for(const r of rows){ const x=k.side&&!r.label&&r.part>=0?112:r.x, room=cw-x-(r.hang||tail?tail:0); let g=r.gap;
@@ -2389,31 +2402,34 @@ function fitPlan(box,W,H,together){
       let hs;
       if(r.tab) hs=[r.tab.head+r.tab.h*Math.max(1,Math.ceil(r.tab.w/Math.max(60,room-20)))];
       else if(k.one||r.w<=room){ if(r.w>room+.5) return false; hs=[r.h]; }
-      else { let lines=1, plain=0, wide=0, has=false; r.p.forEach(p=>{ const add=(wide?r.sp:0)+p.w; if(wide&&wide+add>room){ if(!has) plain++; lines++; wide=p.w; has=p.c; } else { wide+=add; has=has||p.c; } if(p.w>room) lines=1e4; }); if(!has) plain++; if(lines>999) return false; hs=[r.h*lines-plain*r.bare]; }
+      else { let lines=1, plain=0, wide=0, has=false; r.p.forEach(p=>{ const add=(wide?r.sp:0)+p.w; if(wide&&wide+add>room){ if(!has) plain++; lines++; wide=p.w; has=p.c; } else { wide+=add; has=has||p.c; } if(p.w>room) lines=1e4; }); if(!has) plain++; if(lines>999) return false; broken+=lines-1; hs=[r.h*lines-plain*r.bare]; }
       let h=hs[0]; if(held){ const lead=held.h?held.h+g:0; g=held.g; h+=lead; held=null; }
       if(k.whole&&r.part>=0){ if(r.part!==part){ if(!flush()) return false; blockG=g; blockH=h; part=r.part; } else blockH+=g+h; }
       else { if(!flush()) return false; part=-2; if(!place(g,h)) return false; } }
     return flush()&&(!held||place(held.g,held.h)); };
   const all=[];
-  for(const one of [true,false]) for(let n=1;n<=4;n++) for(const side of chords?[true,false]:[false]) for(const whole of n>1?[true,false]:[false]){ const k={n,side,whole,one};
+  for(const one of [true,false]) for(let n=1;n<=5;n++) for(const side of chords?[true,false]:[false]) for(const whole of n>1?[true,false]:[false]){ const k={n,side,whole,one};
     let lo=FITMIN, hi=Math.min(FITMAX,(W/n)/(one?90:chords?(side?270:150):190)); if(lo>hi||!ok(k,lo)) continue;
-    if(ok(k,hi)) lo=hi; else for(let i=0;i<9;i++){ const m=(lo+hi)/2; if(ok(k,m)) lo=m; else hi=m; } k.s=lo; all.push(k); }
-  const v=k=>k.s*(k.one?(k.s<.95?1.07:1.25):1)*(1-.02*k.n+(k.whole?.03:0));
+    if(ok(k,hi)) lo=hi; else for(let i=0;i<9;i++){ const m=(lo+hi)/2; if(ok(k,m)) lo=m; else hi=m; } k.s=lo; if(together){ ok(k,lo); k.wr=broken/rows.length; } all.push(k); }
+  const v=k=>fitWorth(k)*(1-.02*k.n+(k.whole?.03:0));
   return all.sort((a,b)=>v(b)-v(a));
 }
 function fitSong(box=$('fit'),s=SONGS[cur],mode=curMode){
   if(!box||cur<0) return; const W=box.clientWidth, H=box.clientHeight; if(!W||!H) return;
   const k=C(s), together=mode==='together', tabs=!!box.querySelector('.tab');
-  const lines=[...box.querySelectorAll('.ln,.l,.tl')];
+  let lines=[...box.querySelectorAll('.ln,.l,.tl')];
   // the same words and chords in the same space keep their size: a Key change must not move the music
   const id=[mode,W,H,prefs.simple,JSON.stringify([k.sections,s.sheet,s.lyrics,s.tabs])].join('|');
-  const put=c=>{ box.style.columnCount=c.n; box.classList.toggle('side',c.side); box.classList.toggle('whole',c.whole); box.classList.toggle('one',c.one); box.style.setProperty('--scale',c.s); fitS=c.s; if(tabs) fitTabs(); if(together) c.done?fitTogether(box):clearTogether(box); };
+  const body=j=>{ if(+(box.dataset.join||0)===j) return; box.innerHTML=songBody(s,mode,j); box.dataset.join=j; lines=[...box.querySelectorAll('.ln,.l,.tl')]; };
+  const put=c=>{ if(together) body(c.j||0); box.style.columnCount=c.n; box.classList.toggle('side',c.side); box.classList.toggle('whole',c.whole); box.classList.toggle('one',c.one); box.style.setProperty('--scale',c.s); fitS=c.s; if(tabs) fitTabs(); if(together) c.done?fitTogether(box):clearTogether(box); };
   const fits=c=>{ put(c); return box.scrollWidth<=W+1&&box.scrollHeight<=H+1&&(!c.one||lines.every(l=>l.scrollWidth<=l.clientWidth+1)); };
   const old=fitMem.get(id); if(old){ let c=old; for(let i=0;i<30;i++){ if(fits(c)) return; c=Object.assign({},c,{s:c.s*.985}); } }   // Eb is wider than D: a touch smaller, in the same places
   // measured once at size 1 (every size and gap follows --scale), the rest is arithmetic; the screen then only confirms the answer
-  const worth=k=>k.s*(k.one?(k.s<.95?1.07:1.25):1);   // unbroken lines are worth a little size, less so when the letters are small
-  let c=null, tried=0;
-  for(const p of fitPlan(box,W,H,together)){ if(tried>=(together?3:6)||(c&&worth(p)*1.06<=worth(c))) break; tried++;
+  const worth=fitWorth;
+  let c=null, tried=0, plans=[];
+  for(const j of together?[0,.8,1,1.35,1.8]:[0]){ if(together) body(j); plans.push(...fitPlan(box,W,H,together).slice(0,6).map(k=>Object.assign(k,{j}))); }
+  if(together) plans.sort((a,b)=>worth(b)-worth(a));
+  for(const p of plans){ if(tried>=(together?4:6)||(c&&worth(p)*(together?1.02:1.06)<=worth(c))) break; tried++;
     let k=Object.assign(p,{done:together}), good=fits(k);
     if(good) for(let i=0;i<8&&k.s*1.025<=FITMAX;i++){ const m=Object.assign({},k,{s:k.s*1.025}); if(!fits(m)) break; k=m; }
     else for(let i=0;i<8&&!good;i++){ k=Object.assign({},k,{s:k.s*.975}); if(c&&worth(k)<=worth(c)) break; good=fits(k); }

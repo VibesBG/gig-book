@@ -1067,6 +1067,16 @@ run([
      d.querySelector('[data-act="key+"]').click(); await sleep(40); ok(w+' follows Key', /^(C#|Db)$/.test(d.getElementById('keyNow').textContent), d.getElementById('keyNow').textContent);
      frame.contentWindow.step(1); await sleep(120); ok(w+' last song: nothing on the right', !d.getElementById('now').textContent&&d.getElementById('keyNow').textContent==='G'); } }
    finally{ frame.style.width='500px'; } }],
+ ['TJ1 Together: short lines share a row when that makes the song bigger, no word or chord is lost, no empty row after a part name', async()=>{
+   const part=n=>'[Verse '+n+']\n\n'+Array.from({length:12},(_,i)=>'[Em]Short li[D]ne '+n+'x'+i).join('\n'), sheet=[1,2,3,4,5].map(part).join('\n\n')+'\n\n[Outro]\n[Am]One rather long line of words that sets the wid[C]th of the row';
+   const g=[{id:'tj',name:'T',sets:[{name:'',songs:[{title:'J',key:'Em',capo:'',sections:[],sheet},{title:'K',key:'Em',capo:'',sections:[],sheet:'[Verse]\n\n[Em]One li[D]ne\n[C]Two'}]}]}];
+   frame.style.width='1280px'; frame.style.height='800px';
+   try{ let d=await open('#tj-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-curtain':1,'ag-prefs':{view:'together'}}), W=frame.contentWindow, b=d.getElementById('fit');
+     ok('joined', d.querySelectorAll('.tj').length>10, d.querySelectorAll('.tj').length); ok('every chord is there', d.querySelectorAll('.tc').length===122, d.querySelectorAll('.tc').length);
+     ok('every line is there', [1,2,3,4,5].every(n=>Array.from({length:12},(_,i)=>n+'x'+i).every(x=>b.textContent.includes(x)))); ok('it fits', b.scrollWidth<=b.clientWidth+1&&b.scrollHeight<=b.clientHeight+1);
+     const s1=W.eval('fitS'); W.eval("$('fit').innerHTML=songBody(SONGS[0],'together',0);$('fit').dataset.join=0"); const apart=W.eval("Math.max(...fitPlan($('fit'),$('fit').clientWidth,$('fit').clientHeight,true).map(k=>k.s))"); ok('bigger than apart', s1>apart, [s1,apart]);
+     W.step(1); await sleep(120); ok('the name and its lines are one part', d.querySelectorAll('.tst').length===1, d.querySelectorAll('.tst').length); }
+   finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
  ['AH1 the next song is measured before you ask, out of sight, and comes out the same', async()=>{
    const s=n=>({title:'S'+n,key:'C',capo:'',sections:Array.from({length:n},(_,i)=>({l:'Part '+i,c:['│ C │ G │ Am │ F │']}))}), g=[{id:'ah',name:'A',sets:[{name:'',songs:[s(2),s(9),s(5)]}]}];
    const d=await open('#ah-2',{'ag-gigs':g,'ag-seenWelcome':true,'ag-curtain':1}), W=frame.contentWindow, look=()=>d.getElementById('fit').style.cssText+d.getElementById('fit').className, n=()=>W.eval('fitMem.size');
