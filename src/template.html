@@ -369,6 +369,7 @@ details.menu .mi:hover,details.menu .mi:focus-visible{background:var(--chip)}
 .tst{margin:0 0 1em}
 .tst .lbl{display:block;font-family:var(--f-display);font-weight:800;font-size:.8em;color:var(--muted);margin-bottom:.2em}
 .tst.cho .lbl{color:var(--accent)}
+.tst .lbl i{font-style:normal;font-weight:600;color:var(--muted)}
 .tl{margin:0 0 .35em;overflow-wrap:anywhere}
 .tl.hc{display:flex;flex-wrap:wrap;align-items:flex-end}
 .tu{display:inline-flex;flex-direction:column;white-space:pre}
@@ -711,7 +712,7 @@ const BG={
  'What you typed last time is back.':'Върнах написаното от последния път.','Throw it away':'Изхвърли го','There is unsaved text from last time.':'Има незапазен текст от последния път.','Bring it back':'Върни го',
  '✎ Edit':'✎ Редактирай',
  'Original:':'Оригинал:','capo':'капо','Reset':'Върни','{0} of {1}':'{0} от {1}','No chords yet. Tap ✎ Edit to add them.':'Още няма акорди. Натисни ✎ Редактирай, за да ги добавиш.',
- 'End of setlist':'Край на списъка','Back to original key':'Обратно в оригиналния тон','Close':'Затвори','Single-note riff:':'Риф от единични ноти:','Chords in {0}':'Акорди в {0}',
+ 'as before':'както преди','End of setlist':'Край на списъка','Back to original key':'Обратно в оригиналния тон','Close':'Затвори','Single-note riff:':'Риф от единични ноти:','Chords in {0}':'Акорди в {0}',
  'Look':'Вид','Stage is dark, Daylight for sun':'Сцена е тъмно, Ден е за силно слънце','Stage':'Сцена','Daylight':'Ден',
  'Keep screen on':'Екранът да не гасне','On':'Вкл','Off':'Изкл','Simplify chords':'Опрости акордите',
  'Sharps or flats':'Диези или бемоли','How transposed chords are spelled':'Как се пишат транспонираните акорди','Auto':'Авто','Language':'Език',
@@ -854,7 +855,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=31;
+const ABOUT_V=32;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -1081,14 +1082,13 @@ let forceView=null, curMode='chords';
 function modeOf(s){ const hasT=!!s.sheet, hasL=!!(s.lyrics||s.sheet), hasC=C(s).sections.length>0, want=forceView||prefs.view||'chords';
   if(want==='together') return hasT?'together':hasC||!hasL?'chords':'lyrics';
   if(want==='lyrics') return hasL||!hasC?'lyrics':'chords'; return hasC||!hasL?'chords':'lyrics'; }
-const CHO_RX=/^(chorus|refrain|hook|припев|рефрен)/i;
 // Chords over the words: each chord sits over the letter it lands on; a line wraps between words, never inside one
 // join: short lines share a row, a quiet / between them, while the row stays under that many letters (0 = every line on its own)
 function togetherHTML(sheet,shift,flats,tabs,join){
   let h='<div class="together">', open=false, part=-1;
-  const lines=sheetLines(sheet).filter((L,i,a)=>!(L.k==='blank'&&i&&a[i-1].k==='label')), pl=placeTabs(tabs||[],lines.filter(L=>L.k==='label').map(L=>L.l)), TB=l=>(l||[]).map(j=>tabHTML(tabs[j],shift)).join('');
+  const all=sheetLines(sheet).filter((L,i,a)=>!(L.k==='blank'&&i&&a[i-1].k==='label')), pl=placeTabs(tabs||[],all.filter(L=>L.k==='label').map(L=>L.l)), lines=foldChoruses(all,pl.at), TB=l=>(l||[]).map(j=>tabHTML(tabs[j],shift)).join('');
   h+=TB(pl.start);
-  const close=()=>{ if(open){ h+='</div>'; open=false; } }, start=lbl=>{ close(); h+=`<div class="tst${lbl&&CHO_RX.test(lbl)?' cho':''}">`+(lbl?`<span class="lbl">${esc(lbl)}</span>`:''); open=true; };
+  const close=()=>{ if(open){ h+='</div>'; open=false; } }, start=(lbl,L={})=>{ close(); h+=`<div class="tst${lbl&&CHO_RX.test(lbl)?' cho':''}">`+(lbl?`<span class="lbl">${esc(lbl)}${L.n>1?` <b>×${L.n}</b>`:''}${L.same?` <i>· ${tr('as before')}</i>`:''}</span>`:''); open=true; };
   const chord=x=>x.note?`<b class="tc note">${esc(x.c)}</b>`:(v=>`<b class="tc" role="button" tabindex="0" data-ch="${esc(v)}">${esc(v)}</b>`)(xform(x.c,shift,flats));
   // the letters a line takes: its words, or its chords when they need more
   const len=L=>{ let w=0, c=0; L.segs.forEach(x=>{ if(x.c) c=Math.max(c,w)+x.c.length+1; w+=x.t.trimEnd()===''&&!x.t?0:x.t.length; }); return Math.max(w,c); };
@@ -1097,7 +1097,7 @@ function togetherHTML(sheet,shift,flats,tabs,join){
   lines.forEach(L=>{
     const at=row; row=0;
     if(L.k==='blank'){ close(); hint=false; return; }
-    if(L.k==='label'){ close(); hint=false; h+=TB(pl.at[part]); part++; start(L.l); return; }
+    if(L.k==='label'){ close(); hint=false; h+=TB(pl.at[part]); part++; if(!L.skip) start(L.l,L); return; }
     if(!open) start('');
     if(L.k==='chords'){ hint=false; h+='<div class="tl tco">'+L.segs.map(chord).join('')+'</div>'; return; }
     if(!L.segs.some(x=>x.c)){ const t=L.segs.map(x=>x.t).join(''); if(/^\s*(hint|note|tip|n\.\s?b\.|забележка|бележка|съвет)\s*[:\-–]/i.test(t)) hint=true;

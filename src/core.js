@@ -704,6 +704,25 @@ function sheetLines(sheet){
     return {k:segs.some(x=>x.c)&&segs.every(x=>!x.t.trim())?'chords':'line',segs};
   });
 }
+// A chorus that comes back with the same words and chords is written out once (for Together; the kept text stays whole).
+// Its label gets same:true (as before), or the chorus right before it gets n (times in a row) and this label gets skip:true. tabAt: the parts that have a tab after them.
+// It must match the chorus last written out: with two different ones "as before" would not say which.
+const CHO_RX=/^(chorus|refrain|hook|припев|рефрен)/i;
+function foldChoruses(lines,tabAt){
+  const parts=[], head=[]; lines.forEach(L=>{ if(L.k==='label') parts.push({L:Object.assign({},L),b:[]}); else (parts.length?parts[parts.length-1].b:head).push(L); });
+  const LAT='aeopcxykmtbh', CYR='аеорсхукмтвн';   // a Latin m typed in a Bulgarian word looks the same, so it counts as the same
+  const flat=s=>s.toLowerCase().replace(/[aeopcxykmtbh]/g,x=>CYR[LAT.indexOf(x)]).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  let full=null, prev=null; const out=head.slice();
+  parts.forEach((p,i)=>{ const segs=p.b.flatMap(L=>L.segs||[]), cho=CHO_RX.test(p.L.l)&&segs.length;
+    if(cho){ p.w=flat(p.b.map(L=>(L.segs||[]).map(x=>x.t).join('')).join(' ')); p.c=segs.filter(x=>x.c).map(x=>(x.note?'*':'')+x.c).join(' ');
+      if(full&&p.w===full.w&&(p.c===full.c||!p.c&&p.w)){
+        if(prev&&!(tabAt||{})[i-1]&&!/\d/.test(prev.L.l+p.L.l)){ prev.L.n=(prev.L.n||1)+1; p.L.skip=true; }
+        else { p.L.same=true; prev=p; }
+        out.push(p.L); return; }
+      full=prev=p; } else prev=null;
+    out.push(p.L,...p.b); });
+  return out;
+}
 // The kept text -> a chord line over each line of words, for editing
 function sheetToTwoLines(sheet){
   return sheetLines(sheet).map(L=>{

@@ -1088,6 +1088,15 @@ run([
      const s1=W.eval('fitS'); W.eval("$('fit').innerHTML=songBody(SONGS[0],'together',0);$('fit').dataset.join=0"); const apart=W.eval("Math.max(...fitPlan($('fit'),$('fit').clientWidth,$('fit').clientHeight,true).map(k=>k.s))"); ok('bigger than apart', s1>apart, [s1,apart]);
      W.step(1); await sleep(120); ok('the name and its lines are one part', d.querySelectorAll('.tst').length===1, d.querySelectorAll('.tst').length); }
    finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
+ ['CF1 Together: a chorus that comes back is one row, the letters get bigger, the kept song and Lyrics stay whole', async()=>{
+   const v=n=>'[Verse '+n+']\n'+Array.from({length:8},(_,i)=>'[Em]This is [D]verse '+n+' line number '+i).join('\n'), c=x=>'[Chorus]\n'+Array.from({length:8},(_,i)=>'[G]Sing [C]the chorus line '+i+x).join('\n'), song=x=>[v(1),c(''),v(2),c(x),v(3),c(x&&x+x),c(x&&x+x)].join('\n\n');
+   const g=[{id:'cf',name:'C',sets:[{name:'',songs:[{title:'Same',key:'Em',capo:'',sections:[],sheet:song('')},{title:'Other',key:'Em',capo:'',sections:[],sheet:song('!a')}]}]}];
+   frame.style.width='1280px'; frame.style.height='752px';
+   try{ const d=await open('#cf-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-curtain':1,'ag-prefs':{view:'together',lang:'bg'}}), W=frame.contentWindow, lb=()=>[...d.querySelectorAll('.tst.cho .lbl')].map(e=>e.textContent);
+     ok('labels', JSON.stringify(lb())===JSON.stringify(['Chorus','Chorus · както преди','Chorus ×2 · както преди']), lb()); ok('the words once', d.getElementById('fit').textContent.split('chorus line 7').length===2); ok('all verses', [1,2,3].every(n=>d.getElementById('fit').textContent.includes('verse '+n+' line number 7')));
+     const s=W.eval('fitS'); ok('the song itself is whole', W.eval('SONGS[0].sheet').split('[Chorus]').length===5&&W.eval('SONGS[0].sheet').split('line 7').length===5); W.eval('prefs.view="lyrics";showSong(0)'); ok('Lyrics in full', d.getElementById('fit').textContent.split('chorus line 7').length===5);
+     W.eval('prefs.view="together"'); W.location.hash='cf-2'; await sleep(150); ok('bigger than with the choruses written out', s>W.eval('fitS')*1.08, [s,W.eval('fitS')]); }
+   finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
  ['AH1 the next song is measured before you ask, out of sight, and comes out the same', async()=>{
    const s=n=>({title:'S'+n,key:'C',capo:'',sections:Array.from({length:n},(_,i)=>({l:'Part '+i,c:['│ C │ G │ Am │ F │']}))}), g=[{id:'ah',name:'A',sets:[{name:'',songs:[s(2),s(9),s(5)]}]}];
    const d=await open('#ah-2',{'ag-gigs':g,'ag-seenWelcome':true,'ag-curtain':1}), W=frame.contentWindow, look=()=>d.getElementById('fit').style.cssText+d.getElementById('fit').className, n=()=>W.eval('fitMem.size');
