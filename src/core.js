@@ -704,23 +704,24 @@ function sheetLines(sheet){
     return {k:segs.some(x=>x.c)&&segs.every(x=>!x.t.trim())?'chords':'line',segs};
   });
 }
-// A chorus that comes back with the same words and chords is written out once (for Together; the kept text stays whole).
-// Its label gets same:true (as before), or the chorus right before it gets n (times in a row) and this label gets skip:true. tabAt: the parts that have a tab after them.
-// It must match the chorus last written out: with two different ones "as before" would not say which.
-const CHO_RX=/^(chorus|refrain|hook|припев|рефрен)/i;
-function foldChoruses(lines,tabAt){
-  const parts=[], head=[]; lines.forEach(L=>{ if(L.k==='label') parts.push({L:Object.assign({},L),b:[]}); else (parts.length?parts[parts.length-1].b:head).push(L); });
+// A chorus that comes back is written out once (for Together; the kept text stays whole): its label gets again:'its first line', its lines go.
+// A word or two may differ in a long chorus, the chords may not (none at all is fine: pages often leave them out the second time).
+// When it goes on after the known lines, only the new ones stay under it. A chorus of chords alone is short, so it stays as it is.
+const CHO_RX=/^((final|last|финален|последен)\s+)?(chorus|refrain|hook|припев|рефрен)/i;
+function wordDiff(a,b){ let p=b.map((_,i)=>i); p.push(b.length);
+  a.forEach((x,i)=>{ const q=[i+1]; b.forEach((y,j)=>q.push(Math.min(p[j]+(x===y?0:1),p[j+1]+1,q[j]+1))); p=q; }); return p[b.length]; }
+function foldChoruses(lines){
   const LAT='aeopcxykmtbh', CYR='аеорсхукмтвн';   // a Latin m typed in a Bulgarian word looks the same, so it counts as the same
-  const flat=s=>s.toLowerCase().replace(/[aeopcxykmtbh]/g,x=>CYR[LAT.indexOf(x)]).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-  let full=null, prev=null; const out=head.slice();
-  parts.forEach((p,i)=>{ const segs=p.b.flatMap(L=>L.segs||[]), cho=CHO_RX.test(p.L.l)&&segs.length;
-    if(cho){ p.w=flat(p.b.map(L=>(L.segs||[]).map(x=>x.t).join('')).join(' ')); p.c=segs.filter(x=>x.c).map(x=>(x.note?'*':'')+x.c).join(' ');
-      if(full&&p.w===full.w&&(p.c===full.c||!p.c&&p.w)){
-        if(prev&&!(tabAt||{})[i-1]&&!/\d/.test(prev.L.l+p.L.l)){ prev.L.n=(prev.L.n||1)+1; p.L.skip=true; }
-        else { p.L.same=true; prev=p; }
-        out.push(p.L); return; }
-      full=prev=p; } else prev=null;
-    out.push(p.L,...p.b); });
+  const words=L=>(L.segs||[]).map(x=>x.t).join(''), flat=s=>s.toLowerCase().replace(/[aeopcxykmtbh]/g,x=>CYR[LAT.indexOf(x)]).replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(' ').filter(Boolean);
+  const chords=b=>b.flatMap(L=>L.segs||[]).filter(x=>x.c).map(x=>(x.note?'*':'')+x.c).join(' ');
+  const parts=[], out=[], known=[]; lines.forEach(L=>{ if(L.k==='label') parts.push({L,b:[]}); else (parts.length?parts[parts.length-1].b:out).push(L); });
+  parts.forEach(({L,b})=>{ const w=CHO_RX.test(L.l)?b.map(x=>flat(words(x))):[], all=w.flat(); if(!all.length){ out.push(L,...b); return; }
+    const bare=!chords(b); let best=null;
+    known.forEach(K=>{ const slack=Math.floor(K.w.length*.06); let now=[]; b.forEach((x,i)=>{ now=now.concat(w[i]); if(x.k==='blank'||Math.abs(now.length-K.w.length)>slack) return;
+      const d=wordDiff(now,K.w); if(d<=slack&&(bare||chords(b.slice(0,i+1))===K.c)&&(!best||d<best.d||d===best.d&&i>=best.i)) best={d,i}; }); });
+    if(!best){ known.push({w:all,c:chords(b)}); out.push(L,...b); return; }
+    const rest=b.slice(best.i+1); while(rest.length&&rest[0].k==='blank') rest.shift();
+    out.push(Object.assign({},L,{again:words(b[w.findIndex(x=>x.length)]).replace(/\s+/g,' ').trim()}),...rest); });
   return out;
 }
 // The kept text -> a chord line over each line of words, for editing

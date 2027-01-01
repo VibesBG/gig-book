@@ -190,16 +190,17 @@ eq('read: label, line, chords-only, blank', ()=>sheetLines('[Verse]\n[C]one [G]t
 eq('read: a note in brackets', ()=>sheetLines('[C]one [*x2]')[0].segs[1], {c:'x2',note:true,t:''});
 eq('two lines and back', ()=>{ const s='[Verse]\n[C]one [G]two\n\n[Chorus]\n[Am]la la [F]la\n[D] [E]'; return sheetFromLines(sheetToTwoLines(s).split('\n')); }, '[Verse]\n[C]one [G]two\n\n[Chorus]\n[Am]la la [F]la\n[D] [E]');
 eq('two lines: chords over their words', ()=>sheetToTwoLines('[C]one [G]two'), 'C   G\none two');
-const fold=(t,at)=>foldChoruses(sheetLines(t),at).filter(L=>L.k!=='blank').map(L=>L.k==='label'?'#'+L.l+(L.n?' x'+L.n:'')+(L.same?' same':'')+(L.skip?' skip':''):L.segs.map(x=>x.t).join(''));
-const CHO='[Chorus]\n[C]La la [G]la\n\n[Am]Oh yeah\n\n';
-eq('chorus comes back: once in full', ()=>fold(CHO+'[Verse 2]\n[C]two\n\n'+CHO.replace('La la','la, LA')), ['#Chorus','La la la','Oh yeah','#Verse 2','two','#Chorus same']);
-eq('twice in a row: x2', ()=>fold(CHO+CHO+'[Verse]\n[C]v\n'+CHO+CHO+CHO), ['#Chorus x2','La la la','Oh yeah','#Chorus skip','#Verse','v','#Chorus x3 same','#Chorus skip','#Chorus skip']);
-eq('a tab between them keeps them apart', ()=>fold(CHO+CHO,{0:[0]}), ['#Chorus','La la la','Oh yeah','#Chorus same']);
+const fold=t=>foldChoruses(sheetLines(t)).filter(L=>L.k!=='blank').map(L=>L.k==='label'?'#'+L.l+(L.again?' > '+L.again:''):L.segs.map(x=>x.t).join(''));
+const CHO='[Chorus]\n[C]La la [G]la\n\n[Am]Oh yeah\n\n', W20='one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty';
+eq('chorus comes back: a cue with its first line', ()=>fold(CHO+'[Verse 2]\n[C]two\n\n'+CHO.replace('La la','la, LA')), ['#Chorus','La la la','Oh yeah','#Verse 2','two','#Chorus > la, LA la']);
+eq('each time it is sung has its own cue', ()=>fold(CHO+CHO+CHO), ['#Chorus','La la la','Oh yeah','#Chorus > La la la','#Chorus > La la la']);
 eq('other chords or words: in full', ()=>fold(CHO+CHO.replace('[G]','[D]')+CHO.replace('yeah','no')).length, 9);
-eq('words without chords fold, back to an older chorus does not', ()=>fold(CHO+'[Verse]\nv\n[Chorus]\nLa la la\nOh yeah\n[Chorus]\n[F]Other\n'+CHO), ['#Chorus','La la la','Oh yeah','#Verse','v','#Chorus same','#Chorus','Other','#Chorus','La la la','Oh yeah']);
-eq('verses and bare labels are left alone', ()=>fold('[Verse]\n[C]a\n[Verse]\n[C]a\n[Chorus]\n[Chorus]\n'), ['#Verse','a','#Verse','a','#Chorus','#Chorus']);
-eq('a Latin letter in a Bulgarian word', ()=>fold('[Припев]\n[C]mога да\n[Припев]\n[C]Мога да'), ['#Припев x2','mога да','#Припев skip']);
-eq('припев folds too', ()=>fold('[Припев]\n[C]Ла ла\n[Куплет]\nа\n[Припев 2]\n[C]Ла, ла!'), ['#Припев','Ла ла','#Куплет','а','#Припев 2 same']);
+eq('without chords it folds; back to an older chorus folds too', ()=>fold(CHO+'[Chorus]\nLa la la\nOh yeah\n[Chorus]\n[F]Other\n'+CHO), ['#Chorus','La la la','Oh yeah','#Chorus > La la la','#Chorus','Other','#Chorus > La la la']);
+eq('a longer one: the cue and only the new lines', ()=>fold(CHO+'[Final Chorus]\n[C]La la [G]la\n[Am]Oh yeah\n\n[F]And now the end'), ['#Chorus','La la la','Oh yeah','#Final Chorus > La la la','And now the end']);
+eq('a shorter one: in full', ()=>fold(CHO+'[Chorus]\n[C]La la [G]la'), ['#Chorus','La la la','Oh yeah','#Chorus','La la la']);
+eq('one word in twenty may differ', ()=>[fold('[Chorus]\n[C]'+W20+'\n[Chorus]\n[C]'+W20.replace('ten','tan')).length,fold('[Chorus]\n[C]'+W20+'\n[Chorus]\n[C]'+W20.replace('ten eleven','no no')).length], [3,4]);
+eq('verses, pre-chorus, chords alone and bare labels are left alone', ()=>fold('[Verse]\n[C]a\n[Verse]\n[C]a\n[Pre-Chorus]\n[C]b\n[Pre-Chorus]\n[C]b\n[Chorus]\n[C] [G]\n[Chorus]\n[C] [G]\n[Chorus]\n').length, 13);
+eq('a Latin letter in a Bulgarian word', ()=>fold('[Припев]\n[C]mога да\n[Припев 2]\n[C]Мога да'), ['#Припев','mога да','#Припев 2 > Мога да']);
 eq('words only', ()=>sheetPlain('[Verse]\n[C]one [G]two\n[D] [E]\n\n[Chorus]\n[Am]la'), '[Verse]\none two\n\n[Chorus]\nla');
 eq('paste from UG keeps chords over words', ()=>pasteSheet('Song Chords by Someone\n[Verse 1]\nAm         F\nХубава си, моя горо\nC          G\nмиришеш на младост\n\n[Chorus]\nDm    G\nla la la').sheet,
    '[Verse 1]\n[Am]Хубава си, [F]моя горо\n[C]миришеш на [G]младост\n\n[Chorus]\n[Dm]la la [G]la');
