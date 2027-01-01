@@ -705,7 +705,7 @@ function sheetLines(sheet){
   });
 }
 // A chorus that comes back is written out once (for Together; the kept text stays whole): its label gets again:'its first line', its lines go.
-// A word or two may differ in a long chorus, the chords may not (none at all is fine: pages often leave them out the second time).
+// With the same chords up to 15% of the words may differ ("but hey, that's me", "oh no"); with no chords the second time, as pages often have it, 6%. Other chords: never.
 // When it goes on after the known lines, only the new ones stay under it. A chorus of chords alone is short, so it stays as it is.
 const CHO_RX=/^((final|last|финален|последен)\s+)?(chorus|refrain|hook|припев|рефрен)/i;
 function wordDiff(a,b){ let p=b.map((_,i)=>i); p.push(b.length);
@@ -717,7 +717,7 @@ function foldChoruses(lines){
   const parts=[], out=[], known=[]; lines.forEach(L=>{ if(L.k==='label') parts.push({L,b:[]}); else (parts.length?parts[parts.length-1].b:out).push(L); });
   parts.forEach(({L,b})=>{ const w=CHO_RX.test(L.l)?b.map(x=>flat(words(x))):[], all=w.flat(); if(!all.length){ out.push(L,...b); return; }
     const bare=!chords(b); let best=null;
-    known.forEach(K=>{ const slack=Math.floor(K.w.length*.06); let now=[]; b.forEach((x,i)=>{ now=now.concat(w[i]); if(x.k==='blank'||Math.abs(now.length-K.w.length)>slack) return;
+    known.forEach(K=>{ const slack=Math.floor(K.w.length*(bare?.06:.15)); let now=[]; b.forEach((x,i)=>{ now=now.concat(w[i]); if(x.k==='blank'||Math.abs(now.length-K.w.length)>slack) return;
       const d=wordDiff(now,K.w); if(d<=slack&&(bare||chords(b.slice(0,i+1))===K.c)&&(!best||d<best.d||d===best.d&&i>=best.i)) best={d,i}; }); });
     if(!best){ known.push({w:all,c:chords(b)}); out.push(L,...b); return; }
     const rest=b.slice(best.i+1); while(rest.length&&rest[0].k==='blank') rest.shift();
