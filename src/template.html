@@ -357,8 +357,7 @@ details.menu .mi:hover,details.menu .mi:focus-visible{background:var(--chip)}
 .note.loud{font-family:var(--f-cond);font-weight:800;font-size:calc(20px*var(--scale));text-transform:none;letter-spacing:.01em}
 /* the chorus gets the stage light, in chords and in lyrics alike */
 .sec.cho .sec-l{color:var(--accent)}
-.sec.cho{box-shadow:inset 3px 0 0 var(--accent);padding-left:12px;border-radius:2px}
-.st.cho{background:none;box-shadow:inset 3px 0 0 var(--accent);border-radius:0}
+.st.cho{background:none;color:color-mix(in srgb,var(--fg) 72%,var(--accent))}   /* a chorus is told by its colour: a line beside it would take room from the words */
 .st .lbl{font-family:var(--f-display);text-transform:none;letter-spacing:0;font-weight:800;font-size:.8em}
 .st.cho .lbl{color:var(--accent)}
 .lyrics{font-size:calc(23px*var(--scale));line-height:1.5}
@@ -367,8 +366,7 @@ details.menu .mi:hover,details.menu .mi:focus-visible{background:var(--chip)}
 /* together: chords over the words */
 .together{font-size:calc(22px*var(--scale));line-height:1.25;max-width:60ch;margin-top:6px}
 @media (min-width:760px){ .together{font-size:calc(27px*var(--scale))} }
-.tst{margin:0 0 1em;padding-left:.6em}
-.tst.cho{box-shadow:inset 3px 0 0 var(--accent)}
+.tst{margin:0 0 1em}
 .tst .lbl{display:block;font-family:var(--f-display);font-weight:800;font-size:.8em;color:var(--muted);margin-bottom:.2em}
 .tst.cho .lbl{color:var(--accent)}
 .tl{margin:0 0 .35em;overflow-wrap:anywhere}
@@ -519,34 +517,33 @@ html.insong,.insong body{height:100%;margin:0;overflow:hidden;overscroll-behavio
 .pull svg{transition:transform .3s var(--ease)}
 .pull[aria-expanded="true"] svg{transform:rotate(180deg)}
 .insong .stopclick{height:38px}
-.insong #view{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:pinch-zoom}
-.insong .song{position:absolute;inset:0;padding:4px 14px 10px}
+.insong #view{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none}
+.insong .song{position:absolute;inset:0;padding:2px 12px 6px}
 @media (max-height:480px){ .insong .bar{height:38px} .pull{height:38px} .insong .stopclick{height:34px} .insong .bar h1{font-size:21px} .insong .bar h1.two{font-size:15px} .insong .song{padding-bottom:6px} }
-/* the music: columns filled one after another. --scale is set by fitSong, and every size and gap here follows it */
-.fit{height:100%;overflow:hidden;column-fill:auto;column-gap:calc(24px*var(--scale))}
-.fit>:first-child{margin-top:0}
+/* the music: columns, each as wide as its own lines need (--cols). --scale is set by fitSong, and every size and gap here follows it; --air is the height left over, shared between the lines */
+.fit{height:100%;overflow:hidden}
+.fit.cols,.fit .cols{display:grid;grid-template-columns:var(--cols,minmax(0,1fr));column-gap:calc(20px*var(--scale));align-items:start}
+.fit .col{min-width:0}
+.fit .col>:first-child{margin-top:0}
+.fit .col>:last-child,.fit .col>:last-child>:last-child,.fit .col>.sec:last-child .ln:last-child{margin-bottom:0;padding-bottom:0}
 .fit .sec{display:block;padding-block:0 calc(12px*var(--scale))}
 .fit .sec.cont{padding-top:0}
-.fit .sec-l{padding:0 0 calc(3px*var(--scale));font-size:calc(21px*var(--scale));break-after:avoid}
+.fit .sec-l{padding:0 0 calc(3px*var(--scale));font-size:calc(21px*var(--scale))}
 .fit .sec-b{display:block}
-.fit .ln{gap:calc(6px*var(--scale));padding-bottom:calc(6px*var(--scale));break-inside:avoid}
+.fit .ln{gap:calc(6px*var(--scale));padding-bottom:calc(6px*var(--scale) + var(--air,0px))}
 .fit .ch{border-radius:calc(10px*var(--scale))}
-.fit .sec.cho{padding-left:calc(12px*var(--scale));margin-bottom:calc(10px*var(--scale));padding-bottom:0}
 .fit.side .sec{padding-left:calc(112px*var(--scale))}
 .fit.side .sec-l{float:left;width:calc(104px*var(--scale));margin-left:calc(-112px*var(--scale));padding-top:calc(9px*var(--scale));overflow-wrap:anywhere}
-.fit.side .sec.cho{padding-left:calc(112px*var(--scale))}
-.fit.side .sec.cho .sec-l{padding-left:calc(12px*var(--scale))}
-.fit.whole :is(.sec,.st,.tst){break-inside:avoid}
-.fit .tab,.fit .l,.fit .tl{break-inside:avoid}
 .fit .lyrics,.fit .together{max-width:none;margin:0;font-size:calc(23px*var(--scale))}
-.fit .lyrics{line-height:1.32}
+.fit .lyrics{line-height:1.25}
+.fit .l{margin-bottom:var(--air,0px);padding-left:.7em;text-indent:-.7em}
 .fit .together{line-height:1.16}
-.fit .tl{margin-bottom:.24em}
-.fit .st{margin-bottom:.7em;padding-block:0}
+.fit .tl{margin-bottom:calc(.24em + var(--air,0px))}
+.fit .st{margin-bottom:.7em;padding:0}
 .fit .tst{margin-bottom:.6em}
-.fit .lbl{break-after:avoid}
 .fit .tab{margin:0 0 calc(12px*var(--scale));padding:calc(8px*var(--scale)) calc(10px*var(--scale))}
 .fit .ch{white-space:normal;overflow-wrap:anywhere}
+.fit.tight .ch{padding-inline:.3em}
 .fit.one .ln,.fit.one .tl.hc,.fit.one .tl.tco{flex-wrap:nowrap}
 .fit.one .ln>*{flex:none;max-width:none;white-space:nowrap}
 .fit.one .l,.fit.one .tl{white-space:pre;overflow-wrap:normal}
@@ -857,7 +854,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=30;
+const ABOUT_V=31;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -1006,7 +1003,14 @@ function offerUpdate(){ if(updReady&&cur<0&&editing==null&&!sheetOpen()) toast(t
 // In a song the top bar slides away while you scroll down and comes back as soon as you scroll up, so the song
 // gets the whole screen. It stays while the metronome runs (the beat blinks there) and on the gig page.
 // a song takes the whole screen (inSong), every other page scrolls as usual
-function inSong(on){ document.documentElement.classList.toggle('insong',on); $('pull').hidden=!on; if(!on){ curtain.shut(); $('now').textContent=$('keyNow').textContent=''; } }
+// In a song the page can't be zoomed: two fingers on the glass used to enlarge it, and it stayed like that for the next songs. Limiting the scale also puts back a zoom made on the list
+const VP=document.querySelector('meta[name=viewport]'), VP0=VP?VP.content:'';
+// On a phone or tablet the first song you tap takes the whole screen, without the browser's or the system's bars. If you leave full screen yourself, it stays off until the app is opened again
+let fullOff=false;
+function goFull(){ const e=document.documentElement; if(DEMO||fullOff||document.fullscreenElement||!e.requestFullscreen||!matchMedia('(pointer:coarse)').matches||!(navigator.userActivation&&navigator.userActivation.isActive)) return;
+  e.requestFullscreen({navigationUI:'hide'}).catch(()=>{}); }
+document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement) fullOff=true; });
+function inSong(on){ document.documentElement.classList.toggle('insong',on); if(VP) VP.content=on?VP0+', maximum-scale=1, user-scalable=no':VP0; if(on) goFull(); $('pull').hidden=!on; if(!on){ curtain.shut(); $('now').textContent=$('keyNow').textContent=''; } }
 let switchedGig=false;
 function showList(){
   cur=-1; inSong(false); songWake(false); setTimeout(offerUpdate,600); $('homeBtn').hidden=true; $('title').textContent=LIST.name; aboutBtn(true); fitNames();
@@ -1421,72 +1425,91 @@ function showSong(i){
   fitNames(); fitVsw(); fitSong(); curtain.sync(); fitAhead();
   if(!store.get('curtain',0)&&!showSong.told){ showSong.told=true; toast(tr('The buttons are behind the strip on top: tap it or pull it down')); }
 }
-// The whole song on one screen, as big as it goes. It tries one to four columns, part names above or beside the chords, parts kept
-// whole or not, and lines that stay on one row (nicer to read, so they win unless wrapping is much bigger); then it looks for the size.
-// how good a size is: whole lines are worth a little size. With chords over the words every broken line costs, so a few may break but not all
-const fitWorth=k=>k.wr===undefined?k.s*(k.one?(k.s<.95?1.07:1.25):1):k.s*(1-.25*Math.min(1,k.wr))*(k.j?.96:1);
-const FITMAX=2.1, FITMIN=.12, fitMem=new Map();
+// The whole song on one screen, as big as it goes. The lines go into one to five columns; each column is as wide as its own lines need, so
+// short lines leave their room to the long ones. Part names sit above or beside the chords, parts are kept whole when that costs little.
+// How good a size is: a broken line costs a little size (many cost more), and past about 35 px whole lines matter more than bigger letters
+const fitWorth=k=>(k.s<=1.5?k.s:1.5+(k.s-1.5)*.5)*(1-.22*Math.min(3,k.wr||0))*(k.j?.96:1)*(1-.015*k.n)*(k.whole?1.03:1);
+const FITMAX=2.1, FITMIN=.12, FITGAP=20, fitMem=new Map();
+const fitHost=box=>box.querySelector('.lyrics,.together')||box, PARTS='.sec,.st,.tst';
+// the rows a column can start with: every line and tab, and the name of a part that has nothing else
+const fitRows=box=>[...box.querySelectorAll('.sec-l,.lbl,.ln,.l,.tl,.tab')].filter(e=>!e.parentNode.closest('.tab')&&(!e.matches('.sec-l,.lbl')||e.textContent&&!e.closest(PARTS).querySelector('.ln,.l,.tl')));
+const fitInner=p=>p.querySelector(':scope>.sec-b')||p;
+// back to one long column: the parts cut in two are joined again
+function fitFlat(box){ const host=fitHost(box); host.classList.remove('cols'); [...host.children].filter(c=>c.classList.contains('col')).forEach(col=>{
+  [...col.children].forEach(p=>{ if(p.dataset.cut) fitInner(host.lastElementChild).append(...fitInner(p).childNodes); else host.append(p); }); col.remove(); }); }
+// a new column starts at each of these rows
+function fitLay(box,cuts){ fitFlat(box); const host=fitHost(box), rows=fitRows(box), tops=[...host.children], starts=new Set(cuts.map(i=>rows[i])); let col;
+  const fresh=()=>{ col=document.createElement('div'); col.className='col'; host.append(col); }; fresh(); host.classList.add('cols');
+  const by=new Map(tops.map(p=>[p,[]])); rows.forEach(r=>{ let p=r; while(p.parentNode!==host) p=p.parentNode; by.get(p).push(r); });
+  tops.forEach(p=>{ let from=p; const rs=by.get(p); if(rs.length&&starts.has(rs[0])) fresh(); col.append(p);
+    rs.slice(1).forEach(r=>{ if(!starts.has(r)) return; const sh=p.cloneNode(false); sh.dataset.cut=1; let into=sh; if(fitInner(p)!==p){ into=fitInner(p).cloneNode(false); sh.append(into); }
+      const all=[...fitInner(from).childNodes]; into.append(...all.slice(all.indexOf(r))); fresh(); col.append(sh); from=sh; }); }); }
 let inkCtx=null; const inkMem=new Map();
 function ink(font,w){ const k=font+w; let x=inkMem.get(k); if(x===undefined){ inkCtx=inkCtx||document.createElement('canvas').getContext('2d'); inkCtx.font=font; x=inkCtx.measureText(w).width; if(inkMem.size>20000) inkMem.clear(); inkMem.set(k,x); } return x; }
-function fitPlan(box,W,H,together){
+function fitPlan(box,W,H,together,best=0,j=0){
   // the song as one long column, no line wrapped
-  box.classList.remove('side','whole'); box.classList.add('one'); box.style.columnCount='auto'; box.style.height='auto'; box.style.setProperty('--scale',1); if(together) clearTogether(box);
+  fitFlat(box); box.classList.remove('side'); box.classList.add('one'); box.style.height='auto'; box.style.setProperty('--scale',1); box.style.setProperty('--air','0px'); if(together) clearTogether(box);
   if(box.querySelector('.tab')){ fitS=1; fitTabs(); }
-  const B=box.getBoundingClientRect(), rows=[], parts=[...box.querySelectorAll('.sec,.st,.tst')], fonts=new Map(); let end=B.top;
-  box.querySelectorAll('.sec-l,.lbl,.ln,.l,.tl,.tab').forEach(e=>{ if(e.closest('.tab')&&!e.matches('.tab')) return; const r=e.getBoundingClientRect(); if(!r.height) return;
-    const cs=e.matches('.ln')?null:getComputedStyle(e), row={part:parts.indexOf(e.closest('.sec,.st,.tst')),gap:Math.max(0,r.top-end),h:r.height,x:r.left-B.left,label:e.matches('.sec-l,.lbl'),p:[],sp:0,hang:0,more:r.height,bare:0}; end=r.bottom;
-    if(row.label){ rows.push(row); return; }
-    if(e.matches('.tab')){ const sv=[...e.querySelectorAll('.tsv')], sh=sv.length?sv[0].getBoundingClientRect().height+4:0; row.tab={w:sv.reduce((a,x)=>a+x.getBoundingClientRect().width,0),h:sh,head:r.height-sh*sv.length}; rows.push(row); return; }
+  const B=box.getBoundingClientRect(), chords=!!box.querySelector('.sec'), fonts=new Map(), rows=[], own=new Set(fitRows(box)); let end=B.top, held=null;
+  box.querySelectorAll('.sec-l,.lbl,.ln,.l,.tl,.tab').forEach(e=>{ if(e.parentNode.closest('.tab')) return; const r=e.getBoundingClientRect(), mine=own.has(e); if(!r.height&&!mine) return;
+    const gap=Math.max(0,r.top-end), part=e.closest(PARTS); end=Math.max(end,r.bottom);
+    if(!mine){ held={gap,h:r.height}; return; }   // a part name goes with the line after it
+    const row={part,gap:held?held.gap:gap,lead:held?held.h+gap:0,name:held?held.h:0,after:held?gap:0,h:r.height,p:[],sp:0,hang:0,bare:0,w:0}; held=null; rows.push(row);
+    if(e.matches('.sec-l,.lbl')){ row.w=ink(getComputedStyle(e).font,e.textContent); return; }
+    if(e.matches('.tab')){ const sv=[...e.querySelectorAll('.tsv')], sh=sv.length?sv[0].getBoundingClientRect().height+4:0; row.tab={w:sv.reduce((a,x)=>a+x.getBoundingClientRect().width,0),h:sh,head:r.height-sh*sv.length}; return; }
+    const cs=e.matches('.ln')?null:getComputedStyle(e);
     if(e.matches('.ln,.hc,.tco')){ row.sp=e.matches('.ln')?6:e.matches('.tco')?parseFloat(cs.columnGap)||0:0; row.p=[...e.children].map(x=>({w:x.getBoundingClientRect().width,c:!e.matches('.hc')||!!x.querySelector('.tc')}));
       if(e.matches('.hc')){ const tn=e.querySelector('.tn,.tc'); row.bare=tn?tn.getBoundingClientRect().height:0; } }
-    else { let f=fonts.get(e.className); if(!f) fonts.set(e.className,f=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`); row.sp=ink(f,' '); row.hang=e.matches('.l')?1.1*parseFloat(cs.fontSize):0; row.p=e.textContent.split(/\s+/).filter(Boolean).map(w=>({w:ink(f,w),c:true})); }
-    row.w=row.p.reduce((a,p)=>a+p.w,0)+row.sp*Math.max(0,row.p.length-1); rows.push(row); });
-  box.style.height=''; if(!rows.length) return [];
-  const tail=Math.max(0,box.querySelector('.lyrics')?14:0), chords=!!box.querySelector('.sec');
-  const GAP=24;
-  // does it fit at size s? The same as size 1 on a screen s times smaller
-  let broken=0;
-  const ok=(k,s)=>{ broken=0; const cw=(W/s-GAP*(k.n-1))/k.n, ch=H/s; let col=1, y=0, held=null;
-    const place=(gap,h)=>{ if(y&&y+gap+h>ch+.5){ col++; y=0; } if(h>ch+.5) return false; y+=(y?gap:0)+h; return col<=k.n; };
-    let part=-2, blockG=0, blockH=0; const flush=()=>{ if(!blockH) return true; const r=place(blockG,blockH); blockG=blockH=0; return r; };
-    for(const r of rows){ const x=k.side&&!r.label&&r.part>=0?112:r.x, room=cw-x-(r.hang||tail?tail:0); let g=r.gap;
-      if(r.label){ if(k.side&&chords){ held={g,h:0}; continue; } held={g,h:r.h}; continue; }
-      let hs;
-      if(r.tab) hs=[r.tab.head+r.tab.h*Math.max(1,Math.ceil(r.tab.w/Math.max(60,room-20)))];
-      else if(k.one||r.w<=room){ if(r.w>room+.5) return false; hs=[r.h]; }
-      else { let lines=1, plain=0, wide=0, has=false; r.p.forEach(p=>{ const add=(wide?r.sp:0)+p.w; if(wide&&wide+add>room){ if(!has) plain++; lines++; wide=p.w; has=p.c; } else { wide+=add; has=has||p.c; } if(p.w>room) lines=1e4; }); if(!has) plain++; if(lines>999) return false; broken+=lines-1; hs=[r.h*lines-plain*r.bare]; }
-      let h=hs[0]; if(held){ const lead=held.h?held.h+g:0; g=held.g; h+=lead; held=null; }
-      if(k.whole&&r.part>=0){ if(r.part!==part){ if(!flush()) return false; blockG=g; blockH=h; part=r.part; } else blockH+=g+h; }
-      else { if(!flush()) return false; part=-2; if(!place(g,h)) return false; } }
-    return flush()&&(!held||place(held.g,held.h)); };
-  const all=[];
-  for(const one of [true,false]) for(let n=1;n<=5;n++) for(const side of chords?[true,false]:[false]) for(const whole of n>1?[true,false]:[false]){ const k={n,side,whole,one};
-    let lo=FITMIN, hi=Math.min(FITMAX,(W/n)/(one?90:chords?(side?270:150):190)); if(lo>hi||!ok(k,lo)) continue;
-    if(ok(k,hi)) lo=hi; else for(let i=0;i<9;i++){ const m=(lo+hi)/2; if(ok(k,m)) lo=m; else hi=m; } k.s=lo; if(together){ ok(k,lo); k.wr=broken/rows.length; } all.push(k); }
-  const v=k=>fitWorth(k)*(1-.02*k.n+(k.whole?.03:0));
-  return all.sort((a,b)=>v(b)-v(a));
+    else { let f=fonts.get(e.className); if(!f) fonts.set(e.className,f=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`); row.sp=ink(f,' '); row.hang=e.matches('.l')?.7*parseFloat(cs.fontSize):0; row.p=e.textContent.split(/\s+/).filter(Boolean).map(w=>({w:ink(f,w),c:true})); }
+    row.w=row.p.reduce((a,p)=>a+p.w,0)+row.sp*Math.max(0,row.p.length-1); });
+  box.style.height=''; const N=rows.length; if(!N) return [];
+  const starts=rows.map((r,i)=>!i||!r.part||r.part!==rows[i-1].part);
+  // the height of a row in a column with that much room, and how many times it breaks
+  const tall=(r,room)=>{ if(r.tab){ const n=Math.max(1,Math.ceil(r.tab.w/Math.max(60,room-20))); return [r.tab.head+r.tab.h*n,n-1]; }
+    if(r.w+1<=room) return [r.h-(r.bare&&!r.p.some(p=>p.c)?r.bare:0),0];
+    let lines=1, plain=0, wide=0, has=false; for(const p of r.p){ const add=(wide?r.sp:0)+p.w; if(wide&&wide+add+1>room){ if(!has) plain++; lines++; wide=r.hang+p.w; has=p.c; } else { wide+=add; has=has||p.c; } if(wide+1>room&&wide<=r.hang+p.w) return [1e7,0]; }
+    if(!has) plain++; return [r.h*lines-plain*r.bare,lines-1]; };
+  const longest=Math.max(...rows.map(r=>r.tab?Math.min(r.tab.w+20,900):r.w))+1, least=Math.min(longest,chords?270:230), out=[];   // least: three chords or four words side by side, a narrower column is hard to follow
+  for(const side of chords?[false,true]:[false]){ const x=side?112:0;
+    // column widths worth trying: what some line needs to stay whole, and steps between for lines that break
+    let ws=[...rows.map(r=>r.tab?0:Math.ceil(r.w+1)),...Array.from({length:22},(_,i)=>Math.round(least+(longest-least)*i/21))].filter(w=>w>=least-1&&w<=longest+1).sort((a,b)=>a-b); ws=ws.filter((w,i)=>!i||w-ws[i-1]>0);
+    while(ws.length>46) ws=ws.filter((w,i)=>i===ws.length-1||i%3!==1);
+    const C=ws.map(w=>{ const P=[0], K=[0]; rows.forEach(r=>{ const [h,k]=tall(r,w); P.push(P[P.length-1]+r.gap+(side?Math.max(h,r.name):h+r.lead)); K.push(K[K.length-1]+k); }); return {w:w+x,P,K}; });
+    // the last row (not included) a column from row i reaches; whole: only where a part ends; q: how many of its lines may break
+    const reach=(c,i,ch,whole,q)=>{ let lo=i, hi=N; const top=c.P[i]+rows[i].gap; while(lo<hi){ const m=(lo+hi+1)>>1; if(c.P[m]-top<=ch+.5) lo=m; else hi=m-1; }
+      if(whole) while(lo>i&&lo<N&&!starts[lo]) lo--; return lo>i&&c.K[lo]-c.K[i]<=q*(lo-i)?lo:i; };
+    // the narrowest set of columns that holds the song at that height
+    const solve=(n,whole,q,room,ch)=>{ let now=new Map([[0,{w:0,c:null}]]); for(let d=1;d<=n;d++){ const nx=new Map();
+        for(const [i,a] of now) for(const c of C){ const w=a.w+c.w+(d>1?FITGAP:0); if(w>room) break; const k=reach(c,i,ch,whole,q); if(k===i) continue; const o=nx.get(k); if(!o||w<o.w) nx.set(k,{w,c,i,up:a}); if(k===N) break; }
+        if(nx.has(N)) return nx.get(N); now=nx; } return null; };
+    for(let n=1;n<=5;n++) for(const whole of n>1?[true,false]:[false]) for(const q of [0,.12,.35,9]){ const base={n,side,whole,j,wr:0}, can=s=>solve(n,whole,q,W/s,H/s);
+      let lo=FITMIN; while(lo<FITMAX&&fitWorth(Object.assign({s:lo},base))<=best*.97) lo=Math.min(FITMAX,lo*1.06); if(!can(lo)) continue;   // not even close to the best so far
+      let hi=FITMAX; if(can(hi)) lo=hi; else for(let i=0;i<9;i++){ const m=(lo+hi)/2; if(can(m)) lo=m; else hi=m; }
+      // the same size with the columns as even as they can be, so none is left half empty
+      let a=can(lo), h0=0, h1=H/lo; for(let i=0;i<8;i++){ const m=(h0+h1)/2, b=solve(n,whole,q,W/lo,m); if(b){ a=b; h1=m; } else h0=m; }
+      const cols=[]; for(let e=N,b=a;b&&b.c;b=b.up){ cols.unshift({i:b.i,e,w:b.c.w}); e=b.i; }
+      const more=(W/lo-a.w)/cols.length; let broke=0, left=1e9; cols.forEach(c=>{ c.w+=more; let y=0, gaps=0; for(let r=c.i;r<c.e;r++){ const [h,k]=tall(rows[r],c.w-x); broke+=k; y+=(r>c.i?rows[r].gap:0)+(side?Math.max(h,rows[r].name):h+rows[r].lead); gaps++; } left=Math.min(left,(H/lo-y)/Math.max(1,gaps-1)); });
+      const k=Object.assign(base,{n:cols.length,s:lo,wr:broke/N,one:!broke,cuts:cols.slice(1).map(c=>c.i),cols:cols.map(c=>`minmax(0,${Math.round(c.w)}fr)`).join(' '),air:Math.max(0,Math.min(left,11))*.96}); out.push(k); best=Math.max(best,fitWorth(k)); } }
+  return out.sort((a,b)=>fitWorth(b)-fitWorth(a));
 }
 function fitSong(box=$('fit'),s=SONGS[cur],mode=curMode){
   if(!box||cur<0) return; const W=box.clientWidth, H=box.clientHeight; if(!W||!H) return;
   const k=C(s), together=mode==='together', tabs=!!box.querySelector('.tab');
-  let lines=[...box.querySelectorAll('.ln,.l,.tl')];
   // the same words and chords in the same space keep their size: a Key change must not move the music
   const id=[mode,W,H,prefs.simple,JSON.stringify([k.sections,s.sheet,s.lyrics,s.tabs])].join('|');
-  const body=j=>{ if(+(box.dataset.join||0)===j) return; box.innerHTML=songBody(s,mode,j); box.dataset.join=j; lines=[...box.querySelectorAll('.ln,.l,.tl')]; };
-  const put=c=>{ if(together) body(c.j||0); box.style.columnCount=c.n; box.classList.toggle('side',c.side); box.classList.toggle('whole',c.whole); box.classList.toggle('one',c.one); box.style.setProperty('--scale',c.s); fitS=c.s; if(tabs) fitTabs(); if(together) c.done?fitTogether(box):clearTogether(box); };
-  const fits=c=>{ put(c); return box.scrollWidth<=W+1&&box.scrollHeight<=H+1&&(!c.one||lines.every(l=>l.scrollWidth<=l.clientWidth+1)); };
-  const old=fitMem.get(id); if(old){ let c=old; for(let i=0;i<30;i++){ if(fits(c)) return; c=Object.assign({},c,{s:c.s*.985}); } }   // Eb is wider than D: a touch smaller, in the same places
+  const body=j=>{ if(+(box.dataset.join||0)===j) return; box.innerHTML=songBody(s,mode,j); box.dataset.join=j; delete box.dataset.cuts; };
+  const put=c=>{ if(together) body(c.j||0); const cuts=c.cuts.join(); if(box.dataset.cuts!==cuts||!fitHost(box).classList.contains('cols')){ fitLay(box,c.cuts); box.dataset.cuts=cuts; }
+    box.style.setProperty('--cols',c.cols); box.className='fit'+(fitHost(box)===box?' cols':'')+(c.side?' side':'')+(c.one?' one':'')+(c.tight?' tight':''); box.style.setProperty('--scale',c.s); box.style.setProperty('--air',(c.air*c.s).toFixed(2)+'px'); fitS=c.s; if(tabs) fitTabs(); if(together) fitTogether(box); };
+  const fits=c=>{ put(c); const R=box.getBoundingClientRect(); return box.scrollWidth<=W+1&&[...fitHost(box).children].every(x=>x.getBoundingClientRect().bottom<=R.bottom+1)&&[...box.querySelectorAll('.ln,.l,.tl')].every(l=>l.scrollWidth<=l.clientWidth+1); };
+  const old=fitMem.get(id); if(old){ let c=old; for(let i=0;i<30;i++){ if(fits(c)) return; c=Object.assign({},c,!c.tight&&mode==='chords'?{tight:true}:c.air>.5?{air:c.air/2}:{s:c.s*.985,air:0}); } }   // Eb is wider than D: first less room inside the chord boxes, then a touch smaller, in the same places
   // measured once at size 1 (every size and gap follows --scale), the rest is arithmetic; the screen then only confirms the answer
-  const worth=fitWorth;
   let c=null, tried=0, plans=[];
-  for(const j of together?[0,.8,1,1.35,1.8]:[0]){ if(together) body(j); plans.push(...fitPlan(box,W,H,together).slice(0,6).map(k=>Object.assign(k,{j}))); }
-  if(together) plans.sort((a,b)=>worth(b)-worth(a));
-  for(const p of plans){ if(tried>=(together?4:6)||(c&&worth(p)*(together?1.02:1.06)<=worth(c))) break; tried++;
-    let k=Object.assign(p,{done:together}), good=fits(k);
-    if(good) for(let i=0;i<8&&k.s*1.025<=FITMAX;i++){ const m=Object.assign({},k,{s:k.s*1.025}); if(!fits(m)) break; k=m; }
-    else for(let i=0;i<8&&!good;i++){ k=Object.assign({},k,{s:k.s*.975}); if(c&&worth(k)<=worth(c)) break; good=fits(k); }
-    if(good&&(!c||worth(k)>worth(c))) c=k; }
-  if(!c){ c={n:1,side:false,whole:false,one:false,s:.8,done:together}; for(let i=0;i<60&&!fits(c);i++) c=Object.assign({},c,{s:c.s*.93}); }
+  for(const j of together?[0,.8,1,1.35,1.8]:[0]){ if(together) body(j); plans.push(...fitPlan(box,W,H,together,plans.reduce((a,p)=>Math.max(a,fitWorth(p)),0),j).slice(0,4)); }
+  plans.sort((a,b)=>fitWorth(b)-fitWorth(a));
+  for(const p of plans){ if(tried>=4||(c&&fitWorth(p)<=fitWorth(c)*1.02)) break; tried++;
+    let k=p, good=fits(k); for(let i=0;i<14&&!good;i++){ k=Object.assign({},k,k.air>.5?{air:k.air>2?k.air/2:0}:{s:k.s*.98,air:0}); if(c&&fitWorth(k)<=fitWorth(c)) break; good=fits(k); }
+    if(good&&(!c||fitWorth(k)>fitWorth(c))) c=k; }
+  if(!c){ c={n:1,side:false,one:false,s:.8,air:0,cuts:[],cols:'minmax(0,1fr)'}; for(let i=0;i<60&&!fits(c);i++) c=Object.assign({},c,{s:c.s*.93}); }
   put(c); if(fitMem.size>300) fitMem.clear(); fitMem.set(id,c);
 }
 // A long line wraps on a phone: the rows that got no chord drop the empty chord row above their words
@@ -1711,7 +1734,7 @@ function openSongChords(){
 let installEv=null;
 addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEv=e; });
 addEventListener('appinstalled',()=>{ installEv=null; });
-const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const installed=()=>matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches&&!document.fullscreenElement||navigator.standalone===true;
 function doInstall(){
   if(installEv){ const e=installEv; installEv=null; closeSheetQuiet(); e.prompt(); return; }
   openSheet(tr('Install the app'),`<p class="hint">${tr('iPhone/iPad: open Gig Book in Safari, tap Share, then “Add to Home Screen”. Android: Chrome menu ⋮, then “Install app” or “Add to Home screen”. Computer: in Chrome or Edge, the install icon at the right end of the address bar.')}</p><div class="acts"><a class="tbtn primary" href="welcome.html#get">${tr('Steps with pictures')}</a></div>`);

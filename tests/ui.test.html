@@ -1001,6 +1001,17 @@ run([
      frame.style.width='820px'; frame.style.height='1180px'; const d=await open('#fs-2',{'ag-gigs':g,'ag-seenWelcome':true,'ag-curtain':1}), b=d.getElementById('fit'), one=b.style.cssText; frame.style.width='1180px'; frame.style.height='820px'; await sleep(250);
      ok('turned: fitted again', b.style.cssText!==one&&b.scrollWidth<=b.clientWidth+1&&b.scrollHeight<=b.clientHeight+1, [one,b.style.cssText]); }
    finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
+ ['FS2 the room is used: columns of their own width, even at the bottom, no line beside the chorus, no zoom in a song', async()=>{
+   const long='This one is a rather long line of words for a song', verse=n=>Array.from({length:10},(_,i)=>i%2?'Short '+n+i:long+' '+n+i).join('\n'), ly=['a','b'].map(verse).join('\n\n')+'\n\n[Chorus]\n'+Array.from({length:16},(_,i)=>'Oh yeah '+i).join('\n');
+   const g=[{id:'ru',name:'R',sets:[{name:'',songs:[{title:'L',key:'C',capo:'',lyrics:ly,sections:[{l:'Chorus',c:['│ C │ G │']}]}]}]}];
+   try{ frame.style.width='1280px'; frame.style.height='752px'; let d=await open('#ru-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-curtain':1,'ag-prefs':{view:'lyrics'}}), W=frame.contentWindow, b=d.getElementById('fit'), R=b.getBoundingClientRect();
+     const cs=[...b.querySelectorAll('.col')].map(c=>c.getBoundingClientRect()); ok('more than one column', cs.length>1, cs.length); ok('a column of short lines is narrower', Math.max(...cs.map(c=>c.width))>Math.min(...cs.map(c=>c.width))*1.2, cs.map(c=>c.width));
+     ok('the fullest column ends near the bottom', R.bottom-Math.max(...cs.map(c=>c.bottom))<R.height*.1, [R.bottom,cs.map(c=>c.bottom)]);
+     ok('every line once, in order', [...b.querySelectorAll('.l')].map(e=>e.textContent).join('|')===ly.replace('[Chorus]\n','').split(/\n+/).join('|'), b.querySelectorAll('.l').length);
+     W.eval('fitFlat($("fit"))'); ok('joined back: three parts, nothing lost', b.querySelectorAll('.st').length===3&&!b.querySelector('[data-cut],.col')&&b.querySelectorAll('.l').length===36, [b.querySelectorAll('.st').length,b.querySelectorAll('.l').length]);
+     ok('no line beside the chorus', W.getComputedStyle(b.querySelector('.st.cho')).boxShadow==='none'); W.eval('prefs.view="chords";showSong(0)'); ok('nor beside its chords', W.getComputedStyle(d.querySelector('.sec.cho')).boxShadow==='none');
+     const vp=()=>d.querySelector('meta[name=viewport]').content; ok('a song can not be zoomed', /maximum-scale=1/.test(vp())&&W.getComputedStyle(d.getElementById('view')).touchAction==='none', vp()); W.location.hash='ru'; await sleep(150); ok('the list can', !/maximum-scale/.test(vp()), vp()); }
+   finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
  ['CU1 the curtain: hidden until you ask, tap the strip, tap the song or Esc closes it, a new song closes it', async()=>{
    const g=[{id:'cu',name:'C',sets:[{name:'',songs:['A','B'].map(t=>({title:t,key:'C',capo:'',sections:[{l:'V',c:['│ C │ G │']}]}))}]}];
    const d=await open('#cu-1',{'ag-gigs':g,'ag-seenWelcome':true}), W=frame.contentWindow, c=d.getElementById('curtain'), vis=()=>W.getComputedStyle(c).visibility==='visible'&&c.getBoundingClientRect().bottom>60, op=()=>W.eval('curtain.isOpen()');
