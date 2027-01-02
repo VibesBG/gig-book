@@ -369,9 +369,11 @@ details.menu .mi:hover,details.menu .mi:focus-visible{background:var(--chip)}
 .tst{margin:0 0 1em}
 .tst .lbl{display:block;font-family:var(--f-display);font-weight:800;font-size:.8em;color:var(--muted);margin-bottom:.2em}
 .tst.cho .lbl{color:var(--accent)}
-.tl.cue{display:flex;align-items:center;gap:.5em;background:var(--accent-soft);border-radius:.3em}   /* sing the chorus again: a band you can't miss, with its first words */
+.tl.cue{display:flex;align-items:center;gap:.5em;background:var(--chip);border-radius:.3em}   /* the same part again: a band you can't miss, with its first words */
 .tl.cue b{flex:none}
-.tl.cue b:first-child{padding:.16em .5em;border-radius:.3em;background:var(--accent);color:var(--accent-ink);font-family:var(--f-display);font-weight:800}
+.tl.cue b:first-child{padding:.16em .5em;border-radius:.3em;background:var(--muted);color:var(--bg);font-family:var(--f-display);font-weight:800}
+.cho .tl.cue{background:var(--accent-soft)}
+.cho .tl.cue b:first-child{background:var(--accent);color:var(--accent-ink)}   /* the chorus stands out from the other parts */
 .tl.cue span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:.4em}
 .tl{margin:0 0 .35em;overflow-wrap:anywhere}
 .tl.hc{display:flex;flex-wrap:wrap;align-items:flex-end}
@@ -715,7 +717,7 @@ const BG={
  'What you typed last time is back.':'Върнах написаното от последния път.','Throw it away':'Изхвърли го','There is unsaved text from last time.':'Има незапазен текст от последния път.','Bring it back':'Върни го',
  '✎ Edit':'✎ Редактирай',
  'Original:':'Оригинал:','capo':'капо','Reset':'Върни','{0} of {1}':'{0} от {1}','No chords yet. Tap ✎ Edit to add them.':'Още няма акорди. Натисни ✎ Редактирай, за да ги добавиш.',
- 'Repeated choruses':'Повторени припеви','In Together. Short: a band with the first words':'В „Заедно“. Кратко: лента с първите думи','Short':'Кратко','In full':'Целите','End of setlist':'Край на списъка','Back to original key':'Обратно в оригиналния тон','Close':'Затвори','Single-note riff:':'Риф от единични ноти:','Chords in {0}':'Акорди в {0}',
+ 'Repeated parts':'Повторени части','In Together. Short: a band with the first words':'В „Заедно“. Кратко: лента с първите думи','Short':'Кратко','In full':'Целите','End of setlist':'Край на списъка','Back to original key':'Обратно в оригиналния тон','Close':'Затвори','Single-note riff:':'Риф от единични ноти:','Chords in {0}':'Акорди в {0}',
  'Look':'Вид','Stage is dark, Daylight for sun':'Сцена е тъмно, Ден е за силно слънце','Stage':'Сцена','Daylight':'Ден',
  'Keep screen on':'Екранът да не гасне','On':'Вкл','Off':'Изкл','Simplify chords':'Опрости акордите',
  'Sharps or flats':'Диези или бемоли','How transposed chords are spelled':'Как се пишат транспонираните акорди','Auto':'Авто','Language':'Език',
@@ -858,7 +860,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=33;
+const ABOUT_V=34;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -1100,6 +1102,7 @@ function togetherHTML(sheet,shift,flats,tabs,join){
   lines.forEach(L=>{
     const at=row; row=0;
     if(L.k==='blank'){ close(); hint=false; return; }
+    if(L.more){ start(L.l,L); return; }   // the same part once more, under one name in the kept text
     if(L.k==='label'){ close(); hint=false; h+=TB(pl.at[part]); part++; start(L.l,L); return; }
     if(!open) start('');
     if(L.k==='chords'){ hint=false; h+='<div class="tl tco">'+L.segs.map(chord).join('')+'</div>'; return; }
@@ -1751,7 +1754,7 @@ function openOptions(){
     <h4>${tr('Reading')}</h4>
     <div class="opt"><span>${tr('Look')}<small>${tr('Stage is dark, Daylight for sun')}</small></span>${segHTML('optTheme',[['dark',tr('Stage')],['light',tr('Daylight')]],isDark()?'dark':'light')}</div>
     <div class="opt"><span>${tr('Open songs in')}<small>${tr('Singers: Lyrics · two on one tablet: Together')}</small></span>${segHTML('optView',[['chords',tr('Chords')],['together',tr('Together')],['lyrics',tr('Lyrics')]],prefs.view||'chords')}</div>
-    <div class="opt"><span>${tr('Repeated choruses')}<small>${tr('In Together. Short: a band with the first words')}</small></span>${segHTML('optCho',[['0',tr('Short')],['1',tr('In full')]],prefs.allcho?'1':'0')}</div>
+    <div class="opt"><span>${tr('Repeated parts')}<small>${tr('In Together. Short: a band with the first words')}</small></span>${segHTML('optCho',[['0',tr('Short')],['1',tr('In full')]],prefs.allcho?'1':'0')}</div>
     <div class="opt"><span>${tr('Simplify chords')}<small>Am7 → Am, Cadd9 → C, D/F# → D</small></span>${segHTML('optSimple',[['1',tr('On')],['0',tr('Off')]],prefs.simple?'1':'0')}</div>
     <div class="opt"><span>${tr('Sharps or flats')}<small>${tr('How transposed chords are spelled')}</small></span>${segHTML('optAcc',[['auto',tr('Auto')],['sharp','♯'],['flat','♭']],prefs.acc)}</div>
     <div class="opt"><span>${tr('Language')}<small>English · Български</small></span>${segHTML('optLang',[['en','EN'],['bg','БГ']],prefs.lang)}</div>

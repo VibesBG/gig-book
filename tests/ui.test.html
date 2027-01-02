@@ -1100,6 +1100,11 @@ run([
      const s=W.eval('fitS'); ok('the song itself is whole', W.eval('SONGS[0].sheet').split('[Chorus]').length===5&&W.eval('SONGS[0].sheet').split('line 7').length===5); W.eval('prefs.view="lyrics";showSong(0)'); ok('Lyrics in full', d.getElementById('fit').textContent.split('chorus line 7').length===5);
      W.eval('prefs.view="together"'); W.location.hash='cf-2'; await sleep(150); ok('bigger than with the choruses written out', s>W.eval('fitS')*1.08, [s,W.eval('fitS')]); }
    finally{ frame.style.width='500px'; frame.style.height='900px'; } }],
+ ['CF2 Together: a tab after a part stays once and in its place when that part is sung twice under one name; other parts are grey', async()=>{
+   const c='[C]La la [G]la\n[Am]Oh yeah', p='[F]Pre one\n[G]Pre two', sheet=`[Pre-Chorus]\n${p}\n\n[Chorus]\n${c}\n\n[Pre-Chorus]\n${p}\n\n[Chorus]\n${c}\n\n${c}\n\n[Outro]\n[C]Bye`;
+   const g=[{id:'ct',name:'C',sets:[{name:'',songs:[{title:'S',key:'C',capo:'',sections:[],sheet,tabs:[{l:'Solo',at:'Chorus',n:2,s:['G','D','A','E'],cols:[['','','3',''],['','','5','']]}]}]}]}];
+   const d=await open('#ct-1',{'ag-gigs':g,'ag-seenWelcome':true,'ag-curtain':1,'ag-prefs':{view:'together'}}), W=frame.contentWindow, seq=[...d.querySelectorAll('.cue b:first-child,.lbl,.tab')].map(e=>e.matches('.tab')?'TAB':e.textContent).filter((x,i,a)=>!(x==='Solo'&&a[i-1]==='TAB'));
+   ok('order', JSON.stringify(seq)===JSON.stringify(['Pre-Chorus','Chorus','Pre-Chorus','Chorus','Chorus','TAB','Outro']), seq); const bg=i=>W.getComputedStyle(d.querySelectorAll('.cue b:first-child')[i]).backgroundColor; ok('the chorus has its own colour', bg(0)!==bg(1)&&bg(1)===bg(2), [bg(0),bg(1)]); }],
  ['AH1 the next song is measured before you ask, out of sight, and comes out the same', async()=>{
    const s=n=>({title:'S'+n,key:'C',capo:'',sections:Array.from({length:n},(_,i)=>({l:'Part '+i,c:['│ C │ G │ Am │ F │']}))}), g=[{id:'ah',name:'A',sets:[{name:'',songs:[s(2),s(9),s(5)]}]}];
    const d=await open('#ah-2',{'ag-gigs':g,'ag-seenWelcome':true,'ag-curtain':1}), W=frame.contentWindow, look=()=>d.getElementById('fit').style.cssText+d.getElementById('fit').className, n=()=>W.eval('fitMem.size');
