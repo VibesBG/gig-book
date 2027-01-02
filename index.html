@@ -380,7 +380,8 @@ details.menu .mi:hover,details.menu .mi:focus-visible{background:var(--chip)}
 .tst .lbl{display:block;font-family:var(--f-display);font-weight:800;font-size:.8em;color:var(--muted);margin-bottom:.2em}
 .tst.cho .lbl{color:var(--accent)}
 .tl.cue{display:flex;align-items:center;gap:.5em;background:var(--accent-soft);border-radius:.3em}   /* sing the chorus again: a band you can't miss, with its first words */
-.tl.cue b{flex:none;padding:.16em .5em;border-radius:.3em;background:var(--accent);color:var(--accent-ink);font-family:var(--f-display);font-weight:800}
+.tl.cue b{flex:none}
+.tl.cue b:first-child{padding:.16em .5em;border-radius:.3em;background:var(--accent);color:var(--accent-ink);font-family:var(--f-display);font-weight:800}
 .tl.cue span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:.4em}
 .tl{margin:0 0 .35em;overflow-wrap:anywhere}
 .tl.hc{display:flex;flex-wrap:wrap;align-items:flex-end}
@@ -1363,7 +1364,8 @@ function sheetLines(sheet){
   });
 }
 // A chorus that comes back is written out once (for Together; the kept text stays whole): its label gets again:'its first line', its lines go.
-// With the same chords up to 15% of the words may differ ("but hey, that's me", "oh no"); with no chords the second time, as pages often have it, 6%. Other chords: never.
+// Up to 15% of the words may differ ("but hey, that's me", "oh no") and up to a fifth of the chords; with no chords the second time, as pages often have it, 6% of the words.
+// Chords added at the very end lead to the next part: they come as tail, to be shown. Really other chords (a key change): written out.
 // When it goes on after the known lines, only the new ones stay under it. A chorus of chords alone is short, so it stays as it is.
 const CHO_RX=/^((final|last|финален|последен)\s+)?(chorus|refrain|hook|припев|рефрен)/i;
 function wordDiff(a,b){ let p=b.map((_,i)=>i); p.push(b.length);
@@ -1371,15 +1373,16 @@ function wordDiff(a,b){ let p=b.map((_,i)=>i); p.push(b.length);
 function foldChoruses(lines){
   const LAT='aeopcxykmtbh', CYR='аеорсхукмтвн';   // a Latin m typed in a Bulgarian word looks the same, so it counts as the same
   const words=L=>(L.segs||[]).map(x=>x.t).join(''), flat=s=>s.toLowerCase().replace(/[aeopcxykmtbh]/g,x=>CYR[LAT.indexOf(x)]).replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(' ').filter(Boolean);
-  const chords=b=>b.flatMap(L=>L.segs||[]).filter(x=>x.c).map(x=>(x.note?'*':'')+x.c).join(' ');
+  const chords=b=>b.flatMap(L=>L.segs||[]).filter(x=>x.c).map(x=>(x.note?'*':'')+x.c);
+  const same=(a,K)=>{ if(a.length>K.length&&a.length<=K.length+4&&K.length&&K.every((x,i)=>x===a[i])) return {d:0,tail:a.slice(K.length)}; const d=wordDiff(a,K); return d<=Math.floor(K.length*.2)?{d}:null; };
   const parts=[], out=[], known=[]; lines.forEach(L=>{ if(L.k==='label') parts.push({L,b:[]}); else (parts.length?parts[parts.length-1].b:out).push(L); });
   parts.forEach(({L,b})=>{ const w=CHO_RX.test(L.l)?b.map(x=>flat(words(x))):[], all=w.flat(); if(!all.length){ out.push(L,...b); return; }
-    const bare=!chords(b); let best=null;
+    const bare=!chords(b).length; let best=null;
     known.forEach(K=>{ const slack=Math.floor(K.w.length*(bare?.06:.15)); let now=[]; b.forEach((x,i)=>{ now=now.concat(w[i]); if(x.k==='blank'||Math.abs(now.length-K.w.length)>slack) return;
-      const d=wordDiff(now,K.w); if(d<=slack&&(bare||chords(b.slice(0,i+1))===K.c)&&(!best||d<best.d||d===best.d&&i>=best.i)) best={d,i}; }); });
+      const d=wordDiff(now,K.w); if(d>slack) return; const c=bare?{d:0}:same(chords(b.slice(0,i+1)),K.c); if(c&&(!best||d<best.d||d===best.d&&c.d<=best.c)) best={d,i,c:c.d,tail:c.tail}; }); });
     if(!best){ known.push({w:all,c:chords(b)}); out.push(L,...b); return; }
     const rest=b.slice(best.i+1); while(rest.length&&rest[0].k==='blank') rest.shift();
-    out.push(Object.assign({},L,{again:words(b[w.findIndex(x=>x.length)]).replace(/\s+/g,' ').trim()}),...rest); });
+    out.push(Object.assign({},L,{again:words(b[w.findIndex(x=>x.length)]).replace(/\s+/g,' ').trim()},best.tail?{tail:best.tail}:{}),...rest); });
   return out;
 }
 // The kept text -> a chord line over each line of words, for editing
@@ -1682,7 +1685,7 @@ const BG={
  'What you typed last time is back.':'Върнах написаното от последния път.','Throw it away':'Изхвърли го','There is unsaved text from last time.':'Има незапазен текст от последния път.','Bring it back':'Върни го',
  '✎ Edit':'✎ Редактирай',
  'Original:':'Оригинал:','capo':'капо','Reset':'Върни','{0} of {1}':'{0} от {1}','No chords yet. Tap ✎ Edit to add them.':'Още няма акорди. Натисни ✎ Редактирай, за да ги добавиш.',
- 'End of setlist':'Край на списъка','Back to original key':'Обратно в оригиналния тон','Close':'Затвори','Single-note riff:':'Риф от единични ноти:','Chords in {0}':'Акорди в {0}',
+ 'Repeated choruses':'Повторени припеви','In Together. Short: a band with the first words':'В „Заедно“. Кратко: лента с първите думи','Short':'Кратко','In full':'Целите','End of setlist':'Край на списъка','Back to original key':'Обратно в оригиналния тон','Close':'Затвори','Single-note riff:':'Риф от единични ноти:','Chords in {0}':'Акорди в {0}',
  'Look':'Вид','Stage is dark, Daylight for sun':'Сцена е тъмно, Ден е за силно слънце','Stage':'Сцена','Daylight':'Ден',
  'Keep screen on':'Екранът да не гасне','On':'Вкл','Off':'Изкл','Simplify chords':'Опрости акордите',
  'Sharps or flats':'Диези или бемоли','How transposed chords are spelled':'Как се пишат транспонираните акорди','Auto':'Авто','Language':'Език',
@@ -1825,7 +1828,7 @@ function openHelp(){
 }
 const seenWelcome=()=>DEMO||store.get('seenWelcome',false);
 // ⓘ in the top bar on the gig page: the page about the app. A dot until its "What's new" has been read (welcome.html sets gb-about-seen = NEWS_V).
-const ABOUT_V=32;
+const ABOUT_V=33;
 function aboutBtn(show){ const b=$('aboutBtn'); if(!b) return; b.hidden=DEMO||!show;
   let seen=0; try{ seen=+localStorage.getItem('gb-about-seen')||0; }catch(e){}
   b.classList.toggle('new',seen<ABOUT_V); b.setAttribute('aria-label',tr('What is Gig Book?')+(seen<ABOUT_V?' · '+tr('new'):'')); }
@@ -1964,7 +1967,7 @@ function songRow(x,showGig,snip,at){
 }
 // A new version: the app opens at once from the saved copy (sw.js), then asks the site whether there is a newer one.
 // The newer one is saved right away; you're offered Update only on the gig page, never in the middle of a song or an editor.
-const BUILD='85dd831f0c09'; let updReady=false, updAt=0;
+const BUILD='3257a64d789d'; let updReady=false, updAt=0;
 function checkUpdate(){
   if(DEMO||!navigator.serviceWorker||!navigator.serviceWorker.controller||updReady||Date.now()-updAt<60000) return; updAt=Date.now();
   fetch(location.pathname+'?gbcheck='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
@@ -2056,9 +2059,9 @@ function modeOf(s){ const hasT=!!s.sheet, hasL=!!(s.lyrics||s.sheet), hasC=C(s).
 // join: short lines share a row, a quiet / between them, while the row stays under that many letters (0 = every line on its own)
 function togetherHTML(sheet,shift,flats,tabs,join){
   let h='<div class="together">', open=false, part=-1;
-  const all=sheetLines(sheet).filter((L,i,a)=>!(L.k==='blank'&&i&&a[i-1].k==='label')), pl=placeTabs(tabs||[],all.filter(L=>L.k==='label').map(L=>L.l)), lines=foldChoruses(all), TB=l=>(l||[]).map(j=>tabHTML(tabs[j],shift)).join('');
+  const all=sheetLines(sheet).filter((L,i,a)=>!(L.k==='blank'&&i&&a[i-1].k==='label')), pl=placeTabs(tabs||[],all.filter(L=>L.k==='label').map(L=>L.l)), lines=prefs.allcho?all:foldChoruses(all), TB=l=>(l||[]).map(j=>tabHTML(tabs[j],shift)).join('');
   h+=TB(pl.start);
-  const close=()=>{ if(open){ h+='</div>'; open=false; } }, start=(lbl,L={})=>{ close(); h+=`<div class="tst${lbl&&CHO_RX.test(lbl)?' cho':''}">`+(L.again?`<div class="tl cue"><b>${esc(lbl)}</b><span>${esc(L.again)} …</span></div>`:lbl?`<span class="lbl">${esc(lbl)}</span>`:''); open=true; };
+  const close=()=>{ if(open){ h+='</div>'; open=false; } }, start=(lbl,L={})=>{ close(); h+=`<div class="tst${lbl&&CHO_RX.test(lbl)?' cho':''}">`+(L.again?`<div class="tl cue"><b>${esc(lbl)}</b><span>${esc(L.again)} …</span>${(L.tail||[]).map(c=>chord(c[0]==='*'?{c:c.slice(1),note:true}:{c})).join('')}</div>`:lbl?`<span class="lbl">${esc(lbl)}</span>`:''); open=true; };
   const chord=x=>x.note?`<b class="tc note">${esc(x.c)}</b>`:(v=>`<b class="tc" role="button" tabindex="0" data-ch="${esc(v)}">${esc(v)}</b>`)(xform(x.c,shift,flats));
   // the letters a line takes: its words, or its chords when they need more
   const len=L=>{ let w=0, c=0; L.segs.forEach(x=>{ if(x.c) c=Math.max(c,w)+x.c.length+1; w+=x.t.trimEnd()===''&&!x.t?0:x.t.length; }); return Math.max(w,c); };
@@ -2428,7 +2431,7 @@ function fitPlan(box,W,H,together,best=0,j=0){
     if(e.matches('.sec-l,.lbl')){ row.w=ink(getComputedStyle(e).font,e.textContent); return; }
     if(e.matches('.tab')){ const sv=[...e.querySelectorAll('.tsv')], sh=sv.length?sv[0].getBoundingClientRect().height+4:0; row.tab={w:sv.reduce((a,x)=>a+x.getBoundingClientRect().width,0),h:sh,head:r.height-sh*sv.length}; return; }
     const cs=e.matches('.ln')?null:getComputedStyle(e);
-    if(e.matches('.cue')){ row.p=[{w:e.firstElementChild.getBoundingClientRect().width+110,c:true}]; row.w=row.p[0].w; return; }   // the name and a few words; the rest may be cut with …
+    if(e.matches('.cue')){ row.p=[{w:[...e.children].reduce((a,x)=>a+(x.matches('span')?110:x.getBoundingClientRect().width+12),0),c:true}]; row.w=row.p[0].w; return; }   // the name and a few words; the rest may be cut with …
     if(e.matches('.ln,.hc,.tco')){ row.sp=e.matches('.ln')?6:e.matches('.tco')?parseFloat(cs.columnGap)||0:0; row.p=[...e.children].map(x=>({w:x.getBoundingClientRect().width,c:!e.matches('.hc')||!!x.querySelector('.tc')}));
       if(e.matches('.hc')){ const tn=e.querySelector('.tn,.tc'); row.bare=tn?tn.getBoundingClientRect().height:0; } }
     else { let f=fonts.get(e.className); if(!f) fonts.set(e.className,f=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`); row.sp=ink(f,' '); row.hang=e.matches('.l')?.7*parseFloat(cs.fontSize):0; row.p=e.textContent.split(/\s+/).filter(Boolean).map(w=>({w:ink(f,w),c:true})); }
@@ -2467,7 +2470,7 @@ function fitSong(box=$('fit'),s=SONGS[cur],mode=curMode){
   if(!box||cur<0) return; const W=box.clientWidth, H=box.clientHeight; if(!W||!H) return;
   const k=C(s), together=mode==='together', tabs=!!box.querySelector('.tab');
   // the same words and chords in the same space keep their size: a Key change must not move the music
-  const id=[mode,W,H,prefs.simple,JSON.stringify([k.sections,s.sheet,s.lyrics,s.tabs])].join('|');
+  const id=[mode,W,H,prefs.simple,prefs.allcho,JSON.stringify([k.sections,s.sheet,s.lyrics,s.tabs])].join('|');
   const body=j=>{ if(+(box.dataset.join||0)===j) return; box.innerHTML=songBody(s,mode,j); box.dataset.join=j; delete box.dataset.cuts; };
   const put=c=>{ if(together) body(c.j||0); const cuts=c.cuts.join(); if(box.dataset.cuts!==cuts||!fitHost(box).classList.contains('cols')){ fitLay(box,c.cuts); box.dataset.cuts=cuts; }
     box.style.setProperty('--cols',c.cols); box.className='fit'+(fitHost(box)===box?' cols':'')+(c.side?' side':'')+(c.one?' one':'')+(c.tight?' tight':''); box.style.setProperty('--scale',c.s); box.style.setProperty('--air',(c.air*c.s).toFixed(2)+'px'); fitS=c.s; if(tabs) fitTabs(); if(together) fitTogether(box); };
@@ -2718,6 +2721,7 @@ function openOptions(){
     <h4>${tr('Reading')}</h4>
     <div class="opt"><span>${tr('Look')}<small>${tr('Stage is dark, Daylight for sun')}</small></span>${segHTML('optTheme',[['dark',tr('Stage')],['light',tr('Daylight')]],isDark()?'dark':'light')}</div>
     <div class="opt"><span>${tr('Open songs in')}<small>${tr('Singers: Lyrics · two on one tablet: Together')}</small></span>${segHTML('optView',[['chords',tr('Chords')],['together',tr('Together')],['lyrics',tr('Lyrics')]],prefs.view||'chords')}</div>
+    <div class="opt"><span>${tr('Repeated choruses')}<small>${tr('In Together. Short: a band with the first words')}</small></span>${segHTML('optCho',[['0',tr('Short')],['1',tr('In full')]],prefs.allcho?'1':'0')}</div>
     <div class="opt"><span>${tr('Simplify chords')}<small>Am7 → Am, Cadd9 → C, D/F# → D</small></span>${segHTML('optSimple',[['1',tr('On')],['0',tr('Off')]],prefs.simple?'1':'0')}</div>
     <div class="opt"><span>${tr('Sharps or flats')}<small>${tr('How transposed chords are spelled')}</small></span>${segHTML('optAcc',[['auto',tr('Auto')],['sharp','♯'],['flat','♭']],prefs.acc)}</div>
     <div class="opt"><span>${tr('Language')}<small>English · Български</small></span>${segHTML('optLang',[['en','EN'],['bg','БГ']],prefs.lang)}</div>
@@ -2734,6 +2738,7 @@ function openOptions(){
     wire('optTheme',v=>{document.documentElement.dataset.theme=v;prefs.theme=v;savePrefs()});
     wire('optWake',v=>{ if(v==='song'){ if(prefs.wake===undefined) return; songLock=true; delete prefs.wake; savePrefs(); songWake(false).then(()=>{ if(cur>=0) songWake(true); }); return; }
       songLock=false; prefs.wake=v==='on'; savePrefs(); v==='on'?wakeOn():wakeOff(); });
+    wire('optCho',v=>{prefs.allcho=v==='1';savePrefs();refresh()});
     wire('optSimple',v=>{prefs.simple=v==='1';savePrefs();refresh()});
     wire('optView',v=>{prefs.view=v;forceView=null;savePrefs();refresh()});
     wire('optAcc',v=>{prefs.acc=v;savePrefs();refresh()});

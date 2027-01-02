@@ -705,7 +705,8 @@ function sheetLines(sheet){
   });
 }
 // A chorus that comes back is written out once (for Together; the kept text stays whole): its label gets again:'its first line', its lines go.
-// With the same chords up to 15% of the words may differ ("but hey, that's me", "oh no"); with no chords the second time, as pages often have it, 6%. Other chords: never.
+// Up to 15% of the words may differ ("but hey, that's me", "oh no") and up to a fifth of the chords; with no chords the second time, as pages often have it, 6% of the words.
+// Chords added at the very end lead to the next part: they come as tail, to be shown. Really other chords (a key change): written out.
 // When it goes on after the known lines, only the new ones stay under it. A chorus of chords alone is short, so it stays as it is.
 const CHO_RX=/^((final|last|финален|последен)\s+)?(chorus|refrain|hook|припев|рефрен)/i;
 function wordDiff(a,b){ let p=b.map((_,i)=>i); p.push(b.length);
@@ -713,15 +714,16 @@ function wordDiff(a,b){ let p=b.map((_,i)=>i); p.push(b.length);
 function foldChoruses(lines){
   const LAT='aeopcxykmtbh', CYR='аеорсхукмтвн';   // a Latin m typed in a Bulgarian word looks the same, so it counts as the same
   const words=L=>(L.segs||[]).map(x=>x.t).join(''), flat=s=>s.toLowerCase().replace(/[aeopcxykmtbh]/g,x=>CYR[LAT.indexOf(x)]).replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(' ').filter(Boolean);
-  const chords=b=>b.flatMap(L=>L.segs||[]).filter(x=>x.c).map(x=>(x.note?'*':'')+x.c).join(' ');
+  const chords=b=>b.flatMap(L=>L.segs||[]).filter(x=>x.c).map(x=>(x.note?'*':'')+x.c);
+  const same=(a,K)=>{ if(a.length>K.length&&a.length<=K.length+4&&K.length&&K.every((x,i)=>x===a[i])) return {d:0,tail:a.slice(K.length)}; const d=wordDiff(a,K); return d<=Math.floor(K.length*.2)?{d}:null; };
   const parts=[], out=[], known=[]; lines.forEach(L=>{ if(L.k==='label') parts.push({L,b:[]}); else (parts.length?parts[parts.length-1].b:out).push(L); });
   parts.forEach(({L,b})=>{ const w=CHO_RX.test(L.l)?b.map(x=>flat(words(x))):[], all=w.flat(); if(!all.length){ out.push(L,...b); return; }
-    const bare=!chords(b); let best=null;
+    const bare=!chords(b).length; let best=null;
     known.forEach(K=>{ const slack=Math.floor(K.w.length*(bare?.06:.15)); let now=[]; b.forEach((x,i)=>{ now=now.concat(w[i]); if(x.k==='blank'||Math.abs(now.length-K.w.length)>slack) return;
-      const d=wordDiff(now,K.w); if(d<=slack&&(bare||chords(b.slice(0,i+1))===K.c)&&(!best||d<best.d||d===best.d&&i>=best.i)) best={d,i}; }); });
+      const d=wordDiff(now,K.w); if(d>slack) return; const c=bare?{d:0}:same(chords(b.slice(0,i+1)),K.c); if(c&&(!best||d<best.d||d===best.d&&c.d<=best.c)) best={d,i,c:c.d,tail:c.tail}; }); });
     if(!best){ known.push({w:all,c:chords(b)}); out.push(L,...b); return; }
     const rest=b.slice(best.i+1); while(rest.length&&rest[0].k==='blank') rest.shift();
-    out.push(Object.assign({},L,{again:words(b[w.findIndex(x=>x.length)]).replace(/\s+/g,' ').trim()}),...rest); });
+    out.push(Object.assign({},L,{again:words(b[w.findIndex(x=>x.length)]).replace(/\s+/g,' ').trim()},best.tail?{tail:best.tail}:{}),...rest); });
   return out;
 }
 // The kept text -> a chord line over each line of words, for editing
